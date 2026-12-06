@@ -49,7 +49,7 @@ class PlayabilityProgressionTests(unittest.TestCase):
 
     def test_slow_learning_and_breakthrough(self):
         c=Character.create("t","Tester",random.Random(1))
-        self.assertLess(practice_gain(c,"farming",60),.11)
+        self.assertLess(practice_gain(c,"farming",60),.31)
         self.assertEqual(progression_tier(89,5000,4,True),"learning")
         self.assertEqual(progression_tier(90,1500),"ordinary")
         self.assertEqual(progression_tier(99,5000,2,True),"ordinary")

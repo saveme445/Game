@@ -65,3 +65,6 @@ Keep diminishing-return practice growth, but distinguish ordinary proficiency ce
 
 ## Slow mastery and rare breakthrough prototype
 Ordinary proficiency is difficult: practice exponent rate reduced from .02 to .002 per hour before aptitude/effort/quality factors. Provisional ordinary gate P>=90 and 1500 verified hours; advanced P>=98, 3000 verified hours, three distinct accomplishments and expert trial. A separate verified advanced challenge may grant a new realm. A genuinely rare, unique opportunity can bypass progression even for very low luck; provisional probability .001+.009*(L/100)^3 per qualified event, never per ordinary action. An event ledger and deduplication are required before live use. A realm unlock does not fabricate concept knowledge, bypass mana costs, or grant an arbitrary spell. These are pure evaluators, not live progression or a replacement for established magic miracle rules.
+
+## Current rule precedence
+See [LUCK_AND_MASTERY.md](LUCK_AND_MASTERY.md) for the corrected low-luck miracle distribution and ordinary learning multipliers. Earlier increasing-luck rare realm formula is superseded.

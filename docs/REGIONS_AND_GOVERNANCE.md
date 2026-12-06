@@ -48,3 +48,6 @@ Use real-world climate analogues to calibrate seasonal temperature, precipitatio
 weather_model.py adjusts a regional categorical event distribution using the mean centered hidden luck of a frozen resident roster with no neutral-prior pseudo-residents and exponential weights (default strength 3.0; a lone resident contributes full luck signal; empty regions remain neutral). Bad luck raises disaster odds, good luck raises favorable conditions. Mixed populations offset; never change established weather or reroll when someone arrives. region_bootstrap accepts an optional private luck_by_region mapping for experimentation; default has no actual character roster and uses neutral probabilities. Luck remains hidden. Future runtime uses residence/exposure over a defined interval, persists event draws, applies local crop/transport effects, and avoids blaming an identifiable person from private stats. No live weather in local MapWorld yet.
 
 A lone unlucky resident may experience strongly adverse weather. Shared outcomes are sampled once per region and interval, never rerolled by travel. This is an intentional fictional rule, not a climate-data fit.
+
+## Current luck rule
+See [LUCK_AND_MASTERY.md](LUCK_AND_MASTERY.md) for decaying negative traces, no positive residue, and duration limits. Earlier empty-region neutrality applies only if there is no trace.

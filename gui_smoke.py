@@ -63,6 +63,8 @@ try:
         client.open_dialogue("d")
         root.update()
         conv=client.conversation
+        assert isinstance(conv["window"],tk.Frame)
+        assert not any(isinstance(x,tk.Toplevel) for x in root.winfo_children())
         conv["entry"].insert(0,"你好，你是誰？")
         client.notice("測試通知")
         assert conv["entry"].get()=="你好，你是誰？"
@@ -70,7 +72,14 @@ try:
         pump(lambda: "你好，我是 Daren。" in conv["box"].get("1.0","end"))
         assert not conv["waiting"]
         assert any(e["actor"]=="d" and e["action"].get("target")=="a" for e in client.session.events)
-        conv["window"].destroy()
+        client.finish_dialogue(conv,None)
+        assert "……。" in conv["box"].get("1.0","end")
+        client.escape()
+        assert client.overlay is None
+        client.escape()
+        assert client.overlay is not None
+        client.escape()
+        assert client.overlay is None
         # NPC spatial decision visibly moves before performing a real scene transition.
         client.running=True
         client.position=(15,16)

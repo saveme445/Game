@@ -2,7 +2,7 @@
 import queue
 import traceback
 from tkinter import simpledialog
-from client_support import Diagnostics,bind_canvas_ime
+from client_support import Diagnostics,PhysicalKeys
 import random
 import threading
 import time
@@ -36,6 +36,10 @@ class GameClient:
         self.last_status=""
         self.npc_activity={}
         self.crop_window=None
+        self.overlay=None
+        self.physical=PhysicalKeys()
+        self.last_physical_move=0
+        self.root.bind('<Escape>',self.escape)
         self.session=None
         self.actor="a"
         self.position=None
@@ -81,6 +85,7 @@ class GameClient:
         except OSError as exc: messagebox.showerror("無法儲存",str(exc))
 
     def clear(self):
+        self.close_panel(restore=False)
         for child in self.screen.winfo_children(): child.destroy()
 
     def button(self,parent,text,command,primary=False):
@@ -193,7 +198,6 @@ class GameClient:
         self.canvas.bind("<Configure>",lambda e:self.draw())
         self.canvas.bind("<Button-1>",self.click)
         self.canvas.bind("<KeyPress>",self.key)
-        bind_canvas_ime(self.canvas,self.diagnostics.log)
         bottom=tk.Frame(self.screen,bg=PANEL,padx=18,pady=11); bottom.pack(fill="x")
         self.hint=self.label(bottom,"",13,GOLD); self.hint.pack(anchor="w")
         self.toast=self.label(bottom,"",11,INK,wraplength=850,justify="left"); self.toast.pack(anchor="w",pady=(4,10))
@@ -323,6 +327,7 @@ class GameClient:
                 cv.tag_lower(backdrop,item)
 
     def click(self,event):
+        if self.overlay is not None and self.overlay.winfo_exists(): return
         self.canvas.focus_set()
         if not hasattr(self,"transform"): return
         ox,oy,size=self.transform
@@ -335,6 +340,8 @@ class GameClient:
 
     def key(self,event):
         k=event.keysym.lower()
+        if self.overlay is not None and self.overlay.winfo_exists(): return
+        if self.physical.available and k in ("w","a","s","d","up","down","left","right","e","f","r","t","b"): return "break"
         dirs={"w":"up","s":"down","a":"left","d":"right","up":"up","down":"down","left":"left","right":"right"}
         if k in dirs and self.hero.hp>0:
             s=self.scene()
@@ -346,7 +353,7 @@ class GameClient:
         elif k in ("f","r"): self.act({"action":{"f":"eat","r":"rest"}[k]})
         elif k=="t": self.harvest_selected()
         elif k=="b": self.show_bag()
-        elif k=="escape": self.settings()
+        elif k=="escape": return self.escape()
         else: return
         return "break"
 
@@ -393,9 +400,7 @@ class GameClient:
         win=self.popup("作物資訊")
         self.crop_window=win
         def close():
-            win.destroy()
-            self.canvas.focus_set()
-        win.protocol("WM_DELETE_WINDOW",close)
+            self.close_panel()
         self.label(win,"作物資訊",20,GOLD).pack(pady=18)
         detail=self.label(win,"",14,justify="left"); detail.pack(pady=15)
         feedback=self.label(win,"",11,GOLD,wraplength=420); feedback.pack(pady=10)
@@ -404,7 +409,7 @@ class GameClient:
             data=crop_details(self.world,oid)
             detail.config(text=f"名稱：{data['name']}\n預計產量：{data['quantity']} 份\n狀態：{data['status']}\n剩餘：{data['remaining']} 遊戲分鐘")
             button.config(state="normal" if data["ready"] and self.hero.stamina>=8 else "disabled")
-            win.after(1000,update)
+            self.root.after(1000,update)
         def harvest(event=None):
             if button.cget("state")=="disabled": return "break"
             e=self.act({"action":"harvest","units":1,"object_id":oid})
@@ -415,15 +420,48 @@ class GameClient:
         button=self.button(win,"T  採收",harvest,True); button.pack(pady=12)
         self.button(win,"返回",close).pack(pady=4)
         win.bind("<KeyPress-t>",harvest)
-        win.bind("<Escape>",lambda e:close())
+
         win.focus_set()
         update()
 
+    def close_panel(self,restore=True):
+        panel=self.overlay
+        self.overlay=None
+        if panel is not None and panel.winfo_exists(): panel.destroy()
+        if restore and self.session and hasattr(self,"canvas") and self.canvas.winfo_exists():
+            self.canvas.focus_set()
+        self.physical.reset()
+
+    def escape(self,event=None):
+        if self.overlay is not None and self.overlay.winfo_exists(): self.close_panel()
+        elif self.session: self.settings()
+        return "break"
+
     def popup(self,title):
-        win=tk.Toplevel(self.root,bg=PANEL)
-        win.title(title); win.transient(self.root)
-        win.geometry("480x420")
+        self.close_panel(restore=False)
+        win=tk.Frame(self.screen,bg=PANEL,highlightbackground=GOLD,highlightthickness=1,padx=18,pady=10)
+        win.place(relx=.5,rely=.5,anchor="center",relwidth=.66,relheight=.72)
+        self.overlay=win
+        win.lift()
+        win.focus_set()
         return win
+
+    def poll_keys(self,now):
+        if not self.physical.available: return
+        if not self.session or self.overlay is not None and self.overlay.winfo_exists():
+            self.physical.reset(); return
+        if not self.physical.foreground(self.root) or self.root.focus_get()!=self.canvas:
+            self.physical.reset(); return
+        held,pressed=self.physical.read()
+        dirs={"w":"up","s":"down","a":"left","d":"right","up":"up","down":"down","left":"left","right":"right"}
+        if now-self.last_physical_move>=.14 and self.hero.hp>0:
+            direction=next((dirs[k] for k in dirs if k in held),None)
+            if direction:
+                self.position=step(self.position,direction,walkable_blocks(self.world,self.scene(),self.actor))
+                self.selected=None; self.draw(); self.last_physical_move=now
+        for k,fn in (("e",self.interact),("f",lambda:self.act({"action":"eat"})),("r",lambda:self.act({"action":"rest"})),("t",self.harvest_selected),("b",self.show_bag)):
+            if k in pressed:
+                fn(); break
 
     def farm_panel(self):
         win=self.popup("農田管理")
@@ -455,7 +493,7 @@ class GameClient:
         self.label(win,"隨身背包",20,GOLD).pack(pady=18)
         for key,name in ITEM_NAMES.items():
             self.label(win,f"{name}     × {self.hero.inventory.get(key,0)}",15).pack(pady=12)
-        self.button(win,"吃一份食物",lambda:(self.act({"action":"eat"}),win.destroy()),True).pack(pady=15)
+        self.button(win,"吃一份食物",lambda:(self.act({"action":"eat"}),self.close_panel()),True).pack(pady=15)
 
     def show_journal(self):
         win=self.popup("我的日誌")
@@ -465,10 +503,13 @@ class GameClient:
         box.insert("end","\n\n".join(self.journal[-100:]) or "還沒有個人事件。")
         box.config(state="disabled")
         self.button(win,"匯出完整開發紀事",self.export_story).pack(pady=8)
+        self.button(win,"返回",self.close_panel).pack(pady=4)
 
     def open_dialogue(self,target):
         if self.conversation and self.conversation["window"].winfo_exists():
-            self.conversation["window"].lift(); return
+            if self.conversation["target"]==target:
+                self.conversation["entry"].focus_set(); return
+            self.close_panel()
         win=self.popup(self.world.characters[target].name)
         self.label(win,self.world.characters[target].name,21,GOLD).pack(pady=15)
         box=tk.Text(win,bg=BG,fg=INK,wrap="word",font=(FONT,12),relief="flat",state="disabled")
@@ -479,9 +520,7 @@ class GameClient:
         conversation={"window":win,"target":target,"box":box,"status":status,"entry":entry,"history":[]}
         self.conversation=conversation
         def close():
-            win.destroy()
-            if self.canvas.winfo_exists(): self.canvas.focus_set()
-        win.protocol("WM_DELETE_WINDOW",close)
+            self.close_panel()
         def send(event=None):
             if self.reply_job is not None or conversation.get("waiting"):
                 status.config(text="上一則訊息仍在等待回覆。"); return
@@ -502,6 +541,7 @@ class GameClient:
         self.diagnostics.log("dialogue_open",target=target)
         self.npc_plans.pop(target,None)
         entry.focus_set()
+        self.root.after_idle(lambda: entry.focus_set() if entry.winfo_exists() else None)
 
     def dialogue_line(self,conversation,name,text):
         conversation["history"].append({"speaker":name,"text":text})
@@ -519,9 +559,10 @@ class GameClient:
         tk.Entry(win,textvariable=self.model,bg=BG,fg=INK,insertbackground=GOLD,font=(FONT,12)).pack(padx=25,fill="x",ipady=5)
         def apply():
             self.running=bool(self.session and self.enable_ai.get())
-            win.destroy()
+            self.close_panel()
             self.refresh()
-        self.button(win,"套用",apply,True).pack(pady=20)
+        self.button(win,"套用",apply,True).pack(pady=12)
+        self.button(win,"返回",self.close_panel).pack(pady=4)
 
     def save_game(self):
         name=filedialog.asksaveasfilename(defaultextension=".save.json",filetypes=[("世界存檔","*.save.json")])
@@ -582,7 +623,8 @@ class GameClient:
         self.diagnostics.log("dialogue_result",target=conversation["target"],reply=reply,error=error)
         if conversation["status"].winfo_exists():
             conversation["status"].config(text=error or ("對方已回應" if reply else "對方選擇沉默。"))
-        if reply: self.dialogue_line(conversation,self.world.characters[conversation["target"]].name,reply)
+        if reply or error is None:
+            self.dialogue_line(conversation,self.world.characters[conversation["target"]].name,reply if reply else "……。")
 
     def advance_local(self,now):
         if self.session is None: return
@@ -606,13 +648,21 @@ class GameClient:
                 target=interaction_tile(s,action)
                 if target is not None and not reachable(s,s["people"][cid],action,self.world):
                     start=s["people"][cid]
-                    nxt=next_step_toward(start,target,walkable_blocks(self.world,s,cid))
+                    targets=[target]
+                    if action["action"] in ("farm","harvest"):
+                        targets.extend(p for oid,p in s["objects"].items() if self.world.objects[oid]["kind"]=="farm_plot")
+                    blocked=walkable_blocks(self.world,s,cid)
+                    nxt=next((p for t in sorted(targets,key=lambda t:abs(t[0]-start[0])+abs(t[1]-start[1])) if (p:=next_step_toward(start,t,blocked))!=start),start)
                     if nxt!=start:
                         self.npc_positions[cid]=(c.location,nxt)
                         self.draw()
                         continue
                     self.npc_plans.pop(cid,None)
                     self.diagnostics.log("npc_path_blocked",actor=cid,action=action)
+                    self.actor_ready[cid]=self.world.minute+5
+                    history=self.session.history.setdefault(cid,[])
+                    history.append({"action":action,"ok":False,"message":"Path temporarily blocked; choose another activity."})
+                    del history[:-6]
                     continue
             self.npc_plans.pop(cid,None)
             if not still_feasible(self.world,plan["snapshot"],cid,action,self.actor): continue
@@ -629,7 +679,9 @@ class GameClient:
 
     def tick(self):
         try:
-            self.advance_local(time.monotonic())
+            now=time.monotonic()
+            self.poll_keys(now)
+            self.advance_local(now)
             self.poll_model()
         except Exception as exc:
             self.running=False

@@ -28,7 +28,7 @@ class Diagnostics:
     def export(self,path,story="",state=None,description=""):
         with zipfile.ZipFile(path,"w",zipfile.ZIP_DEFLATED) as z:
             z.writestr("README.txt","Local playtest diagnostics. May contain your in-game dialogue and character state. Review before sharing. No credentials, OS username, or environment dump.\n")
-            z.writestr("report.json",json.dumps({"version":"player-v0.2","platform":platform.system(),
+            z.writestr("report.json",json.dumps({"version":"player-v0.3","platform":platform.system(),
                         "python":platform.python_version(),"description":description,
                         "state":state,"log_write_error":self.error},ensure_ascii=False,indent=2))
             if self.path.exists(): z.write(self.path,"events.jsonl")
@@ -59,3 +59,32 @@ def bind_canvas_ime(canvas,log):
         canvas.bind("<Destroy>",leave,add="+")
     except Exception as exc:
         log("ime_setup_error",error=str(exc))
+
+
+class PhysicalKeys:
+    """Poll physical virtual-key state on Windows only while map has foreground focus."""
+    CODES={"w":0x57,"a":0x41,"s":0x53,"d":0x44,"up":0x26,"down":0x28,"left":0x25,"right":0x27,
+           "e":0x45,"f":0x46,"r":0x52,"t":0x54,"b":0x42}
+    def __init__(self):
+        self.available=False
+        self.previous=set()
+        if sys.platform=="win32":
+            import ctypes
+            from ctypes import wintypes
+            u=ctypes.WinDLL("user32")
+            self.get=u.GetAsyncKeyState
+            self.get.argtypes=[ctypes.c_int]; self.get.restype=ctypes.c_short
+            self.fg=u.GetForegroundWindow; self.fg.restype=wintypes.HWND
+            self.ancestor=u.GetAncestor
+            self.ancestor.argtypes=[wintypes.HWND,wintypes.UINT]; self.ancestor.restype=wintypes.HWND
+            self.available=True
+    def foreground(self,root):
+        return self.available and self.fg()==self.ancestor(root.winfo_id(),2)
+    def reset(self):
+        # Consume held keys during dialogs so returning doesn't trigger a stale action.
+        self.previous={k for k,v in self.CODES.items() if self.get(v)&0x8000} if self.available else set()
+    def read(self):
+        held={k for k,v in self.CODES.items() if self.get(v)&0x8000} if self.available else set()
+        pressed=held-self.previous
+        self.previous=held
+        return held,pressed
