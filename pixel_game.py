@@ -6,7 +6,8 @@ import time
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 from pathlib import Path
-from game import HOME, WILD, ITEMS, World
+from game import HOME, WILD, ITEMS
+from map_world import MapWorld, LINKS, LIVING, KITCHEN, BATH, BED
 from agent import OllamaPlayer
 from observer import ObserverSession, starter_world, clock, event_sentence, SOURCES, PLACES, ITEM_NAMES
 
@@ -16,13 +17,17 @@ COLORS = ("#6da5ba", "#bf9864", "#b97883", "#9d8aba", "#90b87b", "#c3bb76")
 class PixelGame:
     def __init__(self, root):
         self.root = root
-        self.session = ObserverSession(starter_world())
+        self.session = ObserverSession(starter_world(mapped=True))
         self.running = False
         self.busy = False
         self.epoch = 0
         self.pending = queue.Queue()
         self.human = tk.StringVar(value="Observer")
         self.inspect = "a"
+        self.view = tk.StringVar(value=HOME)
+        self.destination = tk.StringVar()
+        self.selected_object = None
+        self.object_text = tk.StringVar(value="點選場景中的物件")
         self.model = tk.StringVar(value="qwen3:4b-instruct")
         self.speed = tk.StringVar(value="1")
         self.item = tk.StringVar(value="stone")
@@ -51,6 +56,10 @@ class PixelGame:
         ttk.Combobox(config,textvariable=self.speed,values=("1","2","5","10"),state="readonly",width=4).pack(side="left",padx=4)
         ttk.Checkbutton(config,text="顯示測試控制來源",variable=self.labels).pack(side="left",padx=8)
         ttk.Label(config,textvariable=self.status).pack(side="right")
+        ttk.Label(config,text="場景").pack(side="left")
+        self.scene_box=ttk.Combobox(config,textvariable=self.view,values=list(LINKS),state="readonly",width=24)
+        self.scene_box.pack(side="left",padx=4)
+        self.scene_box.bind("<<ComboboxSelected>>",self.change_scene)
         body=ttk.Frame(root,padding=8)
         body.pack(fill="both",expand=True)
         self.map=tk.Canvas(body,bg="#26352b",highlightthickness=0,width=760,height=410)
@@ -60,7 +69,12 @@ class PixelGame:
         side.pack(side="right",fill="y")
         self.info=ttk.Label(side,justify="left",wraplength=270)
         self.info.pack(fill="x",pady=6)
-        for label,verb in (("前往另一地點","move"),("採集","gather"),("撿拾","pick_up"),
+        ttk.Label(side,text="相鄰地點").pack(anchor="w")
+        self.dest_box=ttk.Combobox(side,textvariable=self.destination,state="readonly",width=24)
+        self.dest_box.pack(fill="x")
+        ttk.Label(side,textvariable=self.object_text,wraplength=260).pack(fill="x",pady=3)
+        for label,verb in (("前往選定地點","move"),("採集選定物件","gather"),("撿拾選定物件","pick_up"),
+                           ("查看物件","inspect"),("使用家具","use"),
                            ("吃食物","eat"),("休息","rest"),("等待","wait"),("放下","drop")):
             ttk.Button(side,text=label,command=lambda v=verb:self.manual(v)).pack(fill="x",pady=2)
         ttk.Label(side,text="物品").pack(anchor="w")
@@ -93,6 +107,11 @@ class PixelGame:
         self.pause()
         if self.human.get()!="Observer":
             self.inspect=self.human.get()
+        self.selected_object=None
+        self.refresh()
+
+    def change_scene(self,event=None):
+        self.selected_object=None
         self.refresh()
 
     def start(self):
@@ -178,8 +197,13 @@ class PixelGame:
             return
         a={"action":verb}
         if verb=="move":
-            a["destination"]=self.session.world.observe(actor)["destinations"][0]
-        if verb in ("gather","pick_up","drop","give"):
+            a["destination"]=self.destination.get()
+        if verb in ("gather","pick_up","inspect","use"):
+            if not self.selected_object:
+                self.status.set("請先點選場景中的物件")
+                return
+            a["object_id"]=self.selected_object
+        if verb in ("drop","give"):
             a["item"]=self.item.get()
         if verb=="give":
             a["target"]=self.target.get()
@@ -196,6 +220,21 @@ class PixelGame:
         if self.human.get() not in ["Observer"]+ids: self.human.set("Observer")
         if self.inspect not in ids: self.inspect=ids[0]
         c=w.characters[self.inspect]
+        human=self.human.get()
+        if human in ids:
+            self.view.set(w.characters[human].location)
+            self.scene_box.configure(state="disabled")
+        else:
+            self.scene_box.configure(state="readonly")
+        loc=self.view.get()
+        destinations=LINKS[loc]
+        self.dest_box.configure(values=destinations)
+        if self.destination.get() not in destinations:
+            self.destination.set(destinations[0])
+        obj=w.objects.get(self.selected_object)
+        if obj is None or obj["location"]!=loc:
+            self.selected_object=None
+            self.object_text.set("點選場景中的物件")
         self.time_text.set(clock(w.minute))
         targets=[x["id"] for x in w.observe(self.human.get())["nearby"]] if self.human.get() in ids else []
         self.target_box.configure(values=targets)
@@ -204,60 +243,103 @@ class PixelGame:
         self.info.configure(text=f"{c.name} ({c.id})｜{PLACES[c.location]}\nHP {c.hp:.0f} / 100\n體力 {c.stamina:.0f} / {c.max_stamina}\n魔力 {c.mana:.0f} / {c.attributes['MANA_CAP']}\n飢餓 {c.hunger:.1f}\n背包：{inv}\n操作：{self.human.get()}")
         self.draw()
 
+    def choose_object(self,oid):
+        obj=self.session.world.objects.get(oid)
+        if obj and obj["location"]==self.view.get():
+            self.selected_object=oid
+            self.object_text.set(f"{obj['label']}｜{oid}｜大小 {obj['size']:.2f}｜{obj['state']}")
+            self.draw()
+
+    def choose_destination(self,loc):
+        if self.human.get()=="Observer":
+            self.view.set(loc)
+            self.change_scene()
+        else:
+            self.destination.set(loc)
+            self.manual("move")
+
     def draw(self):
         cv=self.map
         cv.delete("all")
         width=max(cv.winfo_width(),300); height=max(cv.winfo_height(),250)
-        scale=min(width/760,height/400)
-        ox=(width-760*scale)/2; oy=(height-400*scale)/2
-        def rect(x,y,w,h,color,tag=()):
-            return cv.create_rectangle(ox+x*scale,oy+y*scale,ox+(x+w)*scale,oy+(y+h)*scale,fill=color,outline="",tags=tag)
+        scale=min(width/760,height/450)
+        ox=(width-760*scale)/2; oy=(height-450*scale)/2
+        def rect(x,y,w,h,color,tag=(),outline=""):
+            return cv.create_rectangle(ox+x*scale,oy+y*scale,ox+(x+w)*scale,oy+(y+h)*scale,fill=color,outline=outline,tags=tag)
         def txt(x,y,s,color="#f3e5bf",size=12,tag=()):
             return cv.create_text(ox+x*scale,oy+y*scale,text=s,fill=color,font=("Microsoft JhengHei",max(8,int(size*scale))),tags=tag)
         def tree(x,y):
-            rect(x+12,y+26,9,15,"#725536")
-            rect(x,y+8,34,23,"#284b36")
-            rect(x+7,y,20,24,"#386346")
-        for k,loc in enumerate((HOME,WILD)):
-            x=k*380
-            rect(x+4,4,372,392,"#526e46" if k==0 else "#3f6447")
-            for yy in range(42,396,24):
-                for xx in range(x+12,x+368,24):
-                    rect(xx,yy,3,3,"#688153" if (xx+yy)%48 else "#3c583b")
-            rect(x+158,38,60,352,"#99835e")
-            rect(x+4,200,372,48,"#99835e")
-            for tx,ty in ((25,48),(320,52),(35,310),(320,310),(270,95)):
-                tree(x+tx,ty)
-            if loc==HOME:
-                for hx,hy in ((75,80),(235,120)):
-                    rect(x+hx,hy,75,65,"#b19b72")
-                    rect(x+hx-6,hy-15,87,20,"#855443")
-                    rect(x+hx+8,hy-25,59,12,"#9b6950")
-                    rect(x+hx+27,hy+36,22,29,"#5a4531")
-                    rect(x+hx+8,hy+12,14,16,"#e0c189")
-            ground=self.session.world.ground[loc]
-            for j,(item,color) in enumerate((("food","#d6a85d"),("stone","#a3a79a"),("wood","#9d7146"))):
-                px=x+24+j*118
-                rect(px,365,15,12,color)
-                txt(px+56,371,f"{ITEM_NAMES[item]} {ground.get(item,0)}",size=10)
-            rect(x+4,4,372,30,"#24372b")
-            txt(x+190,19,PLACES[loc],size=15)
-            for i,c in enumerate(self.session.world.characters.values()):
-                if c.location!=loc: continue
-                px=x+80+(i%3)*105; py=183+(i//3)*95
-                tag="char_"+c.id
-                rect(px-5,py+29,35,7,"#304a34",tag)
-                rect(px+5,py,14,13,"#d5ae84",tag)
-                rect(px+4,py-5,16,6,"#634d36",tag)
-                rect(px,py+13,24,17,COLORS[i%len(COLORS)],tag)
-                rect(px+3,py+30,7,10,"#37372f",tag)
-                rect(px+14,py+30,7,10,"#37372f",tag)
-                rect(px-17,py-26,58,18,"#1d3126" if c.id!=self.inspect else "#986b42",tag)
-                txt(px+12,py-17,c.name,size=10,tag=tag)
-                cv.tag_bind(tag,"<Button-1>",lambda event,cid=c.id:self.select(cid))
+            rect(x+14,y+28,12,18,"#725536")
+            rect(x,y+8,42,30,"#284b36")
+            rect(x+8,y,26,28,"#386346")
+        loc=self.view.get()
+        outdoor=loc in (HOME,WILD)
+        rect(5,5,750,440,"#526e46" if outdoor else "#ac9671")
+        for yy in range(52,400,24):
+            for xx in range(15,745,24):
+                rect(xx,yy,3 if outdoor else 19,3 if outdoor else 1,"#698456" if outdoor else "#9a835e")
+        if outdoor:
+            rect(350,37,64,364,"#99835e")
+            for x,y in ((22,58),(690,66),(24,335),(689,330)):
+                tree(x,y)
+        else:
+            rect(5,42,750,16,"#614b39")
+            rect(5,58,16,342,"#614b39")
+            rect(739,58,16,342,"#614b39")
+        if loc==HOME:
+            tag="house"
+            rect(245,65,260,113,"#b29a71",tag)
+            rect(232,50,286,28,"#87513e",tag)
+            rect(351,126,58,52,"#503d2b",tag)
+            rect(276,90,35,32,"#e2c58c",tag)
+            rect(449,90,35,32,"#e2c58c",tag)
+            txt(380,187,"進入家中",tag=tag)
+            cv.tag_bind(tag,"<Button-1>",lambda event:self.choose_destination(LIVING))
+        objects=[o for o in self.session.world.objects.values() if o["location"]==loc]
+        # Each item is drawn exactly once. Coordinates are deterministic display positions, not movement physics.
+        colors={"stone":"#a3a79a","food":"#d6a85d","wood":"#9d7146","sofa":"#6e8d78","table":"#845f3f",
+                "stove":"#565d60","counter":"#ad835c","toilet":"#e4e4da","sink":"#c7d7d4","bed":"#7789aa","wardrobe":"#806044"}
+        for i,o in enumerate(objects):
+            tag="obj_"+o["id"]
+            if o["state"]=="furniture":
+                px,py=130+i%3*210,125+i//3*90
+                ow,oh=(110,62) if o["kind"] in ("bed","sofa","table","counter") else (65,60)
+            else:
+                px,py=60+i%9*76,90+i//9*66
+                ow,oh=24*o["size"],19*o["size"]
+            col=colors.get(o["kind"],"#b5a38c")
+            rect(px,py,ow,oh,col,tag,"#ffe49b" if o["id"]==self.selected_object else "#4d503e")
+            if o["kind"]=="stone":
+                rect(px+ow*.15,py-oh*.16,ow*.64,oh*.32,"#c1c5b8",tag)
+            elif o["kind"]=="bed":
+                rect(px+8,py+6,ow-16,16,"#e5d7ba",tag)
+            txt(px+ow/2,py+oh+11,o["label"],size=10,tag=tag)
+            cv.tag_bind(tag,"<Button-1>",lambda event,oid=o["id"]:self.choose_object(oid))
+        for i,c in enumerate(self.session.world.characters.values()):
+            if c.location!=loc: continue
+            px=75+i%6*118; py=340
+            tag="char_"+c.id
+            rect(px-5,py+29,35,7,"#304a34",tag)
+            rect(px+5,py,14,13,"#d5ae84",tag)
+            rect(px+4,py-5,16,6,"#634d36",tag)
+            rect(px,py+13,24,17,COLORS[i%len(COLORS)],tag)
+            rect(px+3,py+30,7,10,"#37372f",tag)
+            rect(px+14,py+30,7,10,"#37372f",tag)
+            rect(px-17,py-26,62,18,"#1d3126" if c.id!=self.inspect else "#986b42",tag)
+            txt(px+12,py-17,c.name,size=10,tag=tag)
+            cv.tag_bind(tag,"<Button-1>",lambda event,cid=c.id:self.select(cid))
+        rect(5,5,750,32,"#24372b")
+        txt(380,21,PLACES[loc],size=16)
+        for i,dest in enumerate(LINKS[loc]):
+            tag="door_"+str(i)
+            x=25+i*182
+            rect(x,405,168,32,"#594b35",tag)
+            txt(x+84,421,("查看 " if self.human.get()=="Observer" else "前往 ")+PLACES[dest],size=11,tag=tag)
+            cv.tag_bind(tag,"<Button-1>",lambda event,d=dest:self.choose_destination(d))
 
     def details(self):
-        obs=self.session.world.observe(self.inspect)["self"]
+        view=self.session.world.observe(self.inspect)
+        obs={**view["self"],"relationships":view.get("relationships",{})}
         window=tk.Toplevel(self.root); window.title(obs["name"])
         text=tk.Text(window,width=70,height=35,wrap="word")
         text.pack(fill="both",expand=True)
@@ -275,10 +357,12 @@ class PixelGame:
         name=filedialog.askopenfilename(filetypes=[("Private save","*.save.json"),("JSON","*.json")])
         if name:
             try:
-                w=World.loads(Path(name).read_text(encoding="utf-8"))
+                w=MapWorld.loads(Path(name).read_text(encoding="utf-8"))
                 if not w.characters: raise ValueError("Empty world")
                 self.session=ObserverSession(w)
                 self.human.set("Observer")
+                self.view.set(HOME)
+                self.selected_object=None
                 self.refresh()
                 self.log.configure(state="normal"); self.log.delete("1.0","end"); self.log.configure(state="disabled")
                 self.write("已讀取世界；新紀事從此刻開始。")
