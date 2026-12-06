@@ -1,4 +1,4 @@
-# Magic system v0.6 — design specification (not yet implemented)
+# Magic system v0.7 — design specification (not yet implemented)
 
 Medieval fantasy: magic is an intellectual discipline, not a battle-only progression or class privilege. All characters may research, create and use magic. Useful, aesthetic, strange or apparently pointless effects are valid; blue glowing stones may later solve puzzles, trigger reactions or be used in unexpected ways. Originality and combat damage are different dimensions. Do not reject a strong noncombat effect merely because an existing combat spell is more practical.
 
@@ -39,12 +39,15 @@ Failure uses a truncated exponential (example rate 8) and optionally a separate 
 Belief can concern a deity, self, work, family, ideals or knowledge. Non-divine commitments influence resolve and related skills rather than divine miracle probability. A demon contract is a distinct route; pragmatism alone does not unlock seals. See [Life Profile](LIFE_PROFILE.md).
 
 Revised interpretation of the user's 60% faith-only ceiling: 60% of the divine probability increment (not 60 percentage points of actual probability). Let f be deity-specific devotion, a adversity-tested faith, d qualifying item bonus, all in [0,1]. The proposed model is
-- Divine potential H = f*(0.60+0.40*a^3).
+- Additive faith base potential H_f = 0.60*f.
+- Independent adversity multiplier M_a = 1+(2/3)*a^3, in [1,5/3].
+- Combined divine potential H = H_f*M_a. At full devotion and tested adversity, 0.60*(5/3)=1 exactly.
+- The intrinsic q0 stays outside the faith multiplier; adversity does not create divine power without devotion.
 - q_f = q0 + (0.35-q0)*H, q0=0.001.
 - q = q_f + (0.60-q_f)*d.
 - Overall P(R>50)=(1-w)*q.
 
-The faith term is first order; adversity contribution is cubic. At a=0, full devotion reaches only 60% of the divine increment (21.04% conditional probability), not the full 35%. This revises v0.5, where no adversity gave only the baseline. At f=a=1 and d=0 the divine ceiling is 35%. The item cap remains 60% combined. Full divine potential requires both devotion and tested adversity, and zero devotion gives no faith bonus regardless of adversity. At a near 1 the slope with respect to adversity can exceed the slope with respect to faith; it is not uniformly larger everywhere. The faith-only 60% interpretation is provisional and can be revised if the intended ceiling refers to another quantity.
+Faith contributes additively to the base potential; adversity multiplies that contribution with cubic growth. This factorization is algebraically equivalent to v0.6, so existing probability values do not change. Keep the two components separate for future additive and multiplicative modifiers. At a=0, full devotion reaches only 60% of the divine increment (21.04% conditional probability), not the full 35%. This revises v0.5, where no adversity gave only the baseline. At f=a=1 and d=0 the divine ceiling is 35%. The item cap remains 60% combined. Full divine potential requires both devotion and tested adversity, and zero devotion gives no faith bonus regardless of adversity. At a near 1 the slope with respect to adversity can exceed the slope with respect to faith; it is not uniformly larger everywhere. The faith-only 60% interpretation is provisional and can be revised if the intended ceiling refers to another quantity.
 
 | Very low luck, no item unless stated | Divine potential H | Extreme miracle probability |
 |---|---:|---:|
