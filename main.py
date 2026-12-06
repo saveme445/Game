@@ -64,6 +64,9 @@ class GameClient:
         self.generation+=1
         self.reply_job=None
         self.conversation=None
+        self.session=None
+        for child in self.root.winfo_children():
+            if isinstance(child,tk.Toplevel): child.destroy()
         self.clear()
         art=tk.Canvas(self.screen,bg="#182b35",highlightthickness=0)
         art.pack(fill="both",expand=True)
@@ -158,6 +161,7 @@ class GameClient:
                             ("R","休息",lambda:self.act({"action":"rest"})),("T","等待",lambda:self.act({"action":"wait"}))):
             self.button(row,key+"  "+text,fn,key=="E").pack(side="left",padx=3)
         self.refresh()
+        self.root.after_idle(self.refresh)
         self.canvas.focus_set()
 
     def scene(self):
@@ -261,6 +265,11 @@ class GameClient:
         if opts:
             x,y=opts[0]["tile"]
             rect(x-.05,y-.05,x+1.05,y+1.05,"",GOLD)
+            item=cv.create_text(ox+(x+.5)*size,oy+max(.4,y-.55)*size,text="E  "+opts[0]["label"],fill=GOLD,font=(FONT,max(10,int(size*.4)),"bold"))
+            bb=cv.bbox(item)
+            if bb:
+                backdrop=cv.create_rectangle(bb[0]-7,bb[1]-4,bb[2]+7,bb[3]+4,fill=BG,outline=GOLD)
+                cv.tag_lower(backdrop,item)
 
     def click(self,event):
         self.canvas.focus_set()
@@ -325,8 +334,9 @@ class GameClient:
     def farm_panel(self):
         win=self.popup("農田管理")
         self.label(win,"農田管理",20,GOLD).pack(pady=16)
+        feedback=self.label(win,"選擇要操作的面積。",11,GOLD,wraplength=420); feedback.pack(pady=5)
         def render():
-            for child in win.winfo_children()[1:]: child.destroy()
+            for child in win.winfo_children()[2:]: child.destroy()
             p=self.world.observe(self.actor).get("food_production",{})
             self.label(win,f"成熟 {p.get('ready',0)} 塊  ·  空地 {p.get('free',0)} 塊",13).pack(pady=8)
             for verb,title in (("harvest","收成"),("farm","開墾")):
@@ -334,7 +344,8 @@ class GameClient:
                 row=tk.Frame(win,bg=PANEL); row.pack()
                 for n in (1,3,9):
                     def perform(v=verb,count=n):
-                        self.act({"action":v,"units":count})
+                        e=self.act({"action":v,"units":count})
+                        feedback.config(text=player_feedback(e) if e else "請先靠近農田。")
                         render()
                     btn=self.button(row,f"{n} 塊",perform,verb=="harvest")
                     btn.pack(side="left",padx=4)
@@ -342,6 +353,7 @@ class GameClient:
             nxt=p.get("next_ready_minute")
             self.label(win,"所有作物在開墾完成後並行生長。",10,MUTED).pack(pady=(18,3))
             if nxt is not None: self.label(win,f"下一批成熟：{max(0,nxt-self.world.minute)} 遊戲分鐘",11).pack()
+            self.button(win,"更新農田狀態",render).pack(pady=6)
         render()
 
     def show_bag(self):
@@ -403,7 +415,6 @@ class GameClient:
         tk.Entry(win,textvariable=self.model,bg=BG,fg=INK,insertbackground=GOLD,font=(FONT,12)).pack(padx=25,fill="x",ipady=5)
         def apply():
             self.running=bool(self.session and self.enable_ai.get())
-            if not self.running: self.generation+=1; self.reply_job=None
             win.destroy()
             self.refresh()
         self.button(win,"套用",apply,True).pack(pady=20)
@@ -479,7 +490,7 @@ class GameClient:
                     elif error:
                         self.running=False
                         self.notice("NPC 連線中斷，可在設定重新開啟。")
-                    elif still_feasible(self.world,snapshot,actor,result["action"],self.actor):
+                    elif self.running and still_feasible(self.world,snapshot,actor,result["action"],self.actor):
                         e=self.session.act(actor,result["action"],"ai",result)
                         if relevant_event(e,self.actor):
                             self.journal.append(player_feedback(e)); self.notice(player_feedback(e))

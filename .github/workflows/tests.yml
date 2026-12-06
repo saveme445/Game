@@ -33,3 +33,6 @@ jobs:
       - name: Controlled survival scenarios (Ubuntu)
         if: matrix.os == 'ubuntu-latest'
         run: python scarcity_test.py
+      - name: Player GUI smoke (Ubuntu virtual display)
+        if: matrix.os == 'ubuntu-latest'
+        run: xvfb-run -a python gui_smoke.py
