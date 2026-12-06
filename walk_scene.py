@@ -1,5 +1,5 @@
 """Local tile navigation adapter. Not yet authoritative multiplayer spatial physics."""
-from game import HOME
+from game import HOME,LODGE
 from map_world import LINKS, FARM_CAPACITY, FARM_GROW_MINUTES
 
 WIDTH, HEIGHT = 30, 18
@@ -14,7 +14,8 @@ def adjacent(a,b):
 
 def layout(world, location):
     """Derive deterministic local tiles from the existing scene and object identities."""
-    doors={dest:(3+6*i,HEIGHT-1) for i,dest in enumerate(LINKS[location])}
+    routes=LINKS[location]+((LODGE,) if location==HOME and world.settlement is not None else ())
+    doors={dest:(3+6*i,HEIGHT-1) for i,dest in enumerate(routes)}
     people={cid:(2+4*(i%7),14-(i//7)) for i,cid in enumerate(world.characters)
             if world.characters[cid].location==location and world.characters[cid].hp>0}
     positions={o["id"]:tuple(o["tile"]) for o in world.objects.values() if o["location"]==location}
@@ -42,8 +43,8 @@ def step(position,direction,blocked=()):
 def interaction_tile(scene, action):
     verb=action.get("action")
     if verb=="move": return scene["doors"].get(action.get("destination"))
-    if verb in ("inspect","gather","pick_up","use","sleep"): return scene["objects"].get(action.get("object_id"))
-    if verb in ("talk","promise","give","seize_food"): return scene["people"].get(action.get("target"))
+    if verb in ("inspect","gather","pick_up","use","sleep","sow","buy","sell","pay_tax"): return scene["objects"].get(action.get("object_id"))
+    if verb in ("talk","promise","give","seize_food","attack","wake_other"): return scene["people"].get(action.get("target"))
     if verb in ("farm","harvest"): return scene["field_gate"]
     return None
 
@@ -58,7 +59,7 @@ def reachable(scene, position, action, world=None):
             return any(adjacent(position,tile) and world.objects[oid]["kind"]=="farm_plot"
                        for oid,tile in scene["objects"].items())
         return False
-    if verb in ("move","inspect","gather","pick_up","use","sleep","talk","promise","give","seize_food"):
+    if verb in ("move","inspect","gather","pick_up","use","sleep","talk","promise","give","seize_food","attack","wake_other","sow","buy","sell","pay_tax"):
         return adjacent(position,interaction_tile(scene,action))
     return True
 

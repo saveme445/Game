@@ -41,6 +41,12 @@ def event_sentence(event):
     name = event["name"]
     if not event["ok"]:
         return f"{name} 的行動未成功（{event['message']}）。"
+    if verb == "attack": return f"{name} 攻擊 {event['target_name']}，造成 {event.get('damage',0)} 點傷害。"
+    if verb == "guard": return f"{name} 採取防禦姿態。"
+    if verb == "wake_other": return f"{name} 打斷 {event['target_name']} 的休息。"
+    if verb == "sow": return f"{name} 播種了一塊農地。"
+    if verb == "pay_tax": return f"{name} 繳納 {event.get('produced',0)} 份糧稅。"
+    if verb in ("buy","sell"): return f"{name} 完成交易：{a.get('item','')}。"
     if verb == "farm": return f"{name} 開墾了 {event.get('units',1)} 單位農地。"
     if verb == "harvest": return f"{name} 收成了 {event.get('produced',4)} 份食物。"
     if verb == "seize_food":
@@ -117,6 +123,8 @@ class ObserverSession:
                  "units":result.get("units",0),"produced":result.get("produced",0),"conflict":result.get("conflict"),
                  "target_name": self.world.characters[action["target"]].name
                  if isinstance(action.get("target"), str) and action["target"] in self.world.characters else ""}
+        event["damage"]=result.get("damage",0)
+        event["target_hp"]=result.get("target_hp")
         event["deaths"]=[self.world.characters[cid].name for cid in alive_before if self.world.characters[cid].hp<=0]
         if hasattr(self.world,"minds"):
             event["behavior"]={k:v for k,v in self.world.minds[actor].get("behavior",{}).items() if k!="recent_speech"}
