@@ -4,11 +4,11 @@ import queue
 import threading
 import time
 import tkinter as tk
-from tkinter import ttk, filedialog, messagebox
+from tkinter import ttk, filedialog, messagebox, simpledialog
 from pathlib import Path
 from game import HOME, WILD, ITEMS
 from map_world import MapWorld, LINKS, LIVING, KITCHEN, BATH, BED
-from agent import OllamaPlayer
+from agent import OllamaPlayer, decide_with_thought
 from observer import ObserverSession, starter_world, clock, event_sentence, SOURCES, PLACES, ITEM_NAMES
 
 COLORS = ("#6da5ba", "#bf9864", "#b97883", "#9d8aba", "#90b87b", "#c3bb76")
@@ -33,6 +33,7 @@ class PixelGame:
         self.item = tk.StringVar(value="stone")
         self.target = tk.StringVar()
         self.labels = tk.BooleanVar(value=True)
+        self.show_thought = tk.BooleanVar(value=False)
         self.status = tk.StringVar(value="已暫停｜按開始讓世界運行")
         self.time_text = tk.StringVar()
         root.title("Game — Living World | 像素世界")
@@ -55,6 +56,7 @@ class PixelGame:
         ttk.Label(config,text="速度").pack(side="left")
         ttk.Combobox(config,textvariable=self.speed,values=("1","2","5","10"),state="readonly",width=4).pack(side="left",padx=4)
         ttk.Checkbutton(config,text="顯示測試控制來源",variable=self.labels).pack(side="left",padx=8)
+        ttk.Checkbutton(config,text="顯示思緒",variable=self.show_thought).pack(side="left",padx=4)
         ttk.Label(config,textvariable=self.status).pack(side="right")
         ttk.Label(config,text="場景").pack(side="left")
         self.scene_box=ttk.Combobox(config,textvariable=self.view,values=list(LINKS),state="readonly",width=24)
@@ -79,11 +81,12 @@ class PixelGame:
             ttk.Button(side,text=label,command=lambda v=verb:self.manual(v)).pack(fill="x",pady=2)
         ttk.Label(side,text="物品").pack(anchor="w")
         ttk.Combobox(side,textvariable=self.item,values=ITEMS,state="readonly").pack(fill="x")
-        ttk.Label(side,text="贈送對象").pack(anchor="w")
+        ttk.Label(side,text="互動對象").pack(anchor="w")
         self.target_box=ttk.Combobox(side,textvariable=self.target,state="readonly")
         self.target_box.pack(fill="x")
         ttk.Button(side,text="贈送物品",command=lambda:self.manual("give")).pack(fill="x",pady=3)
-        ttk.Button(side,text="人物資料",command=self.details).pack(fill="x",pady=3)
+        ttk.Button(side,text="自由交談",command=self.talk).pack(fill="x",pady=3)
+        ttk.Button(side,text="人物資料／思考網",command=self.details).pack(fill="x",pady=3)
         log_frame=ttk.LabelFrame(root,text="世界紀事 / 開發者觀察紀錄",padding=6)
         log_frame.pack(fill="both",padx=8,pady=(0,8))
         self.log=tk.Text(log_frame,height=7,wrap="word",state="disabled",bg="#202922",fg="#e7dfc8")
@@ -154,8 +157,8 @@ class PixelGame:
         self.started=time.perf_counter()
         def worker():
             try:
-                action=player.decide(observation,history)
-                self.pending.put((session,snapshot,epoch,actor,action,None))
+                decision=decide_with_thought(player,observation,history)
+                self.pending.put((session,snapshot,epoch,actor,decision,None))
             except Exception as exc:
                 self.pending.put((session,snapshot,epoch,actor,None,str(exc)))
         threading.Thread(target=worker,daemon=True).start()
@@ -175,7 +178,7 @@ class PixelGame:
                         self.status.set("模型錯誤，已暫停")
                         self.write("Developer: "+error)
                     elif snapshot==session.world.dumps() and actor!=self.human.get():
-                        self.record(actor,action,"ai")
+                        self.record(actor,action["action"],"ai",action)
                         self.status.set("運行中" if self.running else "單步完成")
                     else:
                         self.status.set("狀態已改變，捨棄舊決策")
@@ -184,11 +187,26 @@ class PixelGame:
             self.request()
         self.root.after(80,self.tick)
 
-    def record(self,actor,action,source):
-        e=self.session.act(actor,action,source)
+    def record(self,actor,action,source,declaration=None):
+        e=self.session.act(actor,action,source,declaration)
         tag=f"[{SOURCES[source]}] " if self.labels.get() else ""
         self.write(clock(e["minute"])+" "+tag+event_sentence(e))
+        if declaration is not None and self.show_thought.get():
+            self.write("  [AI 宣告] "+declaration["focus"]+"｜"+declaration["intent"]+"｜目標："+declaration["goal"])
         self.refresh()
+
+    def talk(self):
+        actor=self.human.get()
+        if actor=="Observer":
+            self.status.set("請先接管角色")
+            return
+        target=self.target.get()
+        if not target:
+            self.status.set("附近沒有交談對象")
+            return
+        speech=simpledialog.askstring("交談","想對對方說什麼？（最多 240 字）",parent=self.root)
+        if speech:
+            self.record(actor,{"action":"talk","target":target,"text":speech},"human")
 
     def manual(self,verb):
         actor=self.human.get()
@@ -339,7 +357,7 @@ class PixelGame:
 
     def details(self):
         view=self.session.world.observe(self.inspect)
-        obs={**view["self"],"relationships":view.get("relationships",{})}
+        obs={**view["self"],"relationships":view.get("relationships",{}),"thought_context":view.get("thought_context",{}),"developer_memory_archive":self.session.world.minds[self.inspect]["memories"]}
         window=tk.Toplevel(self.root); window.title(obs["name"])
         text=tk.Text(window,width=70,height=35,wrap="word")
         text.pack(fill="both",expand=True)
