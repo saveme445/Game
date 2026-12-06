@@ -1,6 +1,6 @@
 # Game — Autonomous Fantasy RPG
 
-Status: pre-alpha / phase 3 local text desktop client (v0.1). No real AI or magic runtime yet.
+Status: pre-alpha / phase 4 local LLM player adapter (v0.1). Live magic runtime not implemented.
 
 ## Vision
 An open-ended medieval fantasy RPG where humans and autonomous AI agents play under the same world rules. AI is a player using the same action and observation interface, not a scripted NPC or a narrator that can edit the world. Character controller type must not be exposed in gameplay; players are informed that the world contains AI. No guarantee of behavioral indistinguishability.
@@ -39,8 +39,20 @@ python game_gui.py
 python -m unittest -v
 ```
 
-The desktop GUI uses Tkinter (usually bundled with Windows/Anaconda Python; check `python -m tkinter` if needed). Select a test character, click action buttons or enter commands such as `move wilderness`, `gather stone`, `give food b`. The Magic Lab tab computes illustrative divine miracle probabilities and curse-seal cost curves independently of actual gameplay. No model API or live magic engine is connected. The original JSON console remains available via `python game.py`.
+The desktop GUI uses Tkinter (usually bundled with Windows/Anaconda Python; check `python -m tkinter` if needed). Select a test character, click action buttons or enter commands such as `move wilderness`, `gather stone`, `give food b`. The Magic Lab tab computes illustrative divine miracle probabilities and curse-seal cost curves independently of actual gameplay. The optional local Ollama adapter now enables real model turns; live magic is not implemented. The original JSON console remains available via `python game.py`.
 
 Choose character a/b and submit a JSON action, e.g. `{"action":"move","destination":"World/Wilderness"}` or `{"action":"gather","item":"stone"}`. The local console is a developer test interface, not a multiplayer security boundary. No external API key needed.
 
-See [visual design notes](docs/DESIGN_VISUALS.md) for the reconstructed diagrams and worked examples. Current milestone: phase 3 GUI prototype and design revisions; review the roadmap for remaining work.
+See [visual design notes](docs/DESIGN_VISUALS.md) for the reconstructed diagrams and worked examples. Current milestone: phase 4 local agent integration; review the roadmap for remaining work.
+
+## Optional real AI player (Phase 4)
+Install Ollama from https://ollama.com/download/windows and run:
+
+```powershell
+ollama pull qwen3:4b-instruct
+python game_gui.py
+```
+
+Keep Ollama running (local HTTP port 11434). In Game, select a as the human-controlled character, enter the installed model tag, then press Other character turn to let b make one decision. Enable After my action for an agent decision after each successful time-consuming human action. No autonomous background world clock; every turn advances the existing shared simulation time. The model receives only the other character's observation, recent own outcomes and a numbered legal action list, not the private save or controller state. The client validates selection and calls World.act. Failures are shown without silently substituting scripted behavior. Network requests run off the GUI thread; stale results are discarded. Two local test characters, no real authentication, no conversational action yet. The developer console exposes test controls; it is not a public player UI. 
+
+No cloud API key is needed. The model requires local RAM/disk and may be slow on CPU. Use an installed smaller model tag if needed. Ollama runtime and desktop behavior must be verified on the user's machine. See [Agent design](docs/AGENT_SYSTEM.md).
