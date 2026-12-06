@@ -30,3 +30,6 @@ jobs:
       - name: Long simulated world stress test (Ubuntu)
         if: matrix.os == 'ubuntu-latest'
         run: python stress_test.py --turns 3000 --seeds 42 123 2026
+      - name: Controlled survival scenarios (Ubuntu)
+        if: matrix.os == 'ubuntu-latest'
+        run: python scarcity_test.py
