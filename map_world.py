@@ -2,6 +2,7 @@
 from dataclasses import asdict
 from copy import deepcopy
 import json
+from behavior import evolve
 from thought_network import new_mind, attention, remember, validate_mind
 from game import Character, World, HOME, WILD, ROOMS, ITEMS
 
@@ -17,8 +18,10 @@ ITEM_NAMES = {"food":"食物","stone":"石頭","wood":"木材"}
 
 
 class MapWorld(World):
-    def __init__(self, characters):
+    def __init__(self, characters, survival=False):
         super().__init__(characters)
+        self.survival=survival
+        self.projects=[]
         self.objects = {}
         self.serial = 0
         self.bonds = {}
@@ -60,11 +63,17 @@ class MapWorld(World):
         c=self.characters[actor]
         own={k:v for k,v in asdict(c).items() if k!="luck"}
         obs = {"minute":self.minute,"location":c.location,"self":own,
-                "nearby":[{"id":x.id,"name":x.name} for x in self.characters.values() if x.id!=actor and x.location==c.location],
+                "nearby":[{"id":x.id,"name":x.name} for x in self.characters.values() if x.id!=actor and x.location==c.location and x.hp>0],
                 "ground":dict(self.ground[c.location]),"objects":[deepcopy(o) for o in self.objects.values() if o["location"]==c.location],
                 "carried_objects":[deepcopy(o) for o in self.objects.values() if o["owner"]==actor],
                 "relationships":deepcopy(self.bonds.get(actor,{})),
                 "destinations":list(LINKS[c.location]),"actions":["observe","move","gather","pick_up","drop","give","eat","rest","wait","inspect","use","talk","promise"] if c.hp>0 else ["observe"]}
+        if self.survival and c.hp>0:
+            plot=next((o for o in self.objects.values() if o["kind"]=="farm_plot"),None)
+            obs["actions"]+=["farm","harvest","propose"]
+            obs["can_prepare_plot"]=c.location==HOME and plot is None
+            obs["plot_ready"]=c.location==HOME and plot is not None and self.minute>=plot["ready_minute"]
+            obs["food_production"]={"location":HOME,"plot_exists":plot is not None,"ready_minute":plot["ready_minute"] if plot else None,"yield":4}
         obs["thought_context"]=attention(self.minds[actor],obs)
         return obs
 
@@ -106,6 +115,7 @@ class MapWorld(World):
         qty=action.get("quantity",1)
         if type(qty) is not int or qty!=1: return result(False,"Only one object per action")
         mins,cost=0,0
+        produced=0
         if verb=="move":
             dest=action.get("destination")
             if dest not in LINKS[c.location]: return result(False,"Not an adjacent location")
@@ -128,7 +138,7 @@ class MapWorld(World):
             else:
                 obj=next((o for o in self.objects.values() if o["owner"]==actor and o["kind"]==item),None)
             if obj is None: return result(False,"Item unavailable")
-            if verb=="give" and (not isinstance(target,str) or target not in self.characters or target==actor or self.characters[target].location!=c.location):
+            if verb=="give" and (not isinstance(target,str) or target not in self.characters or target==actor or self.characters[target].location!=c.location or self.characters[target].hp<=0):
                 return result(False,"Recipient unavailable")
             mins=15 if verb=="eat" else 10
         elif verb in ("talk","promise"):
@@ -138,6 +148,18 @@ class MapWorld(World):
             if not isinstance(speech,str) or not speech.strip() or len(speech)>240:
                 return result(False,"Speech must be 1-240 characters")
             mins=5
+        elif verb in ("farm","harvest","propose"):
+            if not self.survival: return result(False,"Project system disabled")
+            plot=next((o for o in self.objects.values() if o["kind"]=="farm_plot"),None)
+            if verb=="propose":
+                speech=action.get("text")
+                if not isinstance(speech,str) or not speech.strip() or len(speech)>240: return result(False,"Proposal must be 1-240 characters")
+                mins=15
+            else:
+                if c.location!=HOME: return result(False,"Farm is at house exterior")
+                if verb=="farm" and plot is not None: return result(False,"Plot already exists")
+                if verb=="harvest" and (plot is None or self.minute<plot["ready_minute"]): return result(False,"Crop is not ready")
+                mins,cost=(60,8) if verb=="farm" else (30,8)
         elif verb in ("rest","wait"):
             mins=60 if verb=="rest" else 30
         else: return result(False,"Unknown action")
@@ -151,18 +173,36 @@ class MapWorld(World):
         elif verb=="eat":
             del self.objects[obj["id"]]
             c.hunger=max(0,c.hunger-30)
+        elif verb=="farm":
+            oid=self.add("farm_plot",HOME,"furniture",label="農田")
+            self.objects[oid]["ready_minute"]=self.minute+mins+480
+        elif verb=="harvest":
+            for _ in range(4): self.add("food",None,"carried",owner=actor)
+            plot["ready_minute"]=self.minute+mins+480
+            produced=4
+        elif verb=="propose":
+            self.projects.append({"actor":actor,"minute":self.minute+mins,"text":speech,"status":"pending_review"})
         elif verb in ("rest","use"):
             c.stamina=min(c.max_stamina,c.stamina+(10 if c.location==WILD else 20))
         self.minute+=mins
-        for x in self.characters.values(): x.hunger=min(100,x.hunger+mins/30)
+        for x in self.characters.values():
+            if self.survival and x.hp<=0: continue
+            raw=x.hunger+mins/30
+            if self.survival:
+                # Fictional health units; damage accrues only during time at the hunger cap.
+                starvation_minutes=max(0,(raw-100)*30)
+                x.hp=max(0,x.hp-starvation_minutes/60*2)
+                if x.id==actor and verb in ("rest","use") and raw<40:
+                    x.hp=min(100,x.hp+mins/60)
+            x.hunger=min(100,raw)
         if verb=="give": self.gift_impression(actor,target,item)
         self.sync()
-        return result(True,verb+" completed",mins,object_label=label)
+        return result(True,verb+" completed",mins,object_label=label,produced=produced)
 
     def dumps(self):
         return json.dumps({"version":2,"minute":self.minute,"serial":self.serial,"objects":self.objects,
                            "characters":[asdict(c) for c in self.characters.values()],
-                           "bonds":self.bonds,"life_events":self.life_events,"minds":self.minds},allow_nan=False)
+                           "bonds":self.bonds,"life_events":self.life_events,"minds":self.minds,"survival":self.survival,"projects":self.projects},allow_nan=False)
 
     @classmethod
     def loads(cls,data):
@@ -170,11 +210,13 @@ class MapWorld(World):
         if s.get("version")!=2: raise ValueError("This map requires a version 2 save; old saves use game_gui.py or the old client")
         if type(s["minute"]) is not int or s["minute"]<0 or type(s["serial"]) is not int or s["serial"]<0:
             raise ValueError("Invalid time or object counter")
-        w=cls([Character(**c) for c in s["characters"]])
+        w=cls([Character(**c) for c in s["characters"]],survival=s.get("survival",False))
+        w.projects=s.get("projects",[])
         if not w.characters: raise ValueError("Empty world")
         w.objects=s["objects"]; w.serial=s["serial"]
         for oid,o in w.objects.items():
             if oid!=o["id"] or not oid.startswith("o") or not oid[1:].isdigit() or int(oid[1:])>w.serial: raise ValueError("Invalid object ID")
+            if o["kind"]=="farm_plot" and (type(o.get("ready_minute")) is not int or o["ready_minute"]<0): raise ValueError("Invalid crop timer")
             state=o["state"]
             if state not in ("natural","dropped","carried","furniture"): raise ValueError("Invalid object state")
             if state=="carried":
