@@ -172,6 +172,9 @@ class MapWorld(World):
                 units=action.get("units",1)
                 if type(units) is not int or units not in FARM_BATCHES: return result(False,"Batch must be 1, 3 or 9 plots")
                 ready=sorted((o for o in plots if self.minute>=o["ready_minute"]),key=lambda o:(o["ready_minute"],o["id"]))
+                if verb=="harvest" and oid is not None:
+                    if units!=1 or obj not in ready: return result(False,"Not enough mature plots")
+                    ready=[obj]
                 if verb=="farm" and units>FARM_CAPACITY-len(plots): return result(False,"Not enough free land")
                 if verb=="harvest" and units>len(ready): return result(False,"Not enough mature plots")
                 mins,cost=(60*units,8*units) if verb=="farm" else (30*units,8*units)

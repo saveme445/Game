@@ -1,0 +1,496 @@
+"""Clausus player client — clean UI, local world, optional Ollama NPCs."""
+import queue
+import random
+import threading
+import time
+import tkinter as tk
+from tkinter import filedialog, messagebox, ttk
+from pathlib import Path
+from game import HOME,WILD
+from map_world import MapWorld
+from observer import ObserverSession,starter_world,PLACES,ITEM_NAMES,clock
+from agent import OllamaPlayer,decide_grounded
+from walk_scene import (WIDTH,HEIGHT,layout,spawn_for,step,reachable,adjacent,
+                        seed_existing_crops,interaction_choices,still_feasible)
+from player_ui_logic import relevant_event,player_feedback,dialogue_reply
+
+BG="#141e24"; PANEL="#202d32"; LINE="#35464a"; GOLD="#e4c58b"
+INK="#eee6d6"; MUTED="#a6b5b1"; GREEN="#88b69a"; RED="#d78b80"
+FONT="Microsoft JhengHei"; COLORS=("#dbb779","#729eb3","#c38c9e","#a28cb9","#8ab39b","#c99772")
+
+
+class GameClient:
+    def __init__(self,root,*,autostart=True):
+        self.root=root
+        self.autostart=autostart
+        self.session=None
+        self.actor="a"
+        self.position=None
+        self.pending=queue.Queue()
+        self.busy=False
+        self.generation=0
+        self.running=False
+        self.model=tk.StringVar(root,value="qwen3:4b-instruct")
+        self.enable_ai=tk.BooleanVar(root,value=True)
+        self.next_time=0
+        self.conversation=None
+        self.reply_job=None
+        self.selected=None
+        self.journal=[]
+        self.toast_text=""
+        root.title("CLAUSUS | 克勞賽斯")
+        root.geometry("1240x850")
+        root.minsize(950,700)
+        root.configure(bg=BG)
+        self.screen=tk.Frame(root,bg=BG)
+        self.screen.pack(fill="both",expand=True)
+        self.menu()
+        root.after(80,self.tick)
+
+    def clear(self):
+        for child in self.screen.winfo_children(): child.destroy()
+
+    def button(self,parent,text,command,primary=False):
+        return tk.Button(parent,text=text,command=command,bg=GOLD if primary else PANEL,
+                         fg=BG if primary else INK,activebackground="#bda778" if primary else LINE,
+                         activeforeground=BG if primary else INK,relief="flat",bd=0,
+                         padx=18,pady=9,font=(FONT,11,"bold" if primary else "normal"),cursor="hand2")
+
+    def label(self,parent,text="",size=11,color=INK,bg=PANEL,**kw):
+        return tk.Label(parent,text=text,font=(FONT,size),fg=color,bg=bg,**kw)
+
+    def menu(self):
+        self.running=False
+        self.generation+=1
+        self.reply_job=None
+        self.conversation=None
+        self.clear()
+        art=tk.Canvas(self.screen,bg="#182b35",highlightthickness=0)
+        art.pack(fill="both",expand=True)
+        def paint(event=None):
+            art.delete("all")
+            w,h=art.winfo_width(),art.winfo_height()
+            art.create_rectangle(0,0,w,h,fill="#182c37",outline="")
+            for i in range(24):
+                q=i/23
+                col="#%02x%02x%02x"%(int(23+35*q),int(42+25*q),int(55+17*q))
+                art.create_rectangle(0,i*h/24,w,(i+1)*h/24,fill=col,outline="")
+            art.create_oval(w*.73,h*.12,w*.82,h*.12+w*.09,fill="#dec58e",outline="")
+            for points,col in [([(0,.57),(.16,.31),(.28,.48),(.43,.13),(.58,.51),(.72,.31),(1,.54)],"#40555e"),
+                               ([(0,.69),(.20,.49),(.37,.62),(.58,.39),(.77,.61),(1,.44)],"#324a4e"),
+                               ([(0,.78),(.26,.65),(.50,.76),(.72,.58),(1,.73)],"#243d3e")]:
+                art.create_polygon(*[v for x,y in points+[(1,1),(0,1)] for v in (x*w,y*h)],fill=col,outline="")
+            for j in range(38):
+                x=(j*83%997)/997*w; y=h*(.77+(j*31%100)/530)
+                s=8+j%5*3
+                art.create_polygon(x,y-s*2,x-s,y,x+s,y,fill="#192e30",outline="")
+            art.create_text(w*.5,h*.22,text="C L A U S U S",fill=GOLD,font=("Georgia",42,"bold"))
+            art.create_text(w*.5,h*.31,text="克 勞 賽 斯",fill=INK,font=(FONT,26,"bold"))
+            art.create_text(w*.5,h*.37,text="戰後復興  ·  你的故事由此開始",fill="#c4d0c9",font=(FONT,13))
+            art.create_window(w*.5,h*.61,window=menu,width=320)
+            art.create_text(w*.5,h*.95,text="村落原型  /  LOCAL WORLD",fill=MUTED,font=(FONT,10))
+        menu=tk.Frame(art,bg=BG,padx=24,pady=18)
+        self.button(menu,"開始新人生",self.new_game,True).pack(fill="x",pady=5)
+        self.button(menu,"繼續遊戲",self.load_game).pack(fill="x",pady=5)
+        self.button(menu,"設定",self.settings).pack(fill="x",pady=5)
+        self.button(menu,"離開",self.root.destroy).pack(fill="x",pady=5)
+        art.bind("<Configure>",paint)
+
+    def new_game(self):
+        self.open_world(starter_world(mapped=True,survival=True),new=True)
+
+    def open_world(self,world,new=False):
+        self.generation+=1
+        self.session=ObserverSession(world)
+        self.reply_job=None
+        self.conversation=None
+        self.journal=[]
+        self.selected=None
+        self.actor=next((cid for cid,c in world.characters.items() if c.hp>0),next(iter(world.characters)))
+        if new: seed_existing_crops(world)
+        self.position=spawn_for(world,self.actor)
+        self.running=self.enable_ai.get() and self.autostart
+        self.clear()
+        self.build_game()
+        self.notice("歡迎來到村落。試著走到成熟農田或與村民交談。")
+
+    @property
+    def world(self): return self.session.world
+
+    @property
+    def hero(self): return self.world.characters[self.actor]
+
+    def build_game(self):
+        top=tk.Frame(self.screen,bg=PANEL,padx=20,pady=10); top.pack(fill="x")
+        self.label(top,"CLAUSUS",17,GOLD).pack(side="left")
+        self.time_label=self.label(top,"",12); self.time_label.pack(side="left",padx=24)
+        for text,fn in (("主選單",self.menu),("設定",self.settings),("存檔",self.save_game),("日誌",self.show_journal),("背包",self.show_bag)):
+            self.button(top,text,fn).pack(side="right",padx=3)
+        body=tk.Frame(self.screen,bg=BG,padx=16,pady=14); body.pack(fill="both",expand=True)
+        side=tk.Frame(body,bg=PANEL,padx=16,pady=18,width=245)
+        side.pack(side="right",fill="y",padx=(14,0)); side.pack_propagate(False)
+        self.label(side,"我的人物",10,MUTED).pack(anchor="w")
+        self.name_label=self.label(side,"",20,GOLD); self.name_label.pack(anchor="w",pady=(3,16))
+        self.stats={}
+        for key,title,color in (("hp","生命",RED),("stamina","體力",GREEN),("hunger","飢餓","#d8b56b"),("mana","魔力","#80a8d3")):
+            row=tk.Frame(side,bg=PANEL); row.pack(fill="x",pady=(8,3))
+            self.label(row,title,11).pack(side="left")
+            val=self.label(row,"",10,MUTED); val.pack(side="right")
+            bar=tk.Canvas(side,height=7,bg=LINE,highlightthickness=0); bar.pack(fill="x")
+            self.stats[key]=(val,bar,color)
+        tk.Frame(side,bg=LINE,height=1).pack(fill="x",pady=20)
+        self.label(side,"隨身物資",10,MUTED).pack(anchor="w")
+        self.bag_label=self.label(side,"",13,justify="left"); self.bag_label.pack(anchor="w",pady=8)
+        self.label(side,"村落生活",10,MUTED).pack(anchor="w",pady=(18,5))
+        self.farm_label=self.label(side,"",11,justify="left",wraplength=205); self.farm_label.pack(anchor="w")
+        self.ai_label=self.label(side,"",10,MUTED,wraplength=205); self.ai_label.pack(side="bottom",anchor="w")
+        self.canvas=tk.Canvas(body,bg="#0d191d",highlightthickness=0)
+        self.canvas.pack(side="left",fill="both",expand=True)
+        self.canvas.bind("<Configure>",lambda e:self.draw())
+        self.canvas.bind("<Button-1>",self.click)
+        self.canvas.bind("<KeyPress>",self.key)
+        bottom=tk.Frame(self.screen,bg=PANEL,padx=18,pady=11); bottom.pack(fill="x")
+        self.hint=self.label(bottom,"",13,GOLD); self.hint.pack(anchor="w")
+        self.toast=self.label(bottom,"",11,INK,wraplength=850,justify="left"); self.toast.pack(anchor="w",pady=(4,10))
+        row=tk.Frame(bottom,bg=PANEL); row.pack(fill="x")
+        self.label(row,"WASD / 方向鍵  移動",11,MUTED).pack(side="left",padx=(0,18))
+        for key,text,fn in (("E","互動",self.interact),("F","吃飯",lambda:self.act({"action":"eat"})),
+                            ("R","休息",lambda:self.act({"action":"rest"})),("T","等待",lambda:self.act({"action":"wait"}))):
+            self.button(row,key+"  "+text,fn,key=="E").pack(side="left",padx=3)
+        self.refresh()
+        self.canvas.focus_set()
+
+    def scene(self):
+        s=layout(self.world,self.hero.location)
+        if self.hero.hp>0: s["people"][self.actor]=self.position
+        return s
+
+    def choices(self):
+        return interaction_choices(self.world,self.scene(),self.position,self.actor,self.selected)
+
+    def refresh(self):
+        if not hasattr(self,"canvas") or not self.canvas.winfo_exists(): return
+        c=self.hero
+        self.time_label.config(text=clock(self.world.minute)+"  ·  "+PLACES[c.location])
+        self.name_label.config(text=c.name)
+        for key,value,cap in (("hp",c.hp,100),("stamina",c.stamina,c.max_stamina),("hunger",c.hunger,100),("mana",c.mana,c.attributes["MANA_CAP"])):
+            val,bar,col=self.stats[key]
+            val.config(text=f"{value:.0f} / {cap:.0f}")
+            bar.delete("all")
+            bar.create_rectangle(0,0,max(1,bar.winfo_width())*min(1,value/max(1,cap)),8,fill=col,outline="")
+        self.bag_label.config(text="\n".join(f"{ITEM_NAMES[k]}    × {c.inventory.get(k,0)}" for k in ITEM_NAMES))
+        p=self.world.observe(self.actor).get("food_production")
+        self.farm_label.config(text=f"成熟農田：{p['ready']} 塊\n已開墾：{p['planted']} / {p['capacity']}" if p else "探索村落，與居民交流")
+        self.ai_label.config(text="居民自主生活中" if self.running else "居民自主行動暫停")
+        self.draw()
+
+    def notice(self,text):
+        self.toast_text=text
+        if hasattr(self,"toast") and self.toast.winfo_exists(): self.toast.config(text=text)
+        if hasattr(self,"canvas") and self.canvas.winfo_exists(): self.canvas.focus_set()
+
+    def draw(self):
+        cv=self.canvas
+        if not cv.winfo_exists(): return
+        cv.delete("all")
+        w,h=cv.winfo_width(),cv.winfo_height()
+        if min(w,h)<10: return
+        s=self.scene()
+        size=min((w-20)/WIDTH,(h-20)/HEIGHT)
+        ox=(w-WIDTH*size)/2; oy=(h-HEIGHT*size)/2
+        self.transform=(ox,oy,size)
+        def rect(x,y,a,b,col,outline=""):
+            return cv.create_rectangle(ox+x*size,oy+y*size,ox+a*size,oy+b*size,fill=col,outline=outline)
+        def poly(points,col):
+            cv.create_polygon(*[v for x,y in points for v in (ox+x*size,oy+y*size)],fill=col,outline="")
+        def txt(x,y,t,col=INK,fs=.36):
+            cv.create_text(ox+x*size,oy+y*size,text=t,fill=col,font=(FONT,max(9,int(size*fs)),"bold"))
+        outdoor=self.hero.location in (HOME,WILD)
+        rect(0,0,WIDTH,HEIGHT,"#64845c" if outdoor else "#a58b68")
+        for y in range(HEIGHT):
+            for x in range(WIDTH):
+                q=(x*17+y*31)%11
+                if outdoor and q<4: rect(x+.12,y+.18,x+.25,y+.31,"#759168")
+                if not outdoor: rect(x,y+.92,x+1,y+.97,"#8c7558")
+        # Decorative paths are traversable; collision remains the engine adapter's objects.
+        if outdoor:
+            rect(0,15,WIDTH,17,"#b4a27a")
+            rect(12,11.8,14,16,"#b4a27a")
+        for dest,(x,y) in s["doors"].items():
+            rect(x-.1,y-.15,x+1.1,y+1,"#3a4b4c")
+            rect(x+.12,y+.05,x+.88,y+.97,"#756044")
+            txt(x+.5,y-.3,PLACES[dest],GOLD)
+        if s["field_gate"]:
+            x,y=s["field_gate"]; rect(x,y,x+1,y+1,"#8b714a"); txt(x+.5,y+.5,"田",GOLD)
+        for oid,(x,y) in s["objects"].items():
+            o=self.world.objects[oid]; kind=o["kind"]
+            if kind=="farm_plot":
+                rect(x-.1,y-.1,x+1.1,y+1.1,"#594a35")
+                rect(x,y,x+1,y+1,"#8d6946")
+                ripe=self.world.minute>=o["ready_minute"]
+                for j in (.22,.5,.78):
+                    rect(x+j-.035,y+.26,x+j+.035,y+.82,"#73944e")
+                    poly([(x+j,y+.24),(x+j-.14,y+.48),(x+j+.13,y+.43)],"#e1ca70" if ripe else "#98b96b")
+                    poly([(x+j,y+.55),(x+j-.13,y+.69),(x+j+.14,y+.65)],"#bfb960" if ripe else "#83a960")
+            elif kind=="stone":
+                k=min(.48,.28*o["size"])
+                poly([(x+.5-k,y+.75),(x+.3,y+.22),(x+.67,y+.15),(x+.5+k,y+.53),(x+.75,y+.85)],"#7e918a")
+                poly([(x+.3,y+.22),(x+.67,y+.15),(x+.75,y+.4),(x+.44,y+.45)],"#b2bcb0")
+            elif kind=="wood":
+                rect(x+.18,y+.36,x+.85,y+.75,"#815b3c")
+                rect(x+.18,y+.36,x+.37,y+.75,"#c99e65")
+            elif kind=="food":
+                rect(x+.28,y+.28,x+.72,y+.77,"#d6b15a")
+                rect(x+.44,y+.17,x+.56,y+.31,"#466b40")
+            else:
+                rect(x+.08,y+.1,x+.92,y+.9,{"bed":"#7f94b2","sofa":"#709685","table":"#8c603d","stove":"#687378"}.get(kind,"#9b886c"))
+                rect(x+.14,y+.15,x+.86,y+.3,"#d4c4a6")
+                txt(x+.5,y+.58,o["label"][:2])
+            if oid==self.selected: rect(x-.06,y-.06,x+1.06,y+1.06,"","#f7de9b")
+        for i,(cid,(x,y)) in enumerate(s["people"].items()):
+            col=GOLD if cid==self.actor else COLORS[i%len(COLORS)]
+            rect(x+.12,y+.83,x+.88,y+.99,"#415e42")
+            rect(x+.28,y+.66,x+.43,y+.94,"#354044"); rect(x+.57,y+.66,x+.72,y+.94,"#354044")
+            rect(x+.2,y+.35,x+.8,y+.72,col)
+            rect(x+.31,y+.08,x+.69,y+.39,"#d7ad89")
+            rect(x+.26,y+.03,x+.74,y+.15,"#514638")
+            rect(x+.37,y+.22,x+.41,y+.27,"#343636"); rect(x+.59,y+.22,x+.63,y+.27,"#343636")
+            txt(x+.5,y-.2,self.world.characters[cid].name,GOLD if cid==self.actor else INK,.34)
+        opts=self.choices()
+        self.hint.config(text="E  ·  "+opts[0]["label"] if opts else "靠近物件、門口或村民，即可互動")
+        if opts:
+            x,y=opts[0]["tile"]
+            rect(x-.05,y-.05,x+1.05,y+1.05,"",GOLD)
+
+    def click(self,event):
+        self.canvas.focus_set()
+        if not hasattr(self,"transform"): return
+        ox,oy,size=self.transform
+        pos=(int((event.x-ox)//size),int((event.y-oy)//size))
+        for oid,tile in self.scene()["objects"].items():
+            if tile==pos:
+                self.selected=oid
+                self.draw()
+                return
+
+    def key(self,event):
+        k=event.keysym.lower()
+        dirs={"w":"up","s":"down","a":"left","d":"right","up":"up","down":"down","left":"left","right":"right"}
+        if k in dirs and self.hero.hp>0:
+            s=self.scene()
+            blocked=set(s["objects"].values())|set(s["doors"].values())|{p for cid,p in s["people"].items() if cid!=self.actor}
+            if s["field_gate"]: blocked.add(s["field_gate"])
+            self.position=step(self.position,dirs[k],blocked)
+            self.selected=None
+            self.draw()
+        elif k=="e": self.interact()
+        elif k in ("f","r","t"): self.act({"action":{"f":"eat","r":"rest","t":"wait"}[k]})
+        elif k=="b": self.show_bag()
+        elif k=="escape": self.settings()
+        else: return
+        return "break"
+
+    def act(self,action):
+        if not reachable(self.scene(),self.position,action,self.world):
+            self.notice("請先靠近目標。"); return None
+        previous=self.hero.location
+        event=self.session.act(self.actor,action,"human")
+        if self.hero.location!=previous: self.position=spawn_for(self.world,self.actor,previous)
+        self.journal.append(player_feedback(event))
+        self.notice(player_feedback(event))
+        self.refresh()
+        return event
+
+    def interact(self):
+        opts=self.choices()
+        if not opts: self.notice("附近沒有可互動的目標。"); return
+        x=opts[0]
+        if x["kind"]=="door": self.act({"action":"move","destination":x["id"]})
+        elif x["kind"]=="person": self.open_dialogue(x["id"])
+        elif x["kind"]=="field": self.farm_panel()
+        else:
+            obj=self.world.objects[x["id"]]
+            if obj["kind"]=="farm_plot":
+                if self.world.minute>=obj["ready_minute"]:
+                    self.act({"action":"harvest","units":1,"object_id":obj["id"]})
+                else: self.notice(f"作物生長中，還需 {obj['ready_minute']-self.world.minute} 遊戲分鐘。")
+            else: self.act({"action":x["verb"],"object_id":x["id"]})
+
+    def popup(self,title):
+        win=tk.Toplevel(self.root,bg=PANEL)
+        win.title(title); win.transient(self.root)
+        win.geometry("480x420")
+        return win
+
+    def farm_panel(self):
+        win=self.popup("農田管理")
+        self.label(win,"農田管理",20,GOLD).pack(pady=16)
+        def render():
+            for child in win.winfo_children()[1:]: child.destroy()
+            p=self.world.observe(self.actor).get("food_production",{})
+            self.label(win,f"成熟 {p.get('ready',0)} 塊  ·  空地 {p.get('free',0)} 塊",13).pack(pady=8)
+            for verb,title in (("harvest","收成"),("farm","開墾")):
+                self.label(win,title,11,MUTED).pack(pady=(14,4))
+                row=tk.Frame(win,bg=PANEL); row.pack()
+                for n in (1,3,9):
+                    def perform(v=verb,count=n):
+                        self.act({"action":v,"units":count})
+                        render()
+                    btn=self.button(row,f"{n} 塊",perform,verb=="harvest")
+                    btn.pack(side="left",padx=4)
+                    btn.config(state="normal" if n in p.get(verb+"_batches",[]) else "disabled")
+            nxt=p.get("next_ready_minute")
+            self.label(win,"所有作物在開墾完成後並行生長。",10,MUTED).pack(pady=(18,3))
+            if nxt is not None: self.label(win,f"下一批成熟：{max(0,nxt-self.world.minute)} 遊戲分鐘",11).pack()
+        render()
+
+    def show_bag(self):
+        win=self.popup("背包")
+        self.label(win,"隨身背包",20,GOLD).pack(pady=18)
+        for key,name in ITEM_NAMES.items():
+            self.label(win,f"{name}     × {self.hero.inventory.get(key,0)}",15).pack(pady=12)
+        self.button(win,"吃一份食物",lambda:(self.act({"action":"eat"}),win.destroy()),True).pack(pady=15)
+
+    def show_journal(self):
+        win=self.popup("我的日誌")
+        self.label(win,"我的日誌",19,GOLD).pack(pady=12)
+        box=tk.Text(win,bg=BG,fg=INK,wrap="word",font=(FONT,11),relief="flat")
+        box.pack(fill="both",expand=True,padx=15,pady=10)
+        box.insert("end","\n\n".join(self.journal[-100:]) or "還沒有個人事件。")
+        box.config(state="disabled")
+        self.button(win,"匯出完整開發紀事",self.export_story).pack(pady=8)
+
+    def open_dialogue(self,target):
+        if self.conversation and self.conversation["window"].winfo_exists():
+            self.conversation["window"].lift(); return
+        win=self.popup(self.world.characters[target].name)
+        self.label(win,self.world.characters[target].name,21,GOLD).pack(pady=15)
+        box=tk.Text(win,bg=BG,fg=INK,wrap="word",font=(FONT,12),relief="flat",state="disabled")
+        box.pack(fill="both",expand=True,padx=14,pady=5)
+        status=self.label(win,"想說什麼？",10,MUTED); status.pack(pady=4)
+        entry=tk.Entry(win,bg=BG,fg=INK,insertbackground=GOLD,font=(FONT,12),relief="flat")
+        entry.pack(fill="x",padx=14,pady=8,ipady=8)
+        conversation={"window":win,"target":target,"box":box,"status":status,"entry":entry,"history":[]}
+        self.conversation=conversation
+        def send(event=None):
+            if self.reply_job is not None or conversation.get("waiting"): return
+            speech=entry.get().strip()[:240]
+            if not speech: return
+            e=self.act({"action":"talk","target":target,"text":speech})
+            if not e or not e["ok"]: status.config(text="對方目前無法交談。"); return
+            entry.delete(0,"end")
+            self.dialogue_line(conversation,self.hero.name,speech)
+            conversation["waiting"]=True
+            status.config(text="等待對方回應…")
+            self.reply_job=(self.generation,conversation,speech)
+            entry.focus_set()
+        self.button(win,"送出訊息",send,True).pack(pady=(0,12))
+        entry.bind("<Return>",send); entry.focus_set()
+
+    def dialogue_line(self,conversation,name,text):
+        conversation["history"].append({"speaker":name,"text":text})
+        box=conversation["box"]
+        if not box.winfo_exists(): return
+        box.config(state="normal"); box.insert("end",name+"\n"+text+"\n\n")
+        box.see("end"); box.config(state="disabled")
+
+    def settings(self):
+        win=self.popup("設定")
+        self.label(win,"遊戲設定",20,GOLD).pack(pady=20)
+        tk.Checkbutton(win,text="NPC 自主運行",variable=self.enable_ai,bg=PANEL,fg=INK,selectcolor=BG,activebackground=PANEL,
+                       activeforeground=INK,font=(FONT,12)).pack(pady=10)
+        self.label(win,"本地 Ollama 模型",11,MUTED).pack(pady=6)
+        tk.Entry(win,textvariable=self.model,bg=BG,fg=INK,insertbackground=GOLD,font=(FONT,12)).pack(padx=25,fill="x",ipady=5)
+        def apply():
+            self.running=bool(self.session and self.enable_ai.get())
+            if not self.running: self.generation+=1; self.reply_job=None
+            win.destroy()
+            self.refresh()
+        self.button(win,"套用",apply,True).pack(pady=20)
+
+    def save_game(self):
+        name=filedialog.asksaveasfilename(defaultextension=".save.json",filetypes=[("世界存檔","*.save.json")])
+        if name:
+            try: Path(name).write_text(self.world.dumps(),encoding="utf-8"); self.notice("世界已存檔。")
+            except OSError as e: messagebox.showerror("存檔失敗",str(e))
+
+    def load_game(self):
+        name=filedialog.askopenfilename(filetypes=[("世界存檔","*.save.json"),("JSON","*.json")])
+        if name:
+            try: self.open_world(MapWorld.loads(Path(name).read_text(encoding="utf-8")))
+            except (OSError,ValueError,KeyError,TypeError) as e: messagebox.showerror("讀檔失敗",str(e))
+
+    def export_story(self):
+        name=filedialog.asksaveasfilename(defaultextension=".md")
+        if name: Path(name).write_text(self.session.story(),encoding="utf-8")
+
+    def request(self):
+        if self.busy or self.session is None: return
+        session=self.session
+        generation=self.generation
+        job=self.reply_job
+        self.reply_job=None
+        if job:
+            _,conversation,speech=job
+            actor=conversation["target"]
+            if self.world.characters[actor].hp<=0 or self.world.characters[actor].location!=self.hero.location:
+                self.finish_dialogue(conversation,None,"對方已無法交談。"); return
+        elif self.running:
+            actor=session.next_actor(self.actor)
+            if actor is None: self.running=False; self.refresh(); return
+        else: return
+        obs=self.world.observe(actor)
+        history=list(session.history.get(actor,[]))
+        snapshot=self.world.dumps()
+        model=self.model.get()
+        speaker=self.hero.name
+        recent=list(conversation["history"]) if job else []
+        self.busy=True
+        def worker():
+            try:
+                player=OllamaPlayer(model)
+                result=dialogue_reply(player,obs,speaker,speech,recent) if job else decide_grounded(player,obs,history)
+                error=None
+            except Exception as exc: result=None; error=str(exc)
+            self.pending.put((generation,session,actor,snapshot,job,result,error))
+        threading.Thread(target=worker,daemon=True).start()
+
+    def finish_dialogue(self,conversation,reply,error=None):
+        conversation["waiting"]=False
+        if conversation["status"].winfo_exists():
+            conversation["status"].config(text=error or ("對方已回應" if reply else "對方選擇沉默。"))
+        if reply: self.dialogue_line(conversation,self.world.characters[conversation["target"]].name,reply)
+
+    def tick(self):
+        if self.busy:
+            try: generation,session,actor,snapshot,job,result,error=self.pending.get_nowait()
+            except queue.Empty: pass
+            else:
+                self.busy=False
+                if generation==self.generation and session is self.session:
+                    if job:
+                        conversation=job[1]
+                        if error: self.finish_dialogue(conversation,None,"NPC 無法連線，請確認 Ollama 後重試。")
+                        elif result:
+                            e=self.session.act(actor,{"action":"talk","target":self.actor,"text":result},"ai")
+                            self.finish_dialogue(conversation,result if e["ok"] else None,None if e["ok"] else "對方已無法交談。")
+                            if e["ok"]: self.journal.append(player_feedback(e))
+                        else: self.finish_dialogue(conversation,None)
+                    elif error:
+                        self.running=False
+                        self.notice("NPC 連線中斷，可在設定重新開啟。")
+                    elif still_feasible(self.world,snapshot,actor,result["action"],self.actor):
+                        e=self.session.act(actor,result["action"],"ai",result)
+                        if relevant_event(e,self.actor):
+                            self.journal.append(player_feedback(e)); self.notice(player_feedback(e))
+                    self.refresh()
+                self.next_time=time.monotonic()+1.0
+        if not self.busy and self.session is not None and (self.reply_job is not None or self.running) and time.monotonic()>=self.next_time:
+            self.request()
+        self.root.after(80,self.tick)
+
+
+if __name__=="__main__":
+    root=tk.Tk()
+    GameClient(root)
+    root.mainloop()

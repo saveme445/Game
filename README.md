@@ -104,3 +104,6 @@ Run `python walk_game.py` for a separate tile-navigation interface (no Ollama re
 
 ## Walking v0.2
 `python walk_game.py` now starts NPC AI automatically (Ollama required, explicit Pause/Start). A persistent control strip, clickable action keys, door labels and contextual E prompt identify nearby interactions. Unrelated human actions no longer discard a still-feasible NPC decision. AI remains scene-level, not animated pathfinding. Weather no longer dilutes a lone resident's luck; default strength 3.0. Skill progression is deliberately slower and has strict mastery/rare-event calculation helpers, not live skill growth. The final lore is private and is not committed.
+
+## Player client
+Run `python main.py` for the clean player-facing menu and local village HUD, contextual controls, personal journal, persistent dialogue and crop feedback. Existing `walk_game.py` and `pixel_game.py` remain developer prototypes. No additional packages; Ollama needed for actual NPC dialogue/autonomy. See docs/PLAYER_CLIENT.md.
