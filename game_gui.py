@@ -9,7 +9,7 @@ from tkinter import ttk, messagebox, filedialog
 from pathlib import Path
 from game import Character, World, HOME, WILD, ITEMS
 from agent import OllamaPlayer
-from magic_model import miracle_probability, miracle_peak, seal_amplification, seal_integrity
+from magic_model import faith_components, miracle_probability, miracle_peak, seal_amplification, seal_integrity
 
 
 def new_world():
@@ -279,10 +279,11 @@ class GameApp:
         try:
             l,f,a,d,u,p,c,i=[float(v.get())/100 for v in self.lab_vars]
             overall,q=miracle_probability(l,f,a,d)
+            faith_bonus, adversity_multiplier=faith_components(f,a)
             peak=miracle_peak(l,u,p,c,i)
             amp=seal_amplification(self.price.get())
             hp=seal_integrity(self.hp.get(),self.price.get())
-            self.lab_result.configure(text=f"Extreme miracle R>50 (overall): {overall:.3%}\nLow-luck conditional area: {q:.3%}\nConditional mode: {peak:.2f}x\n\nSeal multiplier: {amp:.3f}x\nMaximum HP after illustrative persistent cost: {hp:.2f}\nDivinity / Seal opposing effects: 3x (once)")
+            self.lab_result.configure(text=f"Extreme miracle R>50 (overall): {overall:.3%}\nLow-luck conditional area: {q:.3%}\nFaith base potential: {faith_bonus:.2%}\nAdversity multiplier: {adversity_multiplier:.6f}x\nCombined divine potential: {faith_bonus*adversity_multiplier:.2%}\nConditional mode: {peak:.2f}x\n\nSeal multiplier: {amp:.3f}x\nMaximum HP after illustrative persistent cost: {hp:.2f}\nDivinity / Seal opposing effects: 3x (once)")
         except ValueError as exc: self.lab_result.configure(text=f"Invalid input: {exc}")
 
 
