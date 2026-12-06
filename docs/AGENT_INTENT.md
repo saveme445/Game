@@ -17,3 +17,6 @@ Examples of intended emergent behavior (not actual test outcomes): a character o
 
 ## Evaluation
 Use matched seeds, same observation with different personalities/needs/relations, multiple live-model runs, baseline uniform random selection, and explicit behavior metrics (goal adherence, action repetition, accepted novel proposals, consistency under changed needs, resource consequences, reciprocity, refusal and long-horizon outcomes). Do not score stated motivation as truth or reward novelty alone. Use mocked completions for engine/validation CI; local Ollama for behavioral tests. Current runtime stays unchanged until the next implementation slice.
+
+## Implemented v0.1 slice
+The pixel client now uses a bounded declared thought plus structured proposal rather than action_index. The original agent.decide remains available for comparison. Persistent minds, four recalled memories, speech and factual outcome feedback are implemented; goal hierarchy, full open-ended world affordances and agreements remain future work. See THOUGHT_NETWORK.md.
