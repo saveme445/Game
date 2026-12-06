@@ -1,6 +1,6 @@
 # Game — Autonomous Fantasy RPG
 
-Status: pre-alpha / phase 2 local text interaction prototype (v0.1). No real AI or magic runtime yet.
+Status: pre-alpha / phase 3 local text desktop client (v0.1). No real AI or magic runtime yet.
 
 ## Vision
 An open-ended medieval fantasy RPG where humans and autonomous AI agents play under the same world rules. AI is a player using the same action and observation interface, not a scripted NPC or a narrator that can edit the world. Character controller type must not be exposed in gameplay; players are informed that the world contains AI. No guarantee of behavioral indistinguishability.
@@ -15,6 +15,7 @@ An open-ended medieval fantasy RPG where humans and autonomous AI agents play un
 
 ## Design documents
 - [Character system](docs/CHARACTER_SYSTEM.md): attributes, hidden luck, conditioning, skills, interests, occupations, social identity.
+- [Life Profile](docs/LIFE_PROFILE.md): longitudinal experiences, beliefs and contracts.
 - [Magic system](docs/MAGIC_SYSTEM.md): schools, discovery, creation, learning, grimoires and casting.
 - [World and agent interface](docs/WORLD_AGENT.md): authoritative rules, time, observations, commands and privacy.
 - [Roadmap and experiments](docs/ROADMAP.md): implementation order, acceptance criteria and open decisions.
@@ -34,10 +35,12 @@ Use GitHub Issues to track work, branches and pull requests for review, and keep
 Python 3.10+; standard library only.
 
 ```sh
-python game.py
+python game_gui.py
 python -m unittest -v
 ```
 
+The desktop GUI uses Tkinter (usually bundled with Windows/Anaconda Python; check `python -m tkinter` if needed). Select a test character, click action buttons or enter commands such as `move wilderness`, `gather stone`, `give food b`. The Magic Lab tab computes illustrative divine miracle probabilities and curse-seal cost curves independently of actual gameplay. No model API or live magic engine is connected. The original JSON console remains available via `python game.py`.
+
 Choose character a/b and submit a JSON action, e.g. `{"action":"move","destination":"World/Wilderness"}` or `{"action":"gather","item":"stone"}`. The local console is a developer test interface, not a multiplayer security boundary. No external API key needed.
 
-See [visual design notes](docs/DESIGN_VISUALS.md) for the reconstructed diagrams and worked examples. Current milestone: phase 2 prototype and design revisions; review the roadmap for remaining work.
+See [visual design notes](docs/DESIGN_VISUALS.md) for the reconstructed diagrams and worked examples. Current milestone: phase 3 GUI prototype and design revisions; review the roadmap for remaining work.
