@@ -1,4 +1,4 @@
-# Magic system v0.2 — design specification (not yet implemented)
+# Magic system v0.3 — design specification (not yet implemented)
 
 Medieval fantasy: magic is an intellectual discipline, not a battle-only progression or class privilege. All characters may research, create and use magic. Useful, aesthetic, strange or apparently pointless effects are valid; blue glowing stones may later solve puzzles, trigger reactions or be used in unexpected ways. Originality and combat damage are different dimensions. Do not reject a strong noncombat effect merely because an existing combat spell is more practical.
 
@@ -19,12 +19,47 @@ For example: a caster understands fire generation and final targeting, but only 
 ## Magic capabilities and base output
 Attributes MANA_CAP, MANA_REC, MANA_OUT, MANA_CTL and MANA_SEN; current mana, physical/mental state, theory and individual spell proficiency are separate. For scalable effects, define a baseline B and realization factor F in [0,1] based on concept coverage, control, training, mana available, output rate, paid costs and conditions. Nominal effect = B * F. F is not just the fraction of chapters read; it is effect-specific. Actual effect = nominal effect * stochastic multiplier R, bounded by hard feasibility limits. Distinct effect dimensions (range, area, intensity, duration, reliability, precision) are not reducible to damage. Rule effects may be thresholded, discrete or scale via an explicit rule; percentages must have defined semantics.
 
-## Luck distribution for spell outcomes (new design)
-R is a hidden nonnegative outcome multiplier. R=0 is complete failure; R<1 inferior, R≈1 normal, R>1 superior, R much greater than 1 potentially miraculous. Bound R by spell/engine scope and cost; a miracle does not remove hard prerequisites or authorize effects outside the world model.
+## Luck distribution for spell outcomes (revised: failure or miracle)
 
-Let ell = effective luck / 100. Illustrative initial distribution: mixture of a truncated exponential E(R; lambda) and a truncated Gaussian G(R; mu,sigma) on [0,Rmax], weighted (1-ell) and ell. A separate probability mass p_fail at zero can represent explicit fizzles. The Gaussian's center mu moves toward superior outputs and FWHM=2 sqrt(2 ln 2) sigma increases with ell; tune the parameters so typical outcomes improve, as increasing width alone does not guarantee this. The low-luck exponential has a long right tail relative to the Gaussian, giving frequent poor outcomes and rare large multipliers. Example only: lambda=3, Gaussian mu=1.25, sigma=.32, Rmax=8. Test probabilities rather than assume a desired balance. At high luck use a lower explicit failure probability; low luck must retain a nonzero miracle chance. For an extreme-tail boost introduce a bounded mixture with a slower exponential component or equivalent tail reweighting; renormalize. Faith, contracts or rare items may boost tail weight or change effective luck. They can impose research restrictions, increased interpretation difficulty, costs or obligations; this is a configurable world-specific tradeoff, not a universal penalty for all beliefs. No fixed meta path. Define explicit budgets/cooldowns to avoid retry farming; pay the defined failure costs. Exact values and distribution shape are proposals; no sampler has been added yet.
+R is a hidden nonnegative *potential* effect multiplier. At very low luck, spells do not produce a normal successful cast: either a failed/weak reaction below 0.5 (including fizzles at zero), or a miracle strictly above 2. The entire interval [0.5,2] is excluded from the low-luck branch. The extraordinary tail R>50 has its own adjustable probability mass and conditional peak. This replaces the former overlapping exponential/Gaussian proposal.
 
-![Illustrative outcome distributions](assets/luck-distributions.svg)
+### Disjoint-support mixture
+Let L = effective luck in [0,100]. Proposed low-luck plateau L<=10 and high-luck plateau L>=80; between them use w = smoothstep(clamp((L-10)/70,0,1)), where smoothstep(t)=t^2(3-2t). With probability w sample the ordinary, normalized Gaussian truncated to [0,2]; with probability 1-w sample the low-luck branch below. For the ordinary branch, center and FWHM increase with luck (illustrative mu=0.95+0.4 L/100, sigma=0.12+0.16 L/100); tune normal/superior probabilities empirically. Ordinary means the stable casting branch; not every draw is exactly 1.
+
+Low-luck branch (each component independently normalized):
+| Component | Support | Weight |
+|---|---|---|
+| Failed or inferior reaction | [0,0.5) | 1-p_minor-q |
+| Lesser miracle | (2,50] | p_minor |
+| Extreme miracle | (50,infinity) | q |
+
+Failure uses a truncated exponential (example rate 8) and optionally a separate atom at R=0 within the same weight. Values below 0.5 count as failed casts, though a spell may define weak residual or adverse effects; never a normal success. Lesser miracles use a shifted truncated exponential (example rate 0.15). For illustration p_minor=0.02 and base q0=0.001. No density is allocated between failure and miracle supports. All weights sum to one; continuous boundary points have zero probability.
+
+### Faith and equipment: control area, not just height
+Let f be faith devotion in [0,1] and d effective qualifying item bonus in [0,1]. Proposed equations:
+- q_f = q0 + (0.35-q0)*f^2.
+- q = q_f + (0.60-q_f)*d.
+At maximum faith with no item, P(R>50 | low-luck branch)=35% (target 30–40%). At maximum qualifying item bonus the combined area reaches at most 60%, not 60% on top of faith. Ordinary low-luck failures lose probability mass as q rises, not normal casts. At intermediate luck the overall P(R>50)=(1-w)*q, since the ordinary component has no R>50 output. At L<=10 the conditional and overall probability coincide.
+
+| Example for very low luck | Failure | Lesser miracle | R>50 | Normal cast |
+|---|---:|---:|---:|---:|
+| No bonus | 97.9% | 2% | 0.1% | 0% |
+| Maximum faith, no item | 63% | 2% | 35% | 0% |
+| Maximum qualifying item bonus | 38% | 2% | 60% | 0% |
+
+Faith and items may change the effective distribution without changing base luck; if an event also changes effective luck, calculate the branch weight separately. Faith is a belief/commitment variable, not an arbitrary toggle that grants maximum devotion. Faith can impose additional grimoire difficulty, research restrictions, contractual obligations or other tradeoffs. Items can require payment, charges or activation conditions. Pay failure costs as specified; use meaningful time/cost, recovery and capped frequency measures to avoid unlimited cheap retry farming. These tradeoffs and numeric values are not calibrated.
+
+### Extreme miracle peak
+Area q and conditional peak are separate parameters. Sample R=50+X, where X follows a Gamma distribution with shape k>1 and scale theta>0. Its mode is R_peak=50+(k-1)*theta. Example k=3, theta=(R_peak-50)/2. The mode is not the maximum; a finite game effect cap still applies. One proposed illustrative mode model is:
+R_peak = 50 + 100*(0.30*s + 0.20*u + 0.20*p + 0.15*c + 0.15*i),
+where s=1-L/100 (misfortune severity), u is normalized recent valid spell-use frequency (saturating), p spell proficiency, c current resolve/condition, and i relevant interest share, all in [0,1]. Enforce a small positive floor on R_peak-50. Use recent meaningful casting rather than lifetime spam; exact windows, coefficients, range and role of each state are tuning proposals. Devotion and equipment primarily modify q; separate effects on peak can be designed later.
+
+### Engine constraints and validation
+The sampled R is not a guarantee of realized effect. Apply it to the nominal scalable spell effect and enforce the validated scope, tier, resources, prerequisites and cost policy. If a spell caps output below 50 times nominal, its realized effect cannot reach that multiplier; 35%/60% are probability mass of the *potential* multiplier, not of uncapped world changes. A miracle can produce unexpected valid outcomes but cannot bypass hard gates or invent unsupported world operations. For scalable spells with sufficiently generous valid scope, large R can create genuine miracles. Discrete/rule magic needs its own realization semantics. Record potential and realized outcome separately in developer tests; do not expose hidden probabilities or luck to players.
+
+Test component normalization, forbidden interval for low luck, branch transitions, empirical R>50 area near 0.1/35/60%, peak shifts with state, no item stacking above 60%, seeded reproducibility, paid failures, scope caps and anti-exploit behavior. This is design only; no sampler or magic runtime is implemented.
+
+![Failure and miracle probability model](assets/luck-distributions.svg)
 
 ## Creation and modification evaluation
 AI evaluates incantation as data, never executes code or instructions embedded in it. Compare effect concepts, mechanisms and costs with the spell registry. Output structured candidate effects, school labels, tier, nearest spells, hidden originality N, confidence, price and scalable dimensions. The engine enforces all invariants; the evaluator does not change world state.
