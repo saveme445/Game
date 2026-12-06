@@ -64,7 +64,7 @@ class MapWorld(World):
                 "ground":dict(self.ground[c.location]),"objects":[deepcopy(o) for o in self.objects.values() if o["location"]==c.location],
                 "carried_objects":[deepcopy(o) for o in self.objects.values() if o["owner"]==actor],
                 "relationships":deepcopy(self.bonds.get(actor,{})),
-                "destinations":list(LINKS[c.location]),"actions":["observe","move","gather","pick_up","drop","give","eat","rest","wait","inspect","use","talk"] if c.hp>0 else ["observe"]}
+                "destinations":list(LINKS[c.location]),"actions":["observe","move","gather","pick_up","drop","give","eat","rest","wait","inspect","use","talk","promise"] if c.hp>0 else ["observe"]}
         obs["thought_context"]=attention(self.minds[actor],obs)
         return obs
 
@@ -87,7 +87,7 @@ class MapWorld(World):
             target=action.get("target")
             other=self.characters[target].name if isinstance(target,str) and target in self.characters else ""
             remember(self.minds[actor],self.minute,action,outcome,other)
-            if action.get("action") in ("talk","give") and isinstance(target,str) and target in self.minds:
+            if action.get("action") in ("talk","give","promise") and isinstance(target,str) and target in self.minds:
                 remember(self.minds[target],self.minute,action,outcome,self.characters[actor].name,"received")
         return outcome
 
@@ -131,7 +131,7 @@ class MapWorld(World):
             if verb=="give" and (not isinstance(target,str) or target not in self.characters or target==actor or self.characters[target].location!=c.location):
                 return result(False,"Recipient unavailable")
             mins=15 if verb=="eat" else 10
-        elif verb=="talk":
+        elif verb in ("talk","promise"):
             speech=action.get("text")
             if not isinstance(target,str) or target not in self.characters or target==actor or self.characters[target].location!=c.location or self.characters[target].hp<=0:
                 return result(False,"Recipient unavailable")
