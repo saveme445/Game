@@ -5,7 +5,7 @@ from copy import deepcopy
 from behavior import profile
 
 def new_mind():
-    return {"focus":"","intent":"","goal":"","expected":"","past_orientation":0.5,"promise_reliability":0.5,"behavior":profile(),"memories":[]}
+    return {"focus":"","intent":"","goal":"","expected":"","past_orientation":0.5,"promise_reliability":0.5,"behavior":profile(),"memories":[],"received_ack":0}
 
 def words(text):
     return set(re.findall(r"[a-z0-9_]+|[\u3400-\u9fff]",str(text).lower()))
@@ -24,6 +24,16 @@ def remember(mind, minute, action, result, other="", perspective="self"):
     if verb=="promise" and result["ok"]:
         memory["due_minute"]=minute+1440
     mind["memories"].append(memory)
+
+def received_events(mind,limit=4):
+    """FIFO direct interactions, independent of salience-based recall."""
+    rows=[m for m in mind["memories"][mind.get("received_ack",0):] if m["perspective"]=="received"]
+    return {"events":deepcopy(rows[:limit]),"remaining":max(0,len(rows)-limit)}
+
+def acknowledge_received(mind,ids):
+    expected=[m["id"] for m in received_events(mind)["events"]]
+    if list(ids)!=expected[:len(ids)]: raise ValueError("Invalid received event acknowledgement")
+    if ids: mind["received_ack"]=ids[-1]
 
 def attention(mind, observation, limit=4):
     """Retrieve a few relevant experiences, not the entire life history."""
@@ -80,8 +90,10 @@ def validate_mind(mind):
     mind.setdefault("behavior",profile())
     if type(mind["promise_reliability"]) not in (int,float) or not 0<=mind["promise_reliability"]<=1: raise ValueError("Invalid promise reliability")
     if type(mind["past_orientation"]) not in (float,int) or not 0<=mind["past_orientation"]<=1: raise ValueError("Invalid past orientation")
+    mind.setdefault("received_ack",0)
     memories=mind.get("memories")
     if not isinstance(memories,list): raise ValueError("Invalid memories")
+    if type(mind["received_ack"]) is not int or not 0<=mind["received_ack"]<=len(memories): raise ValueError("Invalid event cursor")
     for i,m in enumerate(memories,1):
         if not isinstance(m,dict) or m.get("id")!=i or type(m.get("minute")) is not int or m["minute"]<0:
             raise ValueError("Invalid memory identity")

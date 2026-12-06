@@ -77,3 +77,28 @@ class ManorTests(unittest.TestCase):
         r=dialogue_reply(mock,w.observe(self.m["steward"]),"Alden","我不想工作",detailed=True)
         self.assertEqual(mock.n,2)
         self.assertTrue(r["reply"])
+
+    def test_steward_returns_for_next_day(self):
+        w=self.w; d=self.announce()
+        self.assertTrue(w.act("a",{"action":"manor_serve","target":d})["ok"])
+        w.advance_time(120)
+        self.assertTrue(w.act(d,{"action":"move","destination":WILD})["ok"])
+        w.advance_time(1440)
+        actor,a=manor.next_order(w)
+        self.assertEqual(actor,d); self.assertEqual(a,{"action":"move","destination":HOME})
+        self.assertTrue(w.act(actor,a)["ok"])
+        self.assertEqual(manor.next_order(w)[1]["action"],"manor_demand")
+    def test_incoming_events_fifo_persist_and_no_loss(self):
+        w=self.w
+        for i in range(6):
+            self.assertTrue(w.act("a",{"action":"talk","target":"b","text":str(i)})["ok"])
+        first=w.observe("b")["incoming_interactions"]
+        self.assertEqual([m["speech"] for m in first["events"]],["0","1","2","3"])
+        self.assertEqual(first["remaining"],2)
+        w.act("a",{"action":"talk","target":"b","text":"6"})
+        w.acknowledge_interactions("b",[m["id"] for m in first["events"]])
+        w=MapWorld.loads(w.dumps())
+        later=w.observe("b")["incoming_interactions"]
+        self.assertEqual([m["speech"] for m in later["events"]],["4","5","6"])
+        self.assertEqual(later["remaining"],0)
+        self.assertFalse(w.observe("c")["incoming_interactions"]["events"])

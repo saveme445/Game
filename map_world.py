@@ -3,7 +3,7 @@ from dataclasses import asdict
 from copy import deepcopy
 import json
 from behavior import evolve
-from thought_network import new_mind, attention, remember, validate_mind
+from thought_network import new_mind, attention, remember, validate_mind, received_events, acknowledge_received
 from game import Character, World, HOME, WILD, ROOMS, ITEMS, LODGE
 import settlement as st
 import manor
@@ -134,8 +134,12 @@ class MapWorld(World):
         if self.settlement is not None:
             obs["economy"]=st.view(self,actor)
             if manor.state(self): obs["manor"]=manor.view(self,actor)
+        if self.settlement is not None: obs["incoming_interactions"]=received_events(self.minds[actor])
         obs["thought_context"]=attention(self.minds[actor],obs)
         return obs
+
+    def acknowledge_interactions(self,actor,ids):
+        acknowledge_received(self.minds[actor],ids)
 
     def gift_impression(self,giver,receiver,item):
         """Initial subjective appraisal only; never creates romance automatically."""

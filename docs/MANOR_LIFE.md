@@ -10,3 +10,6 @@ This is a separate test start, not a replacement for the final random birth syst
 
 ## Not yet complete
 Full social hierarchy, noble NPCs, arbitrary employment, rent enforcement outside the estate, theft, imprisonment, family and childhood, skills, weather/prehistory integration, fiscal replenishment and long-run food balance. The estate reserve can run out. Provisional numbers are test tuning, not final balance.
+
+## Interaction delivery and continuity
+Received direct actions use a persistent FIFO cursor. A valid model result acknowledges only the delivered prefix (up to four events); errors and later arrivals do not advance that prefix. Delivery does not prove character attention or response. Overhearing, surprise perception and general environmental events are not yet covered. Off-duty steward can wander; institution routes them back for the next duty period. Local pathing applies while visible, distant transitions are abstract. Journal includes estate history across saves.

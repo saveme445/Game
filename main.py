@@ -717,7 +717,7 @@ class GameClient:
                     if self.world.settlement is not None:
                         owner=st.owner_at(self.world,p)
                         if owner!=self.actor: name=self.world.characters[owner].name+"\n"+name; col="#4c5153"
-                        else: name="我的 "+name
+                        else: name=("配給 " if manor.state(self.world) else "我的 ")+name
                     btn=tk.Button(grid,text=name,bg=col,fg=BG if obj and ready else INK,relief="solid" if p==selected[0] else "flat",bd=2 if p==selected[0] else 0,
                               font=(FONT,10),command=lambda p=p:choose(p))
                     btn.grid(row=i,column=j,sticky="nsew",padx=2,pady=2)
@@ -792,22 +792,30 @@ class GameClient:
         order=manor.next_order(self.world)
         if not order: return
         cid,action=order
-        if self.hero.location!=HOME or not self.hero.hp>0: return
-        scene=self.scene()
-        pos=scene["people"].get(cid)
-        if pos is None: return
-        if not reachable(scene,pos,action,self.world):
-            nxt=next_step_toward(pos,self.position,walkable_blocks(self.world,scene,cid))
-            if nxt!=pos: self.npc_positions[cid]=(HOME,nxt); self.draw()
-            return
-        if self.world.current_activity(cid)!="awake": return
+        if self.hero.hp<=0 or self.world.current_activity(cid)!="awake": return
+        before=self.world.characters[cid].location
+        if action["action"]=="move" and self.actor_ready.get(cid,0)>self.world.minute: return
+        if before==self.hero.location:
+            scene=self.scene()
+            pos=scene["people"].get(cid)
+            target=interaction_tile(scene,action)
+            if pos is None or target is None: return
+            if not reachable(scene,pos,action,self.world):
+                nxt=next_step_toward(pos,target,walkable_blocks(self.world,scene,cid))
+                if nxt!=pos: self.npc_positions[cid]=(before,nxt); self.draw()
+                return
+        elif action["action"]!="move": return
         self.npc_plans.pop(cid,None)
         e=self.session.act(cid,action,"system")
+        if e["ok"] and action["action"]=="move":
+            self.actor_ready[cid]=self.world.minute+max(2,e["minutes"])
+            self.npc_positions[cid]=(self.world.characters[cid].location,spawn_for(self.world,cid,before))
         if e["ok"]:
             self.record_event(e)
             self.diagnostics.log("action",event=e)
-            self.journal.append(player_feedback(e))
-            self.notice(player_feedback(e))
+            if relevant_event(e,self.actor):
+                self.journal.append(player_feedback(e))
+                self.notice(player_feedback(e))
             self.refresh()
 
     def combat_panel(self,target):
@@ -857,7 +865,7 @@ class GameClient:
                 self.button(row,f"買 {name}  -{st.BUY[item]} 錢幣",lambda i=item:do("buy",i),True).pack(side="left",padx=4)
                 self.button(row,f"賣 {name}  +{st.SELL[item]} 錢幣",lambda i=item:do("sell",i)).pack(side="left",padx=4)
         else:
-            self.label(win,"每採收四份糧食，應納一份糧稅。",11,MUTED).pack(pady=8)
+            self.label(win,"每採收四份糧食，應納一份糧稅。"+("（領主地租另已扣除。）" if manor.state(self.world) else ""),11,MUTED).pack(pady=8)
             self.button(win,"繳納糧稅",lambda:do("pay_tax"),True).pack(pady=6)
         update()
 
@@ -877,7 +885,10 @@ class GameClient:
         self.label(win,"我的日誌",19,GOLD).pack(pady=12)
         box=tk.Text(win,bg=BG,fg=INK,wrap="word",font=(FONT,11),relief="flat")
         box.pack(fill="both",expand=True,padx=15,pady=10)
-        box.insert("end","\n\n".join(self.journal[-100:]) or "還沒有個人事件。")
+        lines=list(self.journal[-100:])
+        m=manor.state(self.world)
+        if m: lines=["領地故事（跨存檔）"]+[f"{dl.time_label(e['minute'])}｜{e['text']}" for e in m["history"]]+["近期個人事件"]+lines
+        box.insert("end","\n\n".join(lines) or "還沒有個人事件。")
         box.config(state="disabled")
         self.button(win,"匯出完整開發紀事",self.export_story).pack(pady=8)
         self.button(win,"返回",self.close_panel).pack(pady=4)
@@ -1020,7 +1031,8 @@ class GameClient:
         elif self.running:
             reserved=self.conversation["target"] if self.conversation and self.conversation.get("waiting") else None
             actor=None
-            priority=[cid for cid in self.world.characters if cid in self.reactions]
+            from thought_network import received_events
+            priority=[cid for cid in self.world.characters if cid!=self.actor and (cid in self.reactions or (self.world.settlement is not None and received_events(self.world.minds[cid])["events"]))]
             for _ in self.world.characters:
                 cid=priority.pop(0) if priority else session.next_actor(self.actor)
                 if cid is not None and manor.steward_on_duty(self.world) and cid==manor.state(self.world)["steward"]: continue
@@ -1031,6 +1043,7 @@ class GameClient:
         obs=self.world.observe(actor)
         history=list(session.history.get(actor,[]))
         snapshot=self.world.dumps()
+        incoming_ids=[e["id"] for e in obs.get("incoming_interactions",{}).get("events",[])]
         model=self.model.get()
         speaker=self.hero.name
         recent=[{"speaker":r["speaker"],"text":r["text"]} for r in pair_history(self.chat_log,self.actor,actor)] if job else []
@@ -1045,7 +1058,7 @@ class GameClient:
                 result=dialogue_reply(player,obs,speaker,speech,recent,detailed=True) if job else decide_grounded(player,obs,history)
                 error=None
             except Exception as exc: result=None; error=type(exc).__name__+": "+str(exc)
-            self.pending.put((generation,session,actor,snapshot,job,result,error))
+            self.pending.put((generation,session,actor,snapshot,job,result,error,incoming_ids))
         threading.Thread(target=worker,daemon=True).start()
 
     def finish_dialogue(self,conversation,reply,error=None):
@@ -1128,13 +1141,16 @@ class GameClient:
 
     def poll_model(self):
         while self.inflight:
-            try: generation,session,actor,snapshot,job,result,error=self.pending.get_nowait()
+            try: generation,session,actor,snapshot,job,result,error,incoming_ids=self.pending.get_nowait()
             except queue.Empty: break
             else:
                 self.inflight.pop(actor,None)
                 self.busy=bool(self.inflight)
                 self.diagnostics.log("request_result",actor=actor,dialogue=bool(job),error=error,result=result)
                 if generation==self.generation and session is self.session:
+                    if error is None and result is not None:
+                        self.world.acknowledge_interactions(actor,incoming_ids)
+                        if incoming_ids: self.diagnostics.log("interaction_delivered",actor=actor,memory_ids=incoming_ids)
                     if job:
                         conversation=job[1]
                         if error: self.finish_dialogue(conversation,None,"NPC 回應失敗，可再送出訊息或匯出問題回報。")

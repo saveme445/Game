@@ -56,14 +56,18 @@ def view(w,actor):
 def steward_on_duty(w):
     m=state(w)
     return bool(m and w.characters[m["tenant"]].hp>0 and w.characters[m["steward"]].hp>0
-                and w.characters[m["steward"]].location==HOME
-                and (w.minute%DAY<DUE or due(w)) and m["status"]!="served")
+                and (6*60<=w.minute%DAY<DUE or (due(w) and not m["punished"])) and m["status"]!="served")
 
 def next_order(w):
     m=state(w)
     if not m or not steward_on_duty(w): return None
     a,b=m["steward"],m["tenant"]
-    if w.characters[b].location!=w.characters[a].location: return None
+    loc=w.characters[a].location
+    if loc!=HOME:
+        from village_context import route
+        path=route(loc,HOME)
+        return (a,{"action":"move","destination":path[0]}) if path else None
+    if w.characters[b].location!=loc: return None
     if not m["announced"]: return a,{"action":"manor_demand","target":b,"text":DEMAND}
     if due(w) and not m["punished"] and w.characters[a].stamina>=8 and w.minute>=w.settlement["attack_at"].get(a,0):
         return a,{"action":"manor_punish","target":b}
