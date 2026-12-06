@@ -1,4 +1,4 @@
-# Magic system v0.4 — design specification (not yet implemented)
+# Magic system v0.5 — design specification (not yet implemented)
 
 Medieval fantasy: magic is an intellectual discipline, not a battle-only progression or class privilege. All characters may research, create and use magic. Useful, aesthetic, strange or apparently pointless effects are valid; blue glowing stones may later solve puzzles, trigger reactions or be used in unexpected ways. Originality and combat damage are different dimensions. Do not reject a strong noncombat effect merely because an existing combat spell is more practical.
 
@@ -35,24 +35,25 @@ Low-luck branch (each component independently normalized):
 
 Failure uses a truncated exponential (example rate 8) and optionally a separate atom at R=0 within the same weight. Values below 0.5 count as failed casts, though a spell may define weak residual or adverse effects; never a normal success. Lesser miracles use a shifted truncated exponential (example rate 0.15). For illustration p_minor=0.02 and base q0=0.001. No density is allocated between failure and miracle supports. All weights sum to one; continuous boundary points have zero probability.
 
-### Faith under adversity and equipment: control area, not just height
-Faith is not an arbitrary slider, a religion-selection bonus or a reward for repeating prayers. The defining fictional mechanic is continued faith despite genuine misfortune, hopeless circumstances or repeated failure. Separate current devotion f in [0,1] from adversity-tested faith a in [0,1], a durable history-based measure. A fortunate believer and an unfortunate believer can have equal devotion but very different miracle potential.
+### Beliefs, divine faith under adversity, and equipment
+Faith is a broad fictional character concept: belief in a deity, oneself, work, family, ideals or knowledge. Non-divine commitments may strengthen resolve and related skills but do not directly increase the divine miracle probability. Lack of faith can lead to practical or calculating strategies, but is not a moral classification and does not automatically create a demon contract. See [Life Profile](LIFE_PROFILE.md).
 
-Maintain trusted world-event records: adversity severity, duration, context, whether the character had a prior commitment, and whether meaningful later choices preserved or abandoned that commitment. A can increase through sustained faith across verified serious adversity, not simply by possessing low luck or suffering once. Count independent episodes once, cap repeated trivial failures, exclude manufactured/replayed adversity and player declarations of distress as automatic proof. Recognize distress without requiring self-harm, starvation, violence or real-world beliefs. Faith is a fictional character system; no claims about real religion. A character can lose faith, change beliefs, or recover faith over time; do not erase historical events. Proposed effective qualification h=f*a. Exact evidence weights, thresholds, decay/recovery and duration are open balance decisions. No real-world behavior is tracked.
+Only the divine route uses the following divine faith bonus. Separate deity-specific devotion f in [0,1] from adversity-tested faith a in [0,1]. Continued commitment after verified serious misfortune is the defining qualification. Track prior commitment, severity, duration, later choices and independent event IDs; do not reward manufactured/replayed setbacks or repeated prayer alone. No real-world beliefs or behavior are tracked.
 
-Let d in [0,1] denote the effective qualifying item bonus. Proposed equations:
-- q_f = q0 + (0.35-q0)*(f*a)^2.
+Let d be qualifying item bonus in [0,1]. Updated model:
+- q_f = q0 + (0.35-q0)*f*a^3, with q0=0.001.
 - q = q_f + (0.60-q_f)*d.
-Maximum faith AND maximum adversity-tested faith, no item: P(R>50 | low-luck branch)=35% (target 30–40%). Maximum qualifying item bonus reaches at most 60% combined, not 60% added on top. Item-based miracles may be independent of religious faith, with their own requirements, charges and price; a specific item can require tested faith. At intermediate luck overall P(R>50)=(1-w)*q. The ordinary branch has no R>50 output.
+Faith enters linearly, adversity history cubically; at high adversity the sensitivity to adversity is larger than to faith. Cubic growth is slow at low adversity, not uniformly more sensitive over the whole domain. With f=a=1 and d=0, P(R>50 | low-luck branch)=35%. With d=1, the combined cap is 60%. At intermediate luck the overall probability is (1-w)*q. An eligible item may be non-divine; demon contracts themselves never grant this miracle branch. The curse-seal amplification mode is deterministic/proportional to paid costs instead, as specified below. No automatic belief penalty for nonreligious characters.
 
 | Very low luck case | Failure | Lesser miracle | R>50 | Normal cast |
 |---|---:|---:|---:|---:|
-| No bonus | 97.9% | 2% | 0.1% | 0% |
-| Maximum devotion, no tested faith or item | 97.9% | 2% | 0.1% | 0% |
-| Maximum devotion and tested faith, no item | 63% | 2% | 35% | 0% |
+| No bonus or untested faith | 97.9% | 2% | 0.1% | 0% |
+| Full divine faith, half tested faith | 93.5375% | 2% | 4.4625% | 0% |
+| Half divine faith, full tested faith | 80.45% | 2% | 17.55% | 0% |
+| Maximum divine and tested faith | 63% | 2% | 35% | 0% |
 | Maximum qualifying item bonus | 38% | 2% | 60% | 0% |
 
-Faith may impose additional grimoire difficulty, research restrictions, obligations or alternative costs; these are belief-specific, not penalties for all faith. Faith and items may change the distribution without modifying base luck. Continue to pay failure costs; cap retry farming and frequency inflation. Numerical values remain provisional.
+Belief-specific obligations or study difficulties, verified event history, cooldowns and payment rules balance these routes. The sample coefficients are proposals. The independent Python magic lab implements only the arithmetic, not real casting.
 
 ### Extreme miracle peak: 50x to 5000x
 Probability area q and conditional mode R_peak are independent. Sample R=50+X, X~Gamma(k,theta) with k=3. The mode is R_peak=50+2 theta. The mode is not a sample maximum; the positive tail can extend above 5000, subject to actual spell feasibility. The requested 50–5000 range is interpreted as the range of the *mode*, not a hard upper bound on samples. The limiting mode of 50 is approximated by a small positive epsilon to preserve support R>50.
@@ -68,9 +69,17 @@ When all four active factors are zero the peak approaches 50; at L=0 and all fac
 ### Engine constraints and validation
 The sampled R is not a guarantee of realized effect. Apply it to the nominal scalable spell effect and enforce the validated scope, tier, resources, prerequisites and cost policy. If a spell caps output below 50 times nominal, its realized effect cannot reach that multiplier; 35%/60% are probability mass of the *potential* multiplier, not of uncapped world changes. A miracle can produce unexpected valid outcomes but cannot bypass hard gates or invent unsupported world operations. For scalable spells with sufficiently generous valid scope, large R can create genuine miracles. Discrete/rule magic needs its own realization semantics. Record potential and realized outcome separately in developer tests; do not expose hidden probabilities or luck to players.
 
-Test component normalization, forbidden interval for low luck, branch transitions, empirical R>50 area near 0.1/35/60%, peak range 50–5000 and shifts with state, devotion without tested adversity, persistent faith during verified adversity, no item stacking above 60%, seeded reproducibility, paid failures, scope caps and anti-exploit behavior. This is design only; no sampler or magic runtime is implemented.
+Test component normalization, forbidden interval for low luck, branch transitions, empirical R>50 area near 0.1/35/60%, peak range 50–5000 and shifts with state, devotion without tested adversity, persistent faith during verified adversity, no item stacking above 60%, seeded reproducibility, paid failures, scope caps and anti-exploit behavior. Arithmetic previews exist in magic_model.py and Magic Lab; no sampler or magic runtime is implemented.
 
 ![Failure and miracle probability model](assets/luck-distributions.svg)
+
+## Divine power and curse seals
+Divinity is a fictional skill family associated with deity belief, sustained commitment and divine opportunities. It includes blessings, miracles and seal-opposing effects. Curse seals are an independent skill family requiring an actual demon contract and learned seal techniques; pragmatism or no belief alone does not unlock them. Divine and seal effects have symmetric 3x effectiveness when directly opposing the other's tagged effect (attack, defense, dispel, suppression, etc.), applied once to the relevant interaction, not to all general effects or recursively through composite spells. They are not elemental schools; tags may coexist with elemental spell labels. Conflict order and simultaneous effects need explicit engine rules.
+
+## Curse-seal amplification (proposal)
+A caster who knows the base spell and relevant seal can explicitly choose to fuse them, paying more than the original required cost. The seal route does not use the failure-or-miracle multiplier or stack R on top of the seal multiplier. It has its own known prerequisites and controlled amplification, with ordinary casting proficiency/feasibility still relevant. For positive scalar eligible base cost C0, let r=C_paid/C0. Illustrative nonlinear multiplier A(r)=r^[ln(10)/ln(3)], with experimental domain 1<=r<=5. Thus C0=1, C_paid=3 yields 10x; 2x payment yields ~4.27x. A general spell can have a vector of costs; only explicitly designated scalable components count toward r, and all mandatory costs are still due. Zero base cost cannot be exploited as an infinite ratio. Each spell defines which effect dimensions scale; hard tier, scope, target and infrastructure rules still apply. No repeated multiplication/recursive seal fusion to create unlimited power.
+
+The additional price includes durable character damage, separate from current HP. Provisional example for one cast: maxHP_after=maxHP_before*(1-0.05*(r-1)), so at r=3 lose 10% of current max HP. At r=1 no added injury; whether a seal can be fused at base price is an open design choice. Current HP must be clamped to the reduced maximum. Distinguish lasting injury from temporary fatigue: the injury does not disappear on rest/reload, but the character may regain capacity through training, healing, a curse-removal quest or other validated recovery; not necessarily immediate or guaranteed. Track baseline trained max HP and persistent injury separately to prevent heal/training loops. A future model needs minimum survivable caps, death semantics, cooldowns, nonlinear cost curves and individual contracts. These are fictional game mechanics. The calculator models only a single cast, never writes a save.
 
 ## Creation and modification evaluation
 AI evaluates incantation as data, never executes code or instructions embedded in it. Compare effect concepts, mechanisms and costs with the spell registry. Output structured candidate effects, school labels, tier, nearest spells, hidden originality N, confidence, price and scalable dimensions. The engine enforces all invariants; the evaluator does not change world state.
