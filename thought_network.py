@@ -2,9 +2,10 @@
 import math
 import re
 from copy import deepcopy
+from behavior import profile
 
 def new_mind():
-    return {"focus":"","intent":"","goal":"","expected":"","past_orientation":0.5,"memories":[]}
+    return {"focus":"","intent":"","goal":"","expected":"","past_orientation":0.5,"promise_reliability":0.5,"behavior":profile(),"memories":[]}
 
 def words(text):
     return set(re.findall(r"[a-z0-9_]+|[\u3400-\u9fff]",str(text).lower()))
@@ -36,6 +37,8 @@ def attention(mind, observation, limit=4):
     fatigue=max(0,min(1,1-own.get("stamina",100)/max(1,50+own.get("attributes",{}).get("END",50))))
     needs=[{"kind":"hunger","priority":round(1.5*hunger,3),"value":own.get("hunger",0)},
            {"kind":"fatigue","priority":round(1.3*fatigue,3),"value":own.get("stamina",100)}]
+    hp=max(0,min(100,own.get("hp",100)))
+    needs.append({"kind":"survival","priority":round(3*(1-hp/100)**2+2*max(0,hunger-.8),3),"value":hp})
     needs.sort(key=lambda x:x["priority"],reverse=True)
     if hunger>=0.3: cues.update(("food","eat","飢","餓","食","物"))
     if fatigue>=0.3: cues.update(("rest","bed","休","息"))
@@ -46,12 +49,13 @@ def attention(mind, observation, limit=4):
         retention=0.05+0.95*math.exp(-age/lifetime)
         same_day=0.18 if m["minute"]//1440==now//1440 else 0
         due=m.get("due_minute")
-        deadline=0.0 if due is None or not m["minute"]<=now<=due else 0.65+0.35*(1-(due-now)/1440)
+        reliability=mind.get("promise_reliability",0.5)
+        deadline=0.0 if due is None or not m["minute"]<=now<=due else (0.1+0.9*reliability)*(0.65+0.35*(1-(due-now)/1440))
         return m["salience"]*retention+0.35*math.exp(-age/720)+0.12*min(relevance,5)+same_day+deadline
     selected=sorted(mind["memories"],key=lambda m:(rank(m),m["id"]),reverse=True)[:limit]
     recalled=[{**deepcopy(m),"priority":round(rank(m),3)} for m in selected]
     return {**{k:mind[k] for k in ("focus","intent","goal","expected")},
-            "recalled":recalled,"current_needs":needs}
+            "recalled":recalled,"current_needs":needs,"behavior":{k:v for k,v in mind.get("behavior",profile()).items() if k!="recent_speech"}}
 
 def update_mind(mind, declaration, recalled_ids):
     for key in ("focus","intent","goal","expected"):
@@ -68,6 +72,9 @@ def validate_mind(mind):
         raise ValueError("Invalid mind state")
     mind=deepcopy(mind)
     mind.setdefault("past_orientation",0.5)
+    mind.setdefault("promise_reliability",0.5)
+    mind.setdefault("behavior",profile())
+    if type(mind["promise_reliability"]) not in (int,float) or not 0<=mind["promise_reliability"]<=1: raise ValueError("Invalid promise reliability")
     if type(mind["past_orientation"]) not in (float,int) or not 0<=mind["past_orientation"]<=1: raise ValueError("Invalid past orientation")
     memories=mind.get("memories")
     if not isinstance(memories,list): raise ValueError("Invalid memories")
