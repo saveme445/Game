@@ -8,15 +8,16 @@ from agent import OllamaPlayer, decide_grounded
 from observer import ObserverSession, starter_world
 
 def run(model, seed, turns, output):
-    session=ObserverSession(starter_world(seed,mapped=True))
+    session=ObserverSession(starter_world(seed,mapped=True,survival=True))
     player=OllamaPlayer(model)
     stats=collections.Counter()
     start=time.perf_counter()
-    failures=0
+    attempted=0
     streak=0
     for i in range(turns):
         actor=session.next_actor()
         if actor is None: break
+        attempted+=1
         try:
             obs=session.world.observe(actor)
             d=decide_grounded(player,obs,session.history.get(actor,[]))
@@ -34,8 +35,8 @@ def run(model, seed, turns, output):
             print("Stopped after twelve consecutive zero-time attempts.",flush=True)
             break
     Path(output).write_text(session.story(),encoding="utf-8")
-    print(json.dumps({"model":model,"seed":seed,"attempted_turns":i+1,"game_minutes":session.world.minute,
-                      "seconds":round(time.perf_counter()-start,3),"stats":dict(stats),"chronicle":output},ensure_ascii=False),flush=True)
+    print(json.dumps({"model":model,"seed":seed,"attempted_turns":attempted,"game_minutes":session.world.minute,
+                      "seconds":round(time.perf_counter()-start,3),"stats":dict(stats),"chronicle":output,"characters":{cid:{"hp":c.hp,"hunger":c.hunger,"behavior":session.world.minds[cid].get("behavior",{})} for cid,c in session.world.characters.items()}},ensure_ascii=False),flush=True)
 
 if __name__=="__main__":
     p=argparse.ArgumentParser()
