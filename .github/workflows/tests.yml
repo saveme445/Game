@@ -27,3 +27,6 @@ jobs:
         run: python -m compileall -q .
       - name: Engine and agent tests
         run: python -m unittest -v
+      - name: Long simulated world stress test (Ubuntu)
+        if: matrix.os == 'ubuntu-latest'
+        run: python stress_test.py --turns 3000 --seeds 42 123 2026
