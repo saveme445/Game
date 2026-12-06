@@ -19,7 +19,7 @@ class GroundedMemoryTests(unittest.TestCase):
         self.w.act("a",{"action":"eat"})
         self.assertFalse(any(x["action"]["action"]=="eat" for x in grounded_choices(self.w.observe("a"))))
 
-    def test_duplicate_speech_retry(self):
+    def test_duplicate_speech_is_valid_behavior(self):
         obs=self.w.observe("a")
         choices=grounded_choices(obs)
         idx=next(i for i,c in enumerate(choices) if c["action"]=={"action":"talk","target":"b"})
@@ -30,8 +30,8 @@ class GroundedMemoryTests(unittest.TestCase):
             return json.dumps({"focus":"food","intent":"ask","goal":"food","expected":"answer",
                                "important_memory":0,"choice":idx,"text":"Hello." if len(calls)==1 else "Have you eaten?"})
         d=choose_grounded(obs,complete,prior)
-        self.assertEqual(len(calls),2)
-        self.assertEqual(d["action"]["text"],"Have you eaten?")
+        self.assertEqual(len(calls),1)
+        self.assertEqual(d["action"]["text"],"Hello.")
 
     def test_promise_deadline_and_need(self):
         a={"action":"promise","target":"b","text":"I will bring food tomorrow."}
