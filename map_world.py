@@ -1,0 +1,165 @@
+"""Object-based local world; legacy World remains available for old tests/GUI."""
+from dataclasses import asdict
+from copy import deepcopy
+import json
+from game import Character, World, HOME, WILD, ROOMS, ITEMS
+
+LIVING, KITCHEN, BATH, BED = ROOMS
+PLACES = {HOME:"家門口", WILD:"荒野", LIVING:"客廳", KITCHEN:"廚房", BATH:"廁所", BED:"臥室"}
+LINKS = {HOME:(WILD,LIVING), WILD:(HOME,), LIVING:(HOME,KITCHEN,BATH,BED),
+         KITCHEN:(LIVING,), BATH:(LIVING,), BED:(LIVING,)}
+FURNITURE = [(LIVING,"sofa","沙發","rest"),(LIVING,"table","桌子",None),
+             (KITCHEN,"stove","爐灶",None),(KITCHEN,"counter","料理台",None),
+             (BATH,"toilet","馬桶",None),(BATH,"sink","洗手台",None),
+             (BED,"bed","床","rest"),(BED,"wardrobe","衣櫃",None)]
+ITEM_NAMES = {"food":"食物","stone":"石頭","wood":"木材"}
+
+
+class MapWorld(World):
+    def __init__(self, characters):
+        super().__init__(characters)
+        self.objects = {}
+        self.serial = 0
+        self.bonds = {}
+        self.life_events = []
+        for kind, count in (("stone",2),("food",12),("wood",12)):
+            for i in range(count):
+                self.add(kind,WILD,"natural",size=(.65,1.4)[i%2] if kind=="stone" else 1)
+        for loc,kind,label,use in FURNITURE:
+            self.add(kind,loc,"furniture",label=label,use=use)
+        for c in self.characters.values():
+            for item, count in c.inventory.items():
+                for _ in range(count):
+                    self.add(item,None,"carried",owner=c.id)
+        self.sync()
+
+    def add(self,kind,loc,state,size=1,owner=None,label=None,use=None):
+        self.serial+=1
+        oid=f"o{self.serial}"
+        self.objects[oid]={"id":oid,"kind":kind,"label":label or ITEM_NAMES.get(kind,kind),
+                           "location":loc,"state":state,"size":size,"owner":owner,"use":use}
+        return oid
+
+    def sync(self):
+        self.ground={loc:{} for loc in LINKS}
+        for c in self.characters.values():
+            c.inventory={}
+        for o in self.objects.values():
+            kind=o["kind"]
+            if o["state"] in ("natural","dropped"):
+                d=self.ground[o["location"]]
+            elif o["state"]=="carried":
+                d=self.characters[o["owner"]].inventory
+            else:
+                continue
+            d[kind]=d.get(kind,0)+1
+
+    def observe(self,actor):
+        c=self.characters[actor]
+        own={k:v for k,v in asdict(c).items() if k!="luck"}
+        return {"minute":self.minute,"location":c.location,"self":own,
+                "nearby":[{"id":x.id,"name":x.name} for x in self.characters.values() if x.id!=actor and x.location==c.location],
+                "ground":dict(self.ground[c.location]),"objects":[deepcopy(o) for o in self.objects.values() if o["location"]==c.location],
+                "carried_objects":[deepcopy(o) for o in self.objects.values() if o["owner"]==actor],
+                "relationships":deepcopy(self.bonds.get(actor,{})),
+                "destinations":list(LINKS[c.location]),"actions":["observe","move","gather","pick_up","drop","give","eat","rest","wait","inspect","use"] if c.hp>0 else ["observe"]}
+
+    def gift_impression(self,giver,receiver,item):
+        """Initial subjective appraisal only; never creates romance automatically."""
+        c=self.characters[receiver]
+        rel=self.bonds.setdefault(receiver,{}).setdefault(giver,{"affinity":0.0,"trust":0.0,"gifts":0,"roles":[]})
+        relevant=any(item in k.lower() for k in c.interests)
+        need=item=="food" and c.hunger>=20
+        independence=c.personality["independence"]/100
+        agree=c.personality["agreeableness"]/100
+        delta=(2*agree+2*int(relevant or need)-3*independence)/(1+rel["gifts"]/3)
+        rel["affinity"]=max(-100,min(100,rel["affinity"]+delta))
+        rel["gifts"]+=1
+        self.life_events.append({"type":"gift","minute":self.minute,"giver":giver,"receiver":receiver,"item":item,"affinity_delta":delta})
+
+    def act(self,actor,action):
+        def result(ok,msg,minutes=0,**kwargs):
+            return {"ok":ok,"message":msg,"minutes":minutes,**kwargs}
+        if not isinstance(actor,str) or actor not in self.characters or not isinstance(action,dict):
+            return result(False,"Invalid actor/action")
+        c=self.characters[actor]; verb=action.get("action")
+        if verb=="observe": return result(True,"Observed",observation=self.observe(actor))
+        if c.hp<=0: return result(False,"Character cannot act")
+        oid=action.get("object_id")
+        obj=self.objects.get(oid) if isinstance(oid,str) else None
+        item=action.get("item")
+        target=action.get("target")
+        qty=action.get("quantity",1)
+        if type(qty) is not int or qty!=1: return result(False,"Only one object per action")
+        mins,cost=0,0
+        if verb=="move":
+            dest=action.get("destination")
+            if dest not in LINKS[c.location]: return result(False,"Not an adjacent location")
+            mins,cost=(30,5) if WILD in (dest,c.location) else (2,0)
+        elif verb in ("gather","pick_up","inspect","use"):
+            if obj is None or obj["location"]!=c.location: return result(False,"Object not present")
+            if verb=="inspect": return result(True,obj["label"]+" inspected",object_label=obj["label"])
+            if verb=="use":
+                if obj["state"]!="furniture" or obj["use"]!="rest": return result(False,"No active use yet")
+                mins=60
+            else:
+                expected="natural" if verb=="gather" else "dropped"
+                if obj["state"]!=expected: return result(False,"Wrong object interaction")
+                mins,cost=(15,4) if verb=="gather" else (5,1)
+        elif verb in ("drop","give","eat"):
+            if verb=="eat": item="food"
+            if item not in ITEMS: return result(False,"Unknown item")
+            if oid is not None:
+                if obj is None or obj["owner"]!=actor or obj["kind"]!=item: return result(False,"Item not carried")
+            else:
+                obj=next((o for o in self.objects.values() if o["owner"]==actor and o["kind"]==item),None)
+            if obj is None: return result(False,"Item unavailable")
+            if verb=="give" and (not isinstance(target,str) or target not in self.characters or target==actor or self.characters[target].location!=c.location):
+                return result(False,"Recipient unavailable")
+            mins=15 if verb=="eat" else 10
+        elif verb in ("rest","wait"):
+            mins=60 if verb=="rest" else 30
+        else: return result(False,"Unknown action")
+        if c.stamina<cost: return result(False,"Insufficient stamina")
+        c.stamina-=cost
+        label=obj["label"] if obj else ""
+        if verb=="move": c.location=dest
+        elif verb in ("gather","pick_up"): obj.update(location=None,state="carried",owner=actor)
+        elif verb=="drop": obj.update(location=c.location,state="dropped",owner=None)
+        elif verb=="give": obj["owner"]=target
+        elif verb=="eat":
+            del self.objects[obj["id"]]
+            c.hunger=max(0,c.hunger-30)
+        elif verb in ("rest","use"):
+            c.stamina=min(c.max_stamina,c.stamina+(10 if c.location==WILD else 20))
+        self.minute+=mins
+        for x in self.characters.values(): x.hunger=min(100,x.hunger+mins/30)
+        if verb=="give": self.gift_impression(actor,target,item)
+        self.sync()
+        return result(True,verb+" completed",mins,object_label=label)
+
+    def dumps(self):
+        return json.dumps({"version":2,"minute":self.minute,"serial":self.serial,"objects":self.objects,
+                           "characters":[asdict(c) for c in self.characters.values()],
+                           "bonds":self.bonds,"life_events":self.life_events},allow_nan=False)
+
+    @classmethod
+    def loads(cls,data):
+        s=json.loads(data)
+        if s.get("version")!=2: raise ValueError("This map requires a version 2 save; old saves use game_gui.py or the old client")
+        if type(s["minute"]) is not int or s["minute"]<0 or type(s["serial"]) is not int or s["serial"]<0:
+            raise ValueError("Invalid time or object counter")
+        w=cls([Character(**c) for c in s["characters"]])
+        if not w.characters: raise ValueError("Empty world")
+        w.objects=s["objects"]; w.serial=s["serial"]
+        for oid,o in w.objects.items():
+            if oid!=o["id"] or not oid.startswith("o") or not oid[1:].isdigit() or int(oid[1:])>w.serial: raise ValueError("Invalid object ID")
+            state=o["state"]
+            if state not in ("natural","dropped","carried","furniture"): raise ValueError("Invalid object state")
+            if state=="carried":
+                if o["owner"] not in w.characters or o["location"] is not None or o["kind"] not in ITEMS: raise ValueError("Invalid carried object")
+            elif o["owner"] is not None or o["location"] not in LINKS or (state!="furniture" and o["kind"] not in ITEMS):
+                raise ValueError("Invalid scene object")
+        w.minute=s["minute"]; w.bonds=s["bonds"]; w.life_events=s["life_events"]
+        w.sync()
+        return w
