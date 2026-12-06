@@ -20,6 +20,7 @@ class PixelGame:
         self.session = ObserverSession(starter_world(mapped=True))
         self.running = False
         self.busy = False
+        self.zero_turns = 0
         self.epoch = 0
         self.pending = queue.Queue()
         self.human = tk.StringVar(value="Observer")
@@ -119,6 +120,7 @@ class PixelGame:
 
     def start(self):
         self.running=True
+        self.zero_turns=0
         self.status.set("運行中")
 
     def pause(self):
@@ -179,7 +181,7 @@ class PixelGame:
                         self.write("Developer: "+error)
                     elif snapshot==session.world.dumps() and actor!=self.human.get():
                         self.record(actor,action["action"],"ai",action)
-                        self.status.set("運行中" if self.running else "單步完成")
+                        self.status.set("運行中" if self.running else "已暫停／單步完成")
                     else:
                         self.status.set("狀態已改變，捨棄舊決策")
                 self.next_time=time.monotonic()+.7/int(self.speed.get())
@@ -194,6 +196,10 @@ class PixelGame:
         if declaration is not None and self.show_thought.get():
             self.write("  [AI 宣告] "+declaration["focus"]+"｜"+declaration["intent"]+"｜目標："+declaration["goal"])
         self.refresh()
+        self.zero_turns=self.zero_turns+1 if e["minutes"]==0 else 0
+        if self.running and self.zero_turns>=12:
+            self.pause()
+            self.write("Developer: 連續十二次未推進時間，已暫停以免空轉。")
 
     def talk(self):
         actor=self.human.get()
