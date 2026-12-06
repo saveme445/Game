@@ -27,3 +27,8 @@ Exact formulas and rates, luck distribution (uniform draft), interest update tim
 
 ## Workflow
 Issues for concrete work and acceptance criteria; small commits; new implementation work on branches and review via PR where practical. Design docs are the source of truth; update alongside changes. No assumption that unchecked milestones are implemented.
+
+## Phase 2 prototype status
+Implemented and locally verified seven unit tests: character schema, seeded creation luck and trusted event changes, interest normalization, two locations, finite resources, movement/gathering/drop/give/eat/rest/wait, observation isolation, invalid action atomicity and private JSON save/load. A developer CLI is included. All 43 attributes and 16 personality values are present, but most do not yet drive mechanics. Conditioning and interest evolution over time, multiple occupations, reputation, autonomous models, actual event schedules, real magic, economic and combat mechanics remain open. The original M1/M2 checklists are not fully satisfied; keep issues open. Initial time/costs and stamina capacity are tuning placeholders. Next: implement dynamic conditioning/interests and agent controller after reviewing this vertical slice.
+
+New magic design: mutable hidden luck, nonlinear grimoire understanding, outcome distributions with rare miracles, faith/item modifiers and tradeoffs, separate creation/modification, explicit prices and tiers. See MAGIC_SYSTEM.md for proposed formulas and planned validation.
