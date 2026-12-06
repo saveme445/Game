@@ -35,3 +35,8 @@ New magic design: mutable hidden luck, nonlinear grimoire understanding, outcome
 
 ## Phase 3 desktop client
 Added game_gui.py (Tkinter), a local desktop client using the existing World.observe/act interface, action buttons, command entry, character details, save/load and a separate Magic Lab. Added magic_model.py and four arithmetic test cases for linear divine faith, cubic tested faith, peak limits, item caps, seal cost and opposing multiplier. Existing seven world tests are retained. GUI execution on Windows and the new Python tests are pending user-side verification. Life profile, belief history, actual magic/seals, persistent injuries, and AI controllers are not implemented. Keep issues open. See LIFE_PROFILE.md and MAGIC_SYSTEM.md v0.5.
+
+## Phase 4 local model adapter
+Added agent.py, test_agent.py and optional asynchronous Ollama turns to the desktop client. The agent selects from legal actions derived solely from filtered observation, receives recent action outcomes, and uses World.act. The GUI has explicit single-turn and after-human-action modes, no background world clock. Local test profiles now have different interests. The four agent unit tests use injected fake completions; they verify interface, privacy, invalid response rejection and feedback, not actual model quality. Live Ollama and Windows GUI verification remain pending. No issue is marked complete yet. The next vertical slice is social communication and durable action/experience history; then test interest and conditioning dynamics.
+
+Faith-only ceiling: 60% of the divine increment, not a 60% absolute probability. Full 35% divine ceiling requires f=a=1, item ceiling remains 60%. See MAGIC_SYSTEM.md v0.6.
