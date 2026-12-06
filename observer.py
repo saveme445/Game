@@ -96,7 +96,7 @@ class ObserverSession:
                 raise ValueError("Invalid AI declaration")
             recalled={m["id"] for m in self.world.observe(actor)["thought_context"]["recalled"]}
         c=self.world.characters[actor]
-        before={"hunger":c.hunger,"food":c.inventory.get("food",0)}
+        before={"hunger":c.hunger,"food":c.inventory.get("food",0),"stamina":c.stamina}
         result = self.world.act(actor, action)
         if hasattr(self.world,"minds"):
             evolve(self.world,actor,action,result,declaration,before)
@@ -111,6 +111,8 @@ class ObserverSession:
                  "minutes": result["minutes"], "object_label": result.get("object_label",""),
                  "target_name": self.world.characters[action["target"]].name
                  if isinstance(action.get("target"), str) and action["target"] in self.world.characters else ""}
+        if hasattr(self.world,"minds"):
+            event["behavior"]={k:v for k,v in self.world.minds[actor].get("behavior",{}).items() if k!="recent_speech"}
         if declaration is not None:
             event["declared_thought"]={k:declaration[k] for k in ("focus","intent","goal","expected")}
         self.events.append(event)
