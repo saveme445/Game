@@ -33,7 +33,8 @@ class GameClient:
         self.actor_ready={}
         self.last_clock=time.monotonic()
         self.last_walk=0
-        self.last_status="" 
+        self.last_status=""
+        self.npc_activity={}
         self.crop_window=None
         self.session=None
         self.actor="a"
@@ -45,6 +46,7 @@ class GameClient:
         self.model=tk.StringVar(root,value="qwen3:4b-instruct")
         self.enable_ai=tk.BooleanVar(root,value=True)
         self.next_time=0
+        self.last_human_action=0
         self.conversation=None
         self.reply_job=None
         self.selected=None
@@ -141,6 +143,7 @@ class GameClient:
         self.npc_positions={}
         self.npc_plans={}
         self.actor_ready={}
+        self.npc_activity={}
         self.last_clock=time.monotonic()
         self.diagnostics.log("world_open",new=new,minute=world.minute)
         self.reply_job=None
@@ -230,7 +233,7 @@ class GameClient:
         self.bag_label.config(text="\n".join(f"{ITEM_NAMES[k]}    × {c.inventory.get(k,0)}" for k in ITEM_NAMES))
         p=self.world.observe(self.actor).get("food_production")
         self.farm_label.config(text=f"成熟農田：{p['ready']} 塊\n已開墾：{p['planted']} / {p['capacity']}" if p else "探索村落，與居民交流")
-        self.ai_label.config(text="居民自主生活中" if self.running else "居民自主行動暫停")
+        self.ai_label.config(text=("居民自主生活中 · 思考中" if self.busy else "居民自主生活中") if self.running else "居民自主行動暫停")
         self.draw()
 
     def notice(self,text):
@@ -305,6 +308,9 @@ class GameClient:
             rect(x+.26,y+.03,x+.74,y+.15,"#514638")
             rect(x+.37,y+.22,x+.41,y+.27,"#343636"); rect(x+.59,y+.22,x+.63,y+.27,"#343636")
             txt(x+.5,y-.2,self.world.characters[cid].name,GOLD if cid==self.actor else INK,.34)
+            if cid!=self.actor:
+                activity="移動中" if cid in self.npc_plans else self.npc_activity.get(cid,"") if self.actor_ready.get(cid,0)>self.world.minute else ""
+                if activity: txt(x+.5,y+1.16,activity,MUTED,.29)
         opts=self.choices()
         self.hint.config(text="E  ·  "+opts[0]["label"] if opts else "靠近物件、門口或村民，即可互動")
         if opts:
@@ -349,7 +355,11 @@ class GameClient:
             self.notice("請先靠近目標。"); return None
         previous=self.hero.location
         if self.hero.hp<=0: self.notice("人物已無法行動。"); return None
+        # Short anti-repeat guard; full player work scheduling is still pending.
+        if action["action"] in ("rest","use") and time.monotonic()-self.last_human_action<2:
+            self.notice("正在休息，請稍候再操作。"); return None
         event=self.session.act(self.actor,action,"human")
+        if event["ok"]: self.last_human_action=time.monotonic()
         self.diagnostics.log("action",event=event)
         if self.hero.location!=previous: self.position=spawn_for(self.world,self.actor,previous)
         self.journal.append(player_feedback(event))
@@ -382,6 +392,10 @@ class GameClient:
         self.selected=oid
         win=self.popup("作物資訊")
         self.crop_window=win
+        def close():
+            win.destroy()
+            self.canvas.focus_set()
+        win.protocol("WM_DELETE_WINDOW",close)
         self.label(win,"作物資訊",20,GOLD).pack(pady=18)
         detail=self.label(win,"",14,justify="left"); detail.pack(pady=15)
         feedback=self.label(win,"",11,GOLD,wraplength=420); feedback.pack(pady=10)
@@ -399,9 +413,9 @@ class GameClient:
             if not data["ready"]: button.config(state="disabled")
             return "break"
         button=self.button(win,"T  採收",harvest,True); button.pack(pady=12)
-        self.button(win,"返回",win.destroy).pack(pady=4)
+        self.button(win,"返回",close).pack(pady=4)
         win.bind("<KeyPress-t>",harvest)
-        win.bind("<Escape>",lambda e:win.destroy())
+        win.bind("<Escape>",lambda e:close())
         win.focus_set()
         update()
 
@@ -464,8 +478,13 @@ class GameClient:
         entry.pack(fill="x",padx=14,pady=8,ipady=8)
         conversation={"window":win,"target":target,"box":box,"status":status,"entry":entry,"history":[]}
         self.conversation=conversation
+        def close():
+            win.destroy()
+            if self.canvas.winfo_exists(): self.canvas.focus_set()
+        win.protocol("WM_DELETE_WINDOW",close)
         def send(event=None):
-            if self.reply_job is not None or conversation.get("waiting"): return
+            if self.reply_job is not None or conversation.get("waiting"):
+                status.config(text="上一則訊息仍在等待回覆。"); return
             speech=entry.get().strip()[:240]
             if not speech: return
             e=self.act({"action":"talk","target":target,"text":speech})
@@ -473,7 +492,7 @@ class GameClient:
             entry.delete(0,"end")
             self.dialogue_line(conversation,self.hero.name,speech)
             conversation["waiting"]=True
-            status.config(text="等待對方回應…")
+            status.config(text="已送出，等待 NPC 思考…" if not self.busy else "已送出，正在等待目前的 AI 請求結束…")
             self.reply_job=(self.generation,conversation,speech)
             self.diagnostics.log("dialogue_queued",target=target,text=speech)
             entry.focus_set()
@@ -547,6 +566,7 @@ class GameClient:
         speaker=self.hero.name
         recent=list(conversation["history"]) if job else []
         self.busy=True
+        if job and conversation["status"].winfo_exists(): conversation["status"].config(text="對方正在思考…")
         self.diagnostics.log("request_start",actor=actor,dialogue=bool(job),model=model)
         def worker():
             try:
@@ -599,6 +619,7 @@ class GameClient:
             before=c.location
             e=self.session.act(cid,action,"ai",plan["declaration"])
             self.actor_ready[cid]=self.world.minute+max(2,e["minutes"])
+            self.npc_activity[cid]={"rest":"休息","wait":"等待","farm":"耕作","harvest":"收成","talk":"交談","use":"休息","eat":"吃飯","gather":"採集"}.get(action["action"],"")
             if c.location!=before:
                 self.npc_positions[cid]=(c.location,spawn_for(self.world,cid,before))
             self.diagnostics.log("action",event=e)

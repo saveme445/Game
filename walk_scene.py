@@ -61,6 +61,8 @@ def interaction_tile(scene, action):
 def reachable(scene, position, action, world=None):
     verb=action.get("action")
     if verb in ("farm","harvest"):
+        if verb=="harvest" and action.get("object_id") is not None:
+            return adjacent(position,scene["objects"].get(action["object_id"]))
         if adjacent(position,scene["field_gate"]): return True
         if world is not None:
             return any(adjacent(position,tile) and world.objects[oid]["kind"]=="farm_plot"
@@ -110,6 +112,9 @@ def interaction_choices(world,scene,position,actor,selected=None):
     for cid,tile in scene["people"].items():
         if cid!=actor and adjacent(position,tile):
             options.append({"kind":"person","tile":tile,"id":cid,"label":"交談 "+world.characters[cid].name})
+    # A selected or stood-on crop is the precise target, before the farm gate.
+    if selected is not None or position is not None:
+        options.sort(key=lambda o: 0 if o["kind"]=="object" and (o["id"]==selected or o["tile"]==position) else 1)
     return options
 
 

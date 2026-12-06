@@ -1,35 +1,99 @@
-"""Headless display smoke test; run using xvfb-run on Linux."""
+"""Full local UI smoke: actual Tk buttons and asynchronous mock-model request pipeline."""
+import json
+import time
+import tempfile
 import tkinter as tk
+from unittest.mock import patch
 from main import GameClient
-from game import HOME
+from game import HOME,WILD
 from walk_scene import FIELD_GATE
+from client_support import Diagnostics
+
+def button(win,text):
+    for w in win.winfo_children():
+        if isinstance(w,tk.Button) and text in w.cget("text"): return w
+        found=button(w,text)
+        if found is not None: return found
+    return None
+
+def pump(predicate,timeout=5):
+    until=time.monotonic()+timeout
+    while not predicate() and time.monotonic()<until:
+        root.update()
+        time.sleep(.02)
+    assert predicate(),"Timed out"
+
+class MockPlayer:
+    def __init__(self,model): pass
+    def complete(self,messages,schema,output_tokens):
+        payload=json.loads(messages[-1]["content"])
+        assert payload["message"]=="你好，你是誰？"
+        return '{"speak":true,"text":"你好，我是 Daren。"}'
 
 root=tk.Tk()
 errors=[]
 def report(*args): errors.append(args)
-root.report_callback_exception=report
 try:
-    client=GameClient(root,autostart=False)
-    root.update()
-    client.new_game()
-    root.update()
-    assert client.hero.location==HOME
-    assert not client.running
-    assert "成熟農田" in client.farm_label.cget("text")
-    client.position=(FIELD_GATE[0],FIELD_GATE[1]+1)
-    client.draw()
-    assert "農田" in client.hint.cget("text")
-    e=client.act({"action":"harvest","units":1})
-    assert e["ok"] and "食物 +4" in client.toast.cget("text")
-    assert client.hero.inventory["food"]==5
-    client.farm_panel()
-    root.update()
-    client.menu()
-    root.update()
-    assert client.session is None and not client.running
-    client.settings()
-    root.update()
-    assert not errors,errors
-    print("GUI_SMOKE_OK")
+    with tempfile.TemporaryDirectory() as tmp,patch("main.Diagnostics",lambda:Diagnostics(tmp)),patch("main.OllamaPlayer",MockPlayer):
+        client=GameClient(root,autostart=False)
+        root.report_callback_exception=report
+        root.update()
+        button(client.screen,"開始新人生").invoke()
+        root.update()
+        assert client.hero.location==HOME and not client.running
+        assert "成熟農田" in client.farm_label.cget("text")
+        # Inspect a mature field using E flow, not a direct engine harvest.
+        oid=next(o["id"] for o in client.world.objects.values() if o["kind"]=="farm_plot" and o["ready_minute"]==0)
+        client.position=client.scene()["objects"][oid]
+        client.selected=oid
+        old=client.hero.inventory["food"]
+        client.interact()
+        root.update()
+        assert client.hero.inventory["food"]==old
+        assert client.crop_window.winfo_exists()
+        button(client.crop_window,"採收").invoke()
+        root.update()
+        assert client.hero.inventory["food"]==old+4
+        assert "食物 +4" in client.toast.cget("text")
+        assert button(client.crop_window,"採收").cget("state")=="disabled"
+        button(client.crop_window,"返回").invoke()
+        # Chinese text through real Entry widget and Send button; notification must not steal focus.
+        p=client.scene()["people"]["d"]
+        client.position=(p[0],p[1]+1)
+        client.open_dialogue("d")
+        root.update()
+        conv=client.conversation
+        conv["entry"].insert(0,"你好，你是誰？")
+        client.notice("測試通知")
+        assert conv["entry"].get()=="你好，你是誰？"
+        button(conv["window"],"送出訊息").invoke()
+        pump(lambda: "你好，我是 Daren。" in conv["box"].get("1.0","end"))
+        assert not conv["waiting"]
+        assert any(e["actor"]=="d" and e["action"].get("target")=="a" for e in client.session.events)
+        conv["window"].destroy()
+        # NPC spatial decision visibly moves before performing a real scene transition.
+        client.running=True
+        client.position=(15,16)
+        client.npc_positions["b"]=(HOME,(15,14))
+        act={"action":"move","destination":WILD}
+        dec={"action":act,"focus":"explore","intent":"walk","goal":"explore","expected":"arrive","important_memory":0}
+        client.npc_plans["b"]={"action":act,"declaration":dec,"snapshot":client.world.dumps()}
+        before=client.npc_positions["b"][1]
+        for i in range(60):
+            client.advance_local(client.last_walk+.23)
+            if client.world.characters["b"].location==WILD: break
+        assert client.world.characters["b"].location==WILD
+        assert client.npc_positions["b"][1]!=before
+        client.running=False
+        client.position=(FIELD_GATE[0],FIELD_GATE[1]+1)
+        client.farm_panel()
+        root.update()
+        client.menu()
+        root.update()
+        assert client.session is None and not client.running
+        client.settings()
+        root.update()
+        assert not errors,errors
+        print("GUI_SMOKE_OK: menu, crop preview/harvest, Chinese dialogue, NPC path, menu return")
 finally:
     root.destroy()

@@ -107,3 +107,5 @@ Run `python walk_game.py` for a separate tile-navigation interface (no Ollama re
 
 ## Player client
 Run `python main.py` for the clean player-facing menu and local village HUD, contextual controls, personal journal, persistent dialogue and crop feedback. Existing `walk_game.py` and `pixel_game.py` remain developer prototypes. No additional packages; Ollama needed for actual NPC dialogue/autonomy. See docs/PLAYER_CLIENT.md.
+
+Player testing: launch `python main.py`, use 回報 to export a local ZIP and share it only if desired. No manual test commands required. Development CI runs engine tests and a GUI interaction scenario with a mock model. Native Windows IME and real Ollama behavior still require actual environment verification.
