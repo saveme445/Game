@@ -81,7 +81,7 @@ def interaction_choices(world,scene,position,actor,selected=None):
     if actor not in world.characters or world.characters[actor].hp<=0: return []
     options=[]
     if adjacent(position,scene["field_gate"]):
-        options.append({"kind":"field","tile":scene["field_gate"],"label":"農田管理"})
+        options.append({"kind":"field","tile":scene["field_gate"],"label":"查看農場"})
     ids=list(scene["objects"])
     if selected in ids: ids.remove(selected); ids.insert(0,selected)
     for oid in ids:

@@ -219,6 +219,10 @@ class MapWorld(World):
                     if units!=1 or obj not in ready: return result(False,"Not enough mature plots")
                     ready=[obj]
                 if verb=="farm" and units>FARM_CAPACITY-len(plots): return result(False,"Not enough free land")
+                if verb=="farm" and "tile" in action:
+                    tile=action["tile"]
+                    if units!=1 or not isinstance(tile,list) or len(tile)!=2 or any(type(v) is not int for v in tile) or not (7<=tile[0]<=12 and 6<=tile[1]<=11): return result(False,"Invalid farm tile")
+                    if any(o["location"]==HOME and o.get("tile")==tile for o in self.objects.values()): return result(False,"Not enough free land")
                 if verb=="harvest" and units>len(ready): return result(False,"Not enough mature plots")
                 mins,cost=(60*units,8*units) if verb=="farm" else (30*units,8*units)
         elif verb=="seize_food":
@@ -249,6 +253,7 @@ class MapWorld(World):
             for _ in range(units):
                 oid=self.add("farm_plot",HOME,"furniture",label="農田")
                 self.objects[oid]["ready_minute"]=self.minute+mins+self.grow_minutes
+                if "tile" in action: self.objects[oid]["tile"]=list(action["tile"])
         elif verb=="harvest":
             for _ in range(FARM_YIELD*units): self.add("food",None,"carried",owner=actor)
             for plot in ready[:units]: plot["ready_minute"]=self.minute+mins+self.grow_minutes

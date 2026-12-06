@@ -452,10 +452,15 @@ class GameClient:
         if not hasattr(self,"transform"): return
         ox,oy,size=self.transform
         pos=(int((event.x-ox)//size),int((event.y-oy)//size))
-        for oid,tile in self.scene()["objects"].items():
+        scene=self.scene()
+        if pos==scene["field_gate"] and reachable(scene,self.position,{"action":"farm"},self.world):
+            self.farm_panel(); return
+        for oid,tile in scene["objects"].items():
             if tile==pos:
                 self.selected=oid
-                self.draw()
+                if self.world.objects[oid]["kind"]=="farm_plot" and adjacent(self.position,tile):
+                    self.open_crop(oid)
+                else: self.draw()
                 return
 
     def key(self,event):
@@ -483,8 +488,9 @@ class GameClient:
         self.act({"action":"wake" if self.world.current_activity(self.actor)!="awake" else "rest"})
         if self.overlay is None and self.canvas.winfo_exists(): self.canvas.focus_set()
 
-    def act(self,action):
-        if not reachable(self.scene(),self.position,action,self.world):
+    def act(self,action,*,farm_panel=False):
+        farm_access=farm_panel and action["action"] in ("farm","harvest") and reachable(self.scene(),self.position,{"action":"farm"},self.world)
+        if not farm_access and not reachable(self.scene(),self.position,action,self.world):
             self.notice("請先靠近目標。"); return None
         previous=self.hero.location
         if self.hero.hp<=0: self.notice("人物已無法行動。"); return None
@@ -547,6 +553,7 @@ class GameClient:
             return "break"
         button=self.button(win,"T  採收",harvest,True); button.pack(pady=12)
         self.button(win,"返回",close).pack(pady=4)
+        self.button(win,"查看整片農場",self.farm_panel).pack(pady=4)
         win.bind("<KeyPress-t>",harvest)
 
         win.focus_set()
@@ -594,31 +601,73 @@ class GameClient:
                 fn(); break
 
     def farm_panel(self):
-        win=self.popup("農田管理")
-        self.label(win,"農田管理",20,GOLD).pack(pady=16)
-        feedback=self.label(win,"選擇要操作的面積。",11,GOLD,wraplength=420); feedback.pack(pady=5)
+        if not reachable(self.scene(),self.position,{"action":"farm"},self.world):
+            self.notice("請先走到農田旁。"); return
+        win=self.popup("村落農場")
+        self.label(win,"村落農場",19,GOLD).pack(pady=4)
+        self.label(win,"金色：成熟　綠色：生長中　棕色：空地",10,MUTED).pack(pady=3)
+        feedback=self.label(win,"請選擇地塊",11,GOLD,wraplength=520); feedback.pack(side="bottom",pady=5)
+        self.button(win,"返回",self.close_panel).pack(side="bottom",pady=4)
+        actionbar=tk.Frame(win,bg=PANEL); actionbar.pack(side="bottom",pady=5)
+        detail=self.label(win,"",11,INK,wraplength=520); detail.pack(side="bottom",pady=4)
+        grid=tk.Frame(win,bg=PANEL); grid.pack(fill="both",expand=True,padx=20,pady=5)
+        selected=[None]
+        def plots():
+            return {tuple(o["tile"]):o for o in self.world.objects.values() if o["kind"]=="farm_plot"}
+        def refresh_detail():
+            p=selected[0]; obj=plots().get(p)
+            if p is None:
+                detail.config(text="點選地塊查看資訊"); execute.config(state="disabled"); return
+            if obj:
+                d=crop_details(self.world,obj["id"])
+                days,hours=divmod((d["remaining"]+59)//60,24)
+                detail.config(text=f"{d['name']}｜{d['status']}｜產量 {d['quantity']} 份｜剩餘 {days}日 {hours}小時")
+                execute.config(text="T  採收",state="normal" if d["ready"] and self.hero.stamina>=8 else "disabled")
+            else:
+                detail.config(text="未開墾土地｜開墾後開始種植｜體力消耗 8")
+                execute.config(text="開墾並種植",state="normal" if self.hero.stamina>=8 else "disabled")
+        def choose(p):
+            selected[0]=p
+            refresh_detail()
+            for tile,btn in tiles.items(): btn.config(relief="solid" if tile==p else "flat",bd=2 if tile==p else 0)
+            win.focus_set()
+        def perform(event=None):
+            if selected[0] is None or execute.cget("state")=="disabled": return "break"
+            obj=plots().get(selected[0])
+            action={"action":"harvest","units":1,"object_id":obj["id"]} if obj else {"action":"farm","units":1,"tile":list(selected[0])}
+            e=self.act(action,farm_panel=True)
+            feedback.config(text=player_feedback(e) if e else "請靠近農田。")
+            render()
+            return "break"
+        execute=self.button(actionbar,"選擇地塊",perform,True); execute.pack()
+        tiles={}
         def render():
-            for child in win.winfo_children()[2:]: child.destroy()
-            p=self.world.observe(self.actor).get("food_production",{})
-            self.label(win,f"成熟 {p.get('ready',0)} 塊  ·  空地 {p.get('free',0)} 塊",13).pack(pady=8)
-            for verb,title in (("harvest","收成"),("farm","開墾")):
-                self.label(win,title,11,MUTED).pack(pady=(14,4))
-                row=tk.Frame(win,bg=PANEL); row.pack()
-                for n in (1,3,9):
-                    def perform(v=verb,count=n):
-                        e=self.act({"action":v,"units":count})
-                        feedback.config(text=player_feedback(e) if e else "請先靠近農田。")
-                        render()
-                    btn=self.button(row,f"{n} 塊",perform,verb=="harvest")
-                    btn.pack(side="left",padx=4)
-                    btn.config(state="normal" if n in p.get(verb+"_batches",[]) else "disabled")
-            nxt=p.get("next_ready_minute")
-            self.label(win,"所有作物在開墾完成後並行生長。",10,MUTED).pack(pady=(18,3))
-            if nxt is not None: self.label(win,f"下一批成熟：{max(0,nxt-self.world.minute)} 遊戲分鐘",11).pack()
-            row=tk.Frame(win,bg=PANEL); row.pack(pady=6)
-            self.button(row,"更新農田狀態",render).pack(side="left",padx=5)
-            self.button(row,"返回",self.close_panel).pack(side="left",padx=5)
-        render()
+            for child in grid.winfo_children(): child.destroy()
+            tiles.clear()
+            current=plots()
+            for i in range(6):
+                grid.rowconfigure(i,weight=1); grid.columnconfigure(i,weight=1)
+                for j in range(6):
+                    p=(7+j,6+i); obj=current.get(p)
+                    if obj:
+                        ready=self.world.minute>=obj["ready_minute"]
+                        name="成熟" if ready else "生長中"
+                        col="#cbb16b" if ready else "#618862"
+                    else: name="空地"; col="#72543b"
+                    btn=tk.Button(grid,text=name,bg=col,fg=BG if obj and ready else INK,relief="solid" if p==selected[0] else "flat",bd=2 if p==selected[0] else 0,
+                              font=(FONT,10),command=lambda p=p:choose(p))
+                    btn.grid(row=i,column=j,sticky="nsew",padx=2,pady=2)
+                    tiles[p]=btn
+            refresh_detail()
+        def update():
+            if win.winfo_exists():
+                current=tuple((o["id"],o["ready_minute"]<=self.world.minute) for o in plots().values())
+                if current!=last[0]: last[0]=current; render()
+                else: refresh_detail()
+                self.root.after(1000,update)
+        last=[None]
+        render(); update()
+        win.bind("<KeyPress-t>",perform)
 
     def show_bag(self):
         win=self.popup("背包")

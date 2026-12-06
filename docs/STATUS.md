@@ -5,3 +5,5 @@ Next integration: stable controls and NPC activity; authoritative shared tile/ac
 Latest local report: 40 completed model decisions all chose farm, 29 Daren paths blocked, 11 NPC and 2 player actions, no submitted speech. No raw player report uploaded to public repo. Tests must cover GUI flows and navigation; distinguish actual model behavior from mock results.
 
 Daily life now integrated in player client: five-day crop growth, day/night, sleep/rest, visible clock speed, known-place routes and goal-sensitive ordering (not forced NPC movement). Private opt-in reports through GitHub CLI. Actual player feedback indicates model remains in one scene; tests verify legal route execution, not model spontaneity. Full interrupt/event queue remains outstanding.
+
+Player v0.5 adds personal chat history, optional introductory quest, direct time controls, rest cancellation, exact field board and bounded model-request concurrency. Live-model reaction quality, general interaction inbox, farm seed/water/ownership, and adult NPC prehistory remain outstanding.

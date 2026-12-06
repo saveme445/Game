@@ -145,6 +145,11 @@ try:
         client.position=(FIELD_GATE[0],FIELD_GATE[1]+1)
         client.farm_panel()
         root.update()
+        button(client.overlay,"空地").invoke()
+        assert button(client.overlay,"開墾並種植").cget("state")=="normal"
+        count=client.world.observe("a")["food_production"]["planted"]
+        button(client.overlay,"開墾並種植").invoke()
+        assert client.world.observe("a")["food_production"]["planted"]==count+1
         client.save_dir=__import__("pathlib").Path(tmp)
         client.save_game(); root.update()
         button(client.overlay,"存檔 1").invoke()
