@@ -169,3 +169,6 @@ See [Life Profile](LIFE_PROFILE.md) for the behavior history diagram. Divine fai
 ![Divine faith and adversity](assets/faith-adversity.svg)
 
 Divinity and curse seals counter each other's tagged effects at 3x once per direct interaction. Seals amplify paid eligible costs nonlinearly: A(r)=r^(ln(10)/ln(3)); paying 3x yields 10x. A provisional durable maximum-HP cost is 5% per unit above the original price ratio, giving 10% loss at 3x, with separate recovery mechanics planned. The seal route is distinct from miraculous luck. See MAGIC_SYSTEM.md for constraints.
+
+### Effect-level counter example
+A divine barrier with 900 durability is eroded by a curse-seal effect with base rate 10/s. The opposing multiplier yields 30/s, reducing the time to break from 90 s to 30 s. Ordinary HP damage to the owner is not tripled merely because they use divinity. Divine purification of seal effects works in reverse. Example assumes constant erosion and no repairs.
