@@ -12,7 +12,8 @@ import threading
 import time
 import tkinter as tk
 from pathlib import Path
-from game import HOME,WILD
+from game import HOME,WILD,ROOMS,LODGE
+import settlement as st
 from map_world import MapWorld
 from observer import ObserverSession,starter_world,PLACES,ITEM_NAMES,clock
 from agent import OllamaPlayer,decide_grounded
@@ -26,9 +27,11 @@ FONT="Microsoft JhengHei"; COLORS=("#dbb779","#729eb3","#c38c9e","#a28cb9","#8ab
 
 
 class GameClient:
-    def __init__(self,root,*,autostart=True):
+    def __init__(self,root,*,autostart=True,economy=True):
         self.root=root
         self.autostart=autostart
+        self.economy=economy
+        self.reactions=set()
         self.diagnostics=Diagnostics()
         self.save_dir=Path('saves')
         self.save_dir.mkdir(exist_ok=True)
@@ -203,7 +206,9 @@ class GameClient:
         self.quest_done=[]
         self.selected=None
         self.actor=next((cid for cid,c in world.characters.items() if c.hp>0),next(iter(world.characters)))
-        if new: seed_existing_crops(world)
+        self.reactions=set()
+        if self.economy: world.enable_settlement(self.actor,new=new)
+        elif new: seed_existing_crops(world)
         self.position=spawn_for(world,self.actor)
         self.running=self.enable_ai.get() and self.autostart
         self.clear()
@@ -286,7 +291,7 @@ class GameClient:
     def refresh(self):
         if not hasattr(self,"canvas") or not self.canvas.winfo_exists(): return
         c=self.hero
-        self.time_label.config(text=dl.time_label(self.world.minute)+"  |  "+PLACES[c.location])
+        self.time_label.config(text=dl.time_label(self.world.minute)+"  |  "+("村落廣場" if c.location==HOME and self.world.settlement is not None else PLACES[c.location]))
         self.clock_hint.config(text=f"時間 ×{self.clock_speed.get()} · {24/self.clock_speed.get():g} 分/日")
         self.refresh_guide()
         self.rest_button.config(text="R  結束休息" if self.world.current_activity(self.actor)!="awake" else "R  休息")
@@ -297,7 +302,11 @@ class GameClient:
             val.config(text=f"{value:.0f} / {cap:.0f}")
             bar.delete("all")
             bar.create_rectangle(0,0,max(1,bar.winfo_width())*min(1,value/max(1,cap)),8,fill=col,outline="")
-        self.bag_label.config(text="\n".join(f"{ITEM_NAMES[k]}    × {c.inventory.get(k,0)}" for k in ITEM_NAMES))
+        supplies="\n".join(f"{ITEM_NAMES[k]}    × {c.inventory.get(k,0)}" for k in ITEM_NAMES)
+        if self.world.settlement is not None:
+            acc=st.account(self.world,self.actor)
+            supplies+=f"\n錢幣 × {acc['coins']}  種子 × {acc['seed']}\n待繳糧稅：{acc['tax']} 份"
+        self.bag_label.config(text=supplies)
         p=self.world.observe(self.actor).get("food_production")
         self.farm_label.config(text=f"成熟農田：{p['ready']} 塊\n已開墾：{p['planted']} / {p['capacity']}" if p else "探索村落，與居民交流")
         count=sum(x.hp>0 and x.id!=self.actor and x.location==c.location for x in self.world.characters.values())
@@ -343,6 +352,12 @@ class GameClient:
     def record_event(self,event):
         self.record_chat(chat_row(event,self.actor))
         self.quest_done=advance_quest(self.quest_done,event,self.actor)
+        if self.world.settlement is not None and event["ok"] and event["action"]["action"] in ("talk","attack","wake_other"):
+            target=event["action"].get("target")
+            if target in self.world.characters and target!=self.actor and self.world.characters[target].hp>0:
+                self.reactions.add(target)
+                self.actor_ready[target]=self.world.minute
+                self.npc_plans.pop(target,None)
 
     def show_chat(self):
         win=self.popup("完整聊天紀錄")
@@ -391,7 +406,7 @@ class GameClient:
         for dest,(x,y) in s["doors"].items():
             rect(x-.1,y-.15,x+1.1,y+1,"#3a4b4c")
             rect(x+.12,y+.05,x+.88,y+.97,"#756044")
-            txt(x+.5,y-.3,PLACES[dest],GOLD)
+            txt(x+.5,y-.3,"我的家" if dest==ROOMS[0] and self.world.settlement is not None else PLACES[dest],GOLD)
         if s["field_gate"]:
             x,y=s["field_gate"]; rect(x,y,x+1,y+1,"#8b714a"); txt(x+.5,y+.5,"田",GOLD)
         for oid,(x,y) in s["objects"].items():
@@ -399,11 +414,17 @@ class GameClient:
             if kind=="farm_plot":
                 rect(x,y,x+1,y+1,"#594a35")
                 rect(x,y,x+1,y+1,"#8d6946")
+                empty=self.world.settlement is not None and o.get("crop") is None
+                if empty: continue
                 ripe=self.world.minute>=o["ready_minute"]
                 for j in (.22,.5,.78):
                     rect(x+j-.035,y+.26,x+j+.035,y+.82,"#73944e")
                     poly([(x+j,y+.24),(x+j-.14,y+.48),(x+j+.13,y+.43)],"#e1ca70" if ripe else "#98b96b")
                     poly([(x+j,y+.55),(x+j-.13,y+.69),(x+j+.14,y+.65)],"#bfb960" if ripe else "#83a960")
+            elif kind in ("market","tax_office"):
+                rect(x-.15,y-.1,x+1.15,y+1,"#b29358" if kind=="market" else "#697d98")
+                txt(x+.5,y+.5,"商" if kind=="market" else "稅",INK,.55)
+                txt(x+.5,y-.25,o["label"],GOLD,.33)
             elif kind=="stone":
                 k=min(.48,.28*o["size"])
                 poly([(x+.5-k,y+.75),(x+.3,y+.22),(x+.67,y+.15),(x+.5+k,y+.53),(x+.75,y+.85)],"#7e918a")
@@ -489,7 +510,7 @@ class GameClient:
         if self.overlay is None and self.canvas.winfo_exists(): self.canvas.focus_set()
 
     def act(self,action,*,farm_panel=False):
-        farm_access=farm_panel and action["action"] in ("farm","harvest") and reachable(self.scene(),self.position,{"action":"farm"},self.world)
+        farm_access=farm_panel and action["action"] in ("farm","harvest","sow") and reachable(self.scene(),self.position,{"action":"farm"},self.world)
         if not farm_access and not reachable(self.scene(),self.position,action,self.world):
             self.notice("請先靠近目標。"); return None
         previous=self.hero.location
@@ -513,12 +534,14 @@ class GameClient:
         if not opts: self.notice("附近沒有可互動的目標。"); return
         x=opts[0]
         if x["kind"]=="door": self.act({"action":"move","destination":x["id"]})
-        elif x["kind"]=="person": self.open_dialogue(x["id"])
+        elif x["kind"]=="person": self.person_panel(x["id"]) if self.world.settlement is not None else self.open_dialogue(x["id"])
         elif x["kind"]=="field": self.farm_panel()
         else:
             obj=self.world.objects[x["id"]]
             if obj["kind"]=="farm_plot":
                 self.open_crop(obj["id"])
+            elif obj["kind"] in ("market","tax_office"):
+                self.office_panel(obj["id"])
             else: self.act({"action":x["verb"],"object_id":x["id"]})
 
     def harvest_selected(self):
@@ -528,6 +551,8 @@ class GameClient:
         self.open_crop(oid)
 
     def open_crop(self,oid):
+        if self.world.settlement is not None:
+            return self.farm_panel(initial=tuple(self.world.objects[oid]["tile"]))
         # Viewing is free and never harvests. T works only in the crop panel.
         if self.crop_window and self.crop_window.winfo_exists(): self.crop_window.destroy()
         self.selected=oid
@@ -600,7 +625,7 @@ class GameClient:
             if k in pressed:
                 fn(); break
 
-    def farm_panel(self):
+    def farm_panel(self,initial=None):
         if not reachable(self.scene(),self.position,{"action":"farm"},self.world):
             self.notice("請先走到農田旁。"); return
         win=self.popup("村落農場")
@@ -611,21 +636,30 @@ class GameClient:
         actionbar=tk.Frame(win,bg=PANEL); actionbar.pack(side="bottom",pady=5)
         detail=self.label(win,"",11,INK,wraplength=520); detail.pack(side="bottom",pady=4)
         grid=tk.Frame(win,bg=PANEL); grid.pack(fill="both",expand=True,padx=20,pady=5)
-        selected=[None]
+        selected=[initial]
         def plots():
             return {tuple(o["tile"]):o for o in self.world.objects.values() if o["kind"]=="farm_plot"}
         def refresh_detail():
             p=selected[0]; obj=plots().get(p)
             if p is None:
                 detail.config(text="點選地塊查看資訊"); execute.config(state="disabled"); return
+            owner=st.owner_at(self.world,p) if self.world.settlement is not None else self.actor
+            own=owner==self.actor
+            if not own:
+                detail.config(text=f"{self.world.characters[owner].name} 的土地｜不可直接採收或播種")
+                execute.config(text="他人所有",state="disabled"); return
+            if obj and self.world.settlement is not None and obj.get("crop") is None:
+                acc=st.account(self.world,self.actor)
+                detail.config(text=f"已開墾・待播種｜種子 {acc['seed']} 粒｜消耗 1 粒、3 體力")
+                execute.config(text="播種",state="normal" if acc["seed"]>0 and self.hero.stamina>=3 else "disabled"); return
             if obj:
                 d=crop_details(self.world,obj["id"])
                 days,hours=divmod((d["remaining"]+59)//60,24)
                 detail.config(text=f"{d['name']}｜{d['status']}｜產量 {d['quantity']} 份｜剩餘 {days}日 {hours}小時")
                 execute.config(text="T  採收",state="normal" if d["ready"] and self.hero.stamina>=8 else "disabled")
             else:
-                detail.config(text="未開墾土地｜開墾後開始種植｜體力消耗 8")
-                execute.config(text="開墾並種植",state="normal" if self.hero.stamina>=8 else "disabled")
+                detail.config(text="未開墾土地｜開墾後需播種｜體力消耗 8" if self.world.settlement is not None else "未開墾土地｜開墾後開始種植｜體力消耗 8")
+                execute.config(text="開墾" if self.world.settlement is not None else "開墾並種植",state="normal" if self.hero.stamina>=8 else "disabled")
         def choose(p):
             selected[0]=p
             refresh_detail()
@@ -635,6 +669,7 @@ class GameClient:
             if selected[0] is None or execute.cget("state")=="disabled": return "break"
             obj=plots().get(selected[0])
             action={"action":"harvest","units":1,"object_id":obj["id"]} if obj else {"action":"farm","units":1,"tile":list(selected[0])}
+            if obj and self.world.settlement is not None and obj.get("crop") is None: action={"action":"sow","object_id":obj["id"]}
             e=self.act(action,farm_panel=True)
             feedback.config(text=player_feedback(e) if e else "請靠近農田。")
             render()
@@ -649,11 +684,17 @@ class GameClient:
                 grid.rowconfigure(i,weight=1); grid.columnconfigure(i,weight=1)
                 for j in range(6):
                     p=(7+j,6+i); obj=current.get(p)
-                    if obj:
+                    if obj and self.world.settlement is not None and obj.get("crop") is None:
+                        ready=False; name="待播種"; col="#9b7755"
+                    elif obj:
                         ready=self.world.minute>=obj["ready_minute"]
                         name="成熟" if ready else "生長中"
                         col="#cbb16b" if ready else "#618862"
-                    else: name="空地"; col="#72543b"
+                    else: ready=False; name="空地"; col="#72543b"
+                    if self.world.settlement is not None:
+                        owner=st.owner_at(self.world,p)
+                        if owner!=self.actor: name=self.world.characters[owner].name+"\n"+name; col="#4c5153"
+                        else: name="我的 "+name
                     btn=tk.Button(grid,text=name,bg=col,fg=BG if obj and ready else INK,relief="solid" if p==selected[0] else "flat",bd=2 if p==selected[0] else 0,
                               font=(FONT,10),command=lambda p=p:choose(p))
                     btn.grid(row=i,column=j,sticky="nsew",padx=2,pady=2)
@@ -661,7 +702,7 @@ class GameClient:
             refresh_detail()
         def update():
             if win.winfo_exists():
-                current=tuple((o["id"],o["ready_minute"]<=self.world.minute) for o in plots().values())
+                current=tuple((o["id"],o.get("crop"),o["ready_minute"]<=self.world.minute) for o in plots().values())
                 if current!=last[0]: last[0]=current; render()
                 else: refresh_detail()
                 self.root.after(1000,update)
@@ -669,11 +710,79 @@ class GameClient:
         render(); update()
         win.bind("<KeyPress-t>",perform)
 
+    def person_panel(self,target):
+        win=self.popup("人物互動")
+        other=self.world.characters[target]
+        self.label(win,other.name,21,GOLD).pack(pady=12)
+        self.label(win,f"生命 {other.hp:.0f}/100  ·  "+{"awake":"清醒","sleep":"睡眠中","relax":"休息中"}[self.world.current_activity(target)],13).pack(pady=5)
+        self.button(win,"交談",lambda:self.open_dialogue(target),True).pack(pady=5)
+        if self.world.current_activity(target)!="awake":
+            def wake():
+                self.act({"action":"wake_other","target":target})
+                self.person_panel(target)
+            self.button(win,"打斷休息／叫醒",wake).pack(pady=5)
+        self.button(win,"戰鬥",lambda:self.combat_panel(target)).pack(pady=5)
+        self.button(win,"返回",self.close_panel).pack(pady=5)
+
+    def combat_panel(self,target):
+        win=self.popup("戰鬥")
+        self.label(win,"戰鬥  ·  "+self.world.characters[target].name,20,GOLD).pack(pady=10)
+        info=self.label(win,"",14,INK); info.pack(pady=10)
+        feedback=self.label(win,"攻擊會造成真實傷害，居民可能反擊或逃跑。",11,MUTED,wraplength=520); feedback.pack(pady=8)
+        def perform(verb):
+            action={"action":verb,"target":target} if verb=="attack" else {"action":"guard"}
+            e=self.act(action)
+            feedback.config(text=player_feedback(e) if e else "對方不在攻擊範圍。")
+            update(False)
+        attack=self.button(win,"攻擊",lambda:perform("attack"),True); attack.pack(pady=5)
+        guard=self.button(win,"防禦",lambda:perform("guard")); guard.pack(pady=5)
+        self.button(win,"離開戰鬥",self.close_panel).pack(pady=5)
+        def update(schedule=True):
+            if not win.winfo_exists(): return
+            other=self.world.characters[target]
+            info.config(text=f"你：生命 {self.hero.hp:.0f}  體力 {self.hero.stamina:.0f}\n{other.name}：生命 {other.hp:.0f}")
+            in_range=reachable(self.scene(),self.position,{"action":"attack","target":target},self.world)
+            ready=self.world.minute>=self.world.settlement["attack_at"].get(self.actor,0)
+            attack.config(state="normal" if self.hero.hp>0 and other.hp>0 and in_range and ready and self.hero.stamina>=8 else "disabled")
+            guard.config(state="normal" if self.hero.hp>0 and self.hero.stamina>=2 else "disabled")
+            if schedule: self.root.after(250,update)
+        update()
+
+    def office_panel(self,oid):
+        obj=self.world.objects[oid]
+        market=obj["kind"]=="market"
+        win=self.popup(obj["label"])
+        self.label(win,obj["label"],20,GOLD).pack(pady=10)
+        info=self.label(win,"",12,INK,justify="left"); info.pack(pady=8)
+        feedback=self.label(win,"",11,GOLD,wraplength=520); feedback.pack(side="bottom",pady=6)
+        self.button(win,"返回",self.close_panel).pack(side="bottom",pady=4)
+        def update():
+            a=st.account(self.world,self.actor); s=self.world.settlement
+            info.config(text=f"錢幣 {a['coins']}｜種子 {a['seed']}｜糧食 {self.hero.inventory.get('food',0)}\n待繳糧稅 {a['tax']} 份" + (f"\n商店庫存：種子 {s['market']['seed']}、糧食 {s['market']['food']}" if market else ""))
+        def do(verb,item=None):
+            action={"action":verb,"object_id":oid}
+            if item: action["item"]=item
+            e=self.act(action)
+            feedback.config(text=player_feedback(e) if e else "請靠近商店或徵收所。")
+            update()
+        if market:
+            for item,name in (("seed","種子"),("food","糧食")):
+                row=tk.Frame(win,bg=PANEL); row.pack(pady=6)
+                self.button(row,f"買 {name}  -{st.BUY[item]} 錢幣",lambda i=item:do("buy",i),True).pack(side="left",padx=4)
+                self.button(row,f"賣 {name}  +{st.SELL[item]} 錢幣",lambda i=item:do("sell",i)).pack(side="left",padx=4)
+        else:
+            self.label(win,"每採收四份糧食，應納一份糧稅。",11,MUTED).pack(pady=8)
+            self.button(win,"繳納糧稅",lambda:do("pay_tax"),True).pack(pady=6)
+        update()
+
     def show_bag(self):
         win=self.popup("背包")
         self.label(win,"隨身背包",20,GOLD).pack(pady=18)
         for key,name in ITEM_NAMES.items():
             self.label(win,f"{name}     × {self.hero.inventory.get(key,0)}",15).pack(pady=12)
+        if self.world.settlement is not None:
+            acc=st.account(self.world,self.actor)
+            self.label(win,f"錢幣 {acc['coins']}｜種子 {acc['seed']}｜待繳糧稅 {acc['tax']}",13).pack(pady=8)
         self.button(win,"吃一份食物",lambda:(self.act({"action":"eat"}),self.close_panel()),True).pack(pady=15)
         self.button(win,"返回",self.close_panel).pack(pady=4)
 
@@ -720,6 +829,7 @@ class GameClient:
         row=tk.Frame(win,bg=PANEL); row.pack(side="bottom",pady=5)
         self.button(row,"送出訊息",send,True).pack(side="left",padx=6)
         self.button(row,"結束交談",close).pack(side="left",padx=6)
+        if self.world.settlement is not None: self.button(row,"戰鬥",lambda:self.combat_panel(target)).pack(side="left",padx=6)
         entry.pack(side="bottom",fill="x",padx=14,pady=8,ipady=8)
         status.pack(side="bottom",pady=4)
         box.configure(height=6)
@@ -820,8 +930,9 @@ class GameClient:
         elif self.running:
             reserved=self.conversation["target"] if self.conversation and self.conversation.get("waiting") else None
             actor=None
+            priority=[cid for cid in self.world.characters if cid in self.reactions]
             for _ in self.world.characters:
-                cid=session.next_actor(self.actor)
+                cid=priority.pop(0) if priority else session.next_actor(self.actor)
                 if cid is not None and cid!=reserved and cid not in self.inflight and cid not in self.npc_plans and self.actor_ready.get(cid,0)<=self.world.minute and self.world.current_activity(cid)=="awake":
                     actor=cid; break
             if actor is None: return
@@ -832,6 +943,7 @@ class GameClient:
         model=self.model.get()
         speaker=self.hero.name
         recent=[{"speaker":r["speaker"],"text":r["text"]} for r in pair_history(self.chat_log,self.actor,actor)] if job else []
+        self.reactions.discard(actor)
         self.inflight[actor]=generation
         self.busy=True
         if job and conversation["status"].winfo_exists(): conversation["status"].config(text="對方正在思考…")
@@ -839,7 +951,7 @@ class GameClient:
         def worker():
             try:
                 player=OllamaPlayer(model)
-                result=dialogue_reply(player,obs,speaker,speech,recent) if job else decide_grounded(player,obs,history)
+                result=dialogue_reply(player,obs,speaker,speech,recent,detailed=True) if job else decide_grounded(player,obs,history)
                 error=None
             except Exception as exc: result=None; error=type(exc).__name__+": "+str(exc)
             self.pending.put((generation,session,actor,snapshot,job,result,error))
@@ -933,13 +1045,16 @@ class GameClient:
                     if job:
                         conversation=job[1]
                         if error: self.finish_dialogue(conversation,None,"NPC 回應失敗，可再送出訊息或匯出問題回報。")
-                        elif result:
-                            e=self.session.act(actor,{"action":"talk","target":self.actor,"text":result},"ai")
+                        elif result and result.get("reply"):
+                            reply=result["reply"]
+                            e=self.session.act(actor,{"action":"talk","target":self.actor,"text":reply},"ai")
                             self.record_event(e)
-                            self.finish_dialogue(conversation,result if e["ok"] else None,None if e["ok"] else "對方已無法交談。")
+                            self.finish_dialogue(conversation,reply if e["ok"] else None,None if e["ok"] else "對方已無法交談。")
                             self.diagnostics.log("action",event=e)
                             if e["ok"]: self.journal.append(player_feedback(e))
-                        else: self.finish_dialogue(conversation,None)
+                        else:
+                            self.diagnostics.log("character_silence",actor=actor,reason=result.get("reason","") if result else "")
+                            self.finish_dialogue(conversation,None)
                     elif error:
                         self.model_state="模型回應失敗，稍後重試"
                         self.notice("NPC 暫時無法思考，將稍後重試。")
