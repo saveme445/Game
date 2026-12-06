@@ -23,3 +23,17 @@ class PlayerProgressTests(unittest.TestCase):
         self.assertEqual(o["kind"],"farm_plot")
         self.assertFalse(w.act("a",{"action":"farm","units":1,"tile":tile})["ok"])
         self.assertEqual(MapWorld.loads(w.dumps()).objects[o["id"]]["tile"],tile)
+
+    def test_unusual_speech_preserves_context(self):
+        import json
+        from player_ui_logic import dialogue_reply
+        w=starter_world(42,mapped=True,survival=True)
+        class Mock:
+            def complete(self,messages,schema,output_tokens):
+                p=json.loads(messages[-1]["content"])
+                assert p["message"]=="幹你娘"
+                assert p["recent_dialogue"][0]["text"]=="你是誰"
+                assert "insults" in messages[0]["content"]
+                assert p["personality"]==w.characters["d"].personality
+                return json.dumps({"speak":True,"text":"你為什麼這樣說？"})
+        self.assertEqual(dialogue_reply(Mock(),w.observe("d"),"Alden","幹你娘",[{"speaker":"Alden","text":"你是誰"}]),"你為什麼這樣說？")

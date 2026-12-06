@@ -301,7 +301,7 @@ class GameClient:
         p=self.world.observe(self.actor).get("food_production")
         self.farm_label.config(text=f"成熟農田：{p['ready']} 塊\n已開墾：{p['planted']} / {p['capacity']}" if p else "探索村落，與居民交流")
         count=sum(x.hp>0 and x.id!=self.actor and x.location==c.location for x in self.world.characters.values())
-        status=("思考中" if self.busy else self.model_state) if self.running else "暫停"
+        status=(f"{len(self.inflight)} 筆思考請求中" if self.busy else self.model_state) if self.running else "暫停"
         self.ai_label.config(text=f"本場景居民：{count} 人\nNPC：{status}")
         self.draw()
 

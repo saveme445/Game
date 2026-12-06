@@ -1,5 +1,6 @@
 """Full local UI smoke: actual Tk buttons and asynchronous mock-model request pipeline."""
 import json
+import queue
 import time
 import tempfile
 import tkinter as tk
@@ -141,6 +142,29 @@ try:
             if client.world.characters["b"].location==WILD: break
         assert client.world.characters["b"].location==WILD
         assert client.npc_positions["b"][1]!=before
+        # Two real worker threads, blocked at a mock model barrier, not fake in-flight counts.
+        import threading
+        release=threading.Event()
+        started=queue.Queue()
+        def held_decision(player,obs,history):
+            started.put(obs["self"]["id"])
+            if not release.wait(5): raise RuntimeError("worker barrier timeout")
+            return {"action":{"action":"wait"},"focus":"rest","intent":"wait","goal":"rest","expected":"time","important_memory":0}
+        client.npc_plans.clear()
+        client.actor_ready.clear()
+        client.worker_limit.set(2)
+        client.running=True
+        with patch("main.decide_grounded",held_decision):
+            try:
+                client.request(); client.request(); client.request()
+                assert len(client.inflight)==2
+                ids={started.get(timeout=3),started.get(timeout=3)}
+                assert len(ids)==2 and client.actor not in ids
+                assert started.empty()
+                client.running=False
+            finally:
+                release.set()
+            pump(lambda:not client.inflight)
         client.running=False
         client.position=(FIELD_GATE[0],FIELD_GATE[1]+1)
         client.farm_panel()
@@ -156,6 +180,9 @@ try:
         assert (client.save_dir/"slot_1.save.json").exists()
         client.load_game(); root.update()
         assert button(client.overlay,"slot_1.save.json") is not None
+        button(client.overlay,"slot_1.save.json").invoke(); root.update()
+        assert "talk" in client.quest_done
+        assert any(r["text"]=="你今天還好嗎？" for r in client.chat_log)
         client.report(); root.update()
         button(client.overlay,"匯出回報 ZIP").invoke()
         assert list(client.diagnostics.folder.glob("report_*.zip"))
@@ -166,6 +193,6 @@ try:
         client.settings()
         root.update()
         assert not errors,errors
-        print("GUI_SMOKE_OK: menu, crop preview/harvest, Chinese dialogue, silence, Esc overlay, crowded farm path, NPC path, menu return")
+        print("GUI_SMOKE_OK: menu, crop preview/harvest, Chinese dialogue and chat restore, rest cancellation, tutorial, two worker requests, farm board, Esc overlay, crowded farm path, NPC path, menu return")
 finally:
     root.destroy()
