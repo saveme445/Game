@@ -1,4 +1,4 @@
-# World setting v0.6 — 克勞賽斯大陸 / Clausus
+# World setting v0.7 — 克勞賽斯大陸 / Clausus
 
 Supersedes earlier versions where inconsistent. Clausus is a provisional fictional proper name transliterated from Latin clausus (closed, inaccessible, enclosed; https://latin-dictionary.net/definition/10319/clausus-clausa-clausum). No complete geography or predetermined main quest yet.
 
@@ -22,3 +22,7 @@ Beyond the ice is a larger real continent where hundreds of countries coexist. T
 
 ## Initial playable map (unchanged runtime)
 World/Home exterior, Wilderness, LivingRoom, Kitchen, Bathroom, Bedroom. MapWorld has unique resource and furniture objects; two unequal stones are a regression test rather than a world-design target. Bed and sofa work for rest; cooking, hygiene, economic reconstruction, other buildings and countries are not implemented. Expand objects only when a gameplay system needs them; see GAMEPLAY_SYSTEMS.md.
+
+
+## Geography clarification v0.7
+Centrum is a vast island-like alluvial plain cut by several rivers flowing into sea-wide waterways. It has no land connection to the encircling ice fields. The western and eastern homelands face a broad inland water expanse with many uninhabited islands, mountain islands and the exceptionally large Centrum landmass, not a continuous land bridge. At the center stands Caelum (凱盧姆巨峰), a provisional name from Latin caelum (sky/heavens; https://www.mobot.org/mobot/latindict/keyDetail.aspx?keyWord=caelum). Its summit is obscured and height and origin unknown. Do not establish a divine connection as fact. Existing macro area comparisons and eastern administration remain unchanged. Actual coastlines, island count and navigation graph are still design only.

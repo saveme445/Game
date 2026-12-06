@@ -73,3 +73,7 @@ WEST is divine-right monarchy and traditional-resource homeland; EAST is theisti
 
 ## Regional bootstrap v0.1 and skill calculations
 35 macro districts: 14 WEST, 6 EAST homeland, 11 CENTRUM occupied plain, 4 divide. Four full years/16 seasonal steps aggregate prehistory with seeded weather, harvest taxes, redistribution, relief, food consumption and conservation; generates a separate initial snapshot, no LLM and no live MapWorld integration. Pure skill-model calculation and prerequisite tests added. Next: connect existing crops/stores and region-level snapshots to local simulation, replace serial clock, investigate no-eat behavior, then live study/practice/casting and institution office holders. Actual naval/election/noble systems, school scenes and multiplayer remain plans.
+
+
+## Keyboard-first playable milestone
+Prioritize a tangible local slice over more stand-alone design: walk_game.py and walk_scene.py give keyboard movement, adjacent interactions, portals and established crops, using existing MapWorld actions. Current visual tiles are UI-only, no per-step game time, save-position persistence or AI pathfinding. Next authoritative tile movement, actor scheduling, regional snapshot import and functional education/magic. Optional weather luck weights and breakthrough design are not a live magic/weather system. No claim of live GUI or LLM verification from headless tests.

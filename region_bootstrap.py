@@ -2,6 +2,7 @@
 import argparse
 import json
 import random
+from weather_model import weather_probabilities
 from pathlib import Path
 
 # Areas refer to macro regions, not a literal tile allocation.
@@ -39,10 +40,11 @@ BASE_YIELD=240
 INITIAL_TAX=.15
 
 
-def bootstrap(seed=42, years=4):
+def bootstrap(seed=42, years=4, luck_by_region=None):
     if type(years) is not int or not 4<=years<=20:
         raise ValueError("Prehistory must cover 4..20 full years")
     rng=random.Random(seed)
+    luck_by_region={} if luck_by_region is None else luck_by_region
     regions={}
     for geo,rows in (("WEST",WEST),("EAST",EAST),("CENTRUM",CENTRUM),("DIVIDE",DIVIDE)):
         for rid,name,kind,pop,lots in rows:
@@ -59,7 +61,7 @@ def bootstrap(seed=42, years=4):
         events={}
         for rid,r in regions.items():
             if not r["cultivated_lots"]: continue
-            weather,factor,_=rng.choices(WEATHER,weights=[w[2] for w in WEATHER],k=1)[0]
+            weather,factor,_=rng.choices(WEATHER,weights=weather_probabilities(WEATHER,luck_by_region.get(rid,())),k=1)[0]
             harvest=round(r["cultivated_lots"]*BASE_YIELD*SEASON_FACTOR[season]*factor)
             levy=int(harvest*tax[r["controller"]])
             r["food"]+=harvest-levy

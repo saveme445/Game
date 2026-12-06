@@ -97,3 +97,7 @@ See [world setting](docs/WORLD_SETTING.md) and [regions and governance](docs/REG
 
 ## Clausus v0.6 regional prehistory and skill bridge
 Run `python region_bootstrap.py --seed 42 --years 4 --output regional_snapshot.json` for a separate aggregate 35-district prehistory snapshot (16 seasons, seeded weather and food ledger). This is not yet loaded into the pixel game. The identical-name states have asymmetric territory and constitutional systems; see docs/WORLD_SETTING.md and docs/REGIONS_AND_GOVERNANCE.md. skill_model.py is an experimental pure calculation bridge for aptitude, practice and spell readiness, not live skill progression/casting. The 50-test user run succeeded, but 127 real-model accepted actions ended with all six dead and no eating; the local agent/scheduler still needs survival integration and diagnosis, not a claim of intended starvation.
+
+
+## First keyboard-playable village
+Run `python walk_game.py` for a separate tile-navigation interface (no Ollama required while paused). WASD/arrows, E interact, F eat, R rest, T wait. Click the map to focus. Nine established plots at different maturity phases. Same local engine and optional observer/AI mode. Coordinates are local UI-only and reset on load; NPCs use scene-level actions. Not the regional map or multiplayer yet. See docs/PLAYABLE_SLICE.md. Regional weather prototype optionally weights seeded events by private luck via weather_model.py; real-data calibration and live weather are pending.
