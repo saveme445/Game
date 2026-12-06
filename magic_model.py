@@ -14,7 +14,7 @@ def miracle_probability(luck, divine_faith, tested_faith, item=0):
     l, f, a, d = map(unit, (luck, divine_faith, tested_faith, item))
     t = max(0, min(1, (100*l-10)/70))
     w = t*t*(3-2*t)
-    qf = .001 + .349*f*a**3
+    qf = .001 + .349*f*(.60+.40*a**3)
     q = qf + (.6-qf)*d
     return (1-w)*q, q
 
