@@ -13,11 +13,12 @@ def score_table(seed):
     rng=random.Random(seed)
     return tuple(tuple(rng.sample([1,2,3],3)) for _ in QUESTIONS)
 
-def assign_origin(answers,seed):
+def assign_origin(answers,seed,threshold_mode="half_max"):
     if len(answers)!=len(QUESTIONS) or any(type(a) is not int or not 0<=a<3 for a in answers):
         raise ValueError("Choose one of three options for every question")
     table=score_table(seed)
     score=sum(row[a] for row,a in zip(table,answers))
-    # Midpoint of attainable range, not half of maximum (which biases 79% west).
-    return {"origin":"WEST" if score>2*len(QUESTIONS) else "EAST",
-            "score":score,"midpoint":2*len(QUESTIONS)}
+    if threshold_mode not in ("half_max","range_midpoint"): raise ValueError("Unknown threshold mode")
+    threshold=(1.5 if threshold_mode=="half_max" else 2)*len(QUESTIONS)
+    return {"origin":"WEST" if score>threshold else "EAST",
+            "score":score,"threshold":threshold}
