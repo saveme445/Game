@@ -80,6 +80,20 @@ try:
         assert client.overlay is not None
         client.escape()
         assert client.overlay is None
+        # Reproduce the user's blocked farm entrance with all four approaches occupied.
+        client.running=True
+        client.position=(15,16)
+        client.npc_positions.update({cid:(HOME,pos) for cid,pos in
+            {"b":(12,11),"c":(13,12),"e":(14,11),"f":(13,10),"d":(20,13)}.items()})
+        act={"action":"farm","units":1}
+        dec={"action":act,"focus":"food","intent":"farm","goal":"grow food","expected":"plant","important_memory":0}
+        count=client.world.observe("d")["food_production"]["planted"]
+        client.npc_plans["d"]={"action":act,"declaration":dec,"snapshot":client.world.dumps()}
+        for i in range(80):
+            client.advance_local(client.last_walk+.23)
+            if "d" not in client.npc_plans: break
+        assert client.world.observe("d")["food_production"]["planted"]==count+1
+        client.npc_positions.clear()
         # NPC spatial decision visibly moves before performing a real scene transition.
         client.running=True
         client.position=(15,16)
@@ -103,6 +117,6 @@ try:
         client.settings()
         root.update()
         assert not errors,errors
-        print("GUI_SMOKE_OK: menu, crop preview/harvest, Chinese dialogue, NPC path, menu return")
+        print("GUI_SMOKE_OK: menu, crop preview/harvest, Chinese dialogue, silence, Esc overlay, crowded farm path, NPC path, menu return")
 finally:
     root.destroy()

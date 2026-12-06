@@ -7,7 +7,7 @@ from observer import starter_world
 from walk_scene import layout,seed_existing_crops,walkable_blocks,next_step_toward,reachable
 from game import HOME
 from player_ui_logic import crop_details
-from client_support import Diagnostics
+from client_support import Diagnostics, PhysicalKeys
 
 class ClientSupportTests(unittest.TestCase):
     def setUp(self):
@@ -37,6 +37,21 @@ class ClientSupportTests(unittest.TestCase):
     def test_path_avoids_block(self):
         self.assertEqual(next_step_toward((0,0),(3,0),{(1,0)}),(0,1))
         self.assertEqual(next_step_toward((0,0),(3,0),{(1,0),(0,1)}),(0,0))
+    def test_physical_keys_edges(self):
+        keys=PhysicalKeys()
+        keys.available=True
+        active=set()
+        keys.get=lambda code:0x8000 if code in active else 0
+        active.add(keys.CODES["w"])
+        self.assertEqual(keys.read(),({"w"},{"w"}))
+        self.assertEqual(keys.read(),({"w"},set()))
+        active.add(keys.CODES["e"])
+        keys.reset()
+        self.assertEqual(keys.read(),({"w","e"},set()))
+        active.clear()
+        self.assertEqual(keys.read(),(set(),set()))
+        active.add(keys.CODES["e"])
+        self.assertEqual(keys.read(),({"e"},{"e"}))
     def test_report_zip(self):
         with tempfile.TemporaryDirectory() as d:
             diag=Diagnostics(d)

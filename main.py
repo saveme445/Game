@@ -485,7 +485,9 @@ class GameClient:
             nxt=p.get("next_ready_minute")
             self.label(win,"所有作物在開墾完成後並行生長。",10,MUTED).pack(pady=(18,3))
             if nxt is not None: self.label(win,f"下一批成熟：{max(0,nxt-self.world.minute)} 遊戲分鐘",11).pack()
-            self.button(win,"更新農田狀態",render).pack(pady=6)
+            row=tk.Frame(win,bg=PANEL); row.pack(pady=6)
+            self.button(row,"更新農田狀態",render).pack(side="left",padx=5)
+            self.button(row,"返回",self.close_panel).pack(side="left",padx=5)
         render()
 
     def show_bag(self):
@@ -494,6 +496,7 @@ class GameClient:
         for key,name in ITEM_NAMES.items():
             self.label(win,f"{name}     × {self.hero.inventory.get(key,0)}",15).pack(pady=12)
         self.button(win,"吃一份食物",lambda:(self.act({"action":"eat"}),self.close_panel()),True).pack(pady=15)
+        self.button(win,"返回",self.close_panel).pack(pady=4)
 
     def show_journal(self):
         win=self.popup("我的日誌")
@@ -535,7 +538,9 @@ class GameClient:
             self.reply_job=(self.generation,conversation,speech)
             self.diagnostics.log("dialogue_queued",target=target,text=speech)
             entry.focus_set()
-        self.button(win,"送出訊息",send,True).pack(pady=(0,12))
+        row=tk.Frame(win,bg=PANEL); row.pack(pady=(0,12))
+        self.button(row,"送出訊息",send,True).pack(side="left",padx=6)
+        self.button(row,"結束交談",close).pack(side="left",padx=6)
         # Enter belongs to Chinese IME candidate confirmation; send via the explicit button.
         status.config(text="輸入中文或英文，完成選字後按送出訊息。")
         self.diagnostics.log("dialogue_open",target=target)
