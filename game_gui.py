@@ -2,16 +2,19 @@
 import json
 import random
 import shlex
+import threading
+import queue
 import tkinter as tk
 from tkinter import ttk, messagebox, filedialog
 from pathlib import Path
 from game import Character, World, HOME, WILD, ITEMS
+from agent import OllamaPlayer
 from magic_model import miracle_probability, miracle_peak, seal_amplification, seal_integrity
 
 
 def new_world():
     rng = random.Random()
-    return World([Character.create("a", "Alden", rng), Character.create("b", "Beren", rng)])
+    return World([Character.create("a", "Alden", rng, interests={"exploration": 70, "walking": 30}), Character.create("b", "Beren", rng, interests={"stone collecting": 80, "walking": 20}, goals=["Build a stone collection"])])
 
 
 def parse_command(text, destination):
@@ -48,6 +51,11 @@ class GameApp:
         self.item = tk.StringVar(value="food")
         self.target = tk.StringVar()
         self.command = tk.StringVar()
+        self.agent_model = tk.StringVar(value="qwen3:4b-instruct")
+        self.agent_auto = tk.BooleanVar(value=False)
+        self.agent_busy = False
+        self.agent_queue = queue.Queue()
+        self.agent_history = {}
         tabs = ttk.Notebook(root)
         tabs.pack(fill="both", expand=True, padx=12, pady=12)
         play = ttk.Frame(tabs, padding=12)
@@ -86,11 +94,20 @@ class GameApp:
         entry.bind("<Return>",lambda event:self.submit())
         ttk.Button(line,text="Send",command=self.submit).pack(side="right")
         ttk.Label(play,text="Examples: move wilderness | gather stone | give food b | rest | JSON").pack(anchor="w")
+        agent_bar=ttk.LabelFrame(play,text="Local developer controller (not public gameplay)",padding=6)
+        agent_bar.pack(fill="x",pady=4)
+        ttk.Label(agent_bar,text="Ollama model:").pack(side="left")
+        ttk.Entry(agent_bar,textvariable=self.agent_model,width=20).pack(side="left",padx=4)
+        self.agent_button=ttk.Button(agent_bar,text="Other character turn",command=self.agent_turn)
+        self.agent_button.pack(side="left",padx=4)
+        ttk.Checkbutton(agent_bar,text="After my action",variable=self.agent_auto).pack(side="left")
+        self.agent_status=ttk.Label(agent_bar,text="Ready")
+        self.agent_status.pack(side="left",padx=4)
         self.log=tk.Text(play,height=10,wrap="word",state="disabled",font=("Consolas",10))
         self.log.pack(fill="both",expand=True,pady=8)
         self.build_lab(lab)
         self.refresh()
-        self.write("World ready. Characters are manually controlled in this test; no AI connected.")
+        self.write("World ready. Optional local model: start Ollama, then select Other character turn.")
 
     def write(self, message):
         self.log.configure(state="normal")
@@ -119,6 +136,62 @@ class GameApp:
     def execute(self, action):
         actor=self.actor.get()
         result=self.world.act(actor,action)
+        self.write(f"[{actor}] {action.get('action')}: {result['message']} (+{result['minutes']} min)")
+        self.refresh()
+        if result["ok"] and result["minutes"] > 0 and self.agent_auto.get():
+            self.agent_turn()
+
+    def agent_turn(self):
+        if self.agent_busy:
+            return
+        candidates = [cid for cid in self.world.characters if cid != self.actor.get()]
+        if not candidates:
+            self.write("No other character available.")
+            return
+        actor = candidates[0]
+        world = self.world
+        obs = world.observe(actor)
+        snapshot = world.dumps()  # local stale-state guard; never sent to model
+        history = list(self.agent_history.get(actor, []))
+        try:
+            player = OllamaPlayer(self.agent_model.get())
+        except ValueError as exc:
+            self.agent_status.configure(text=str(exc))
+            return
+        self.agent_busy = True
+        self.agent_button.configure(state="disabled")
+        self.agent_status.configure(text="Thinking...")
+        def work():
+            try:
+                action = player.decide(obs, history)
+                self.agent_queue.put((world, snapshot, actor, action, None))
+            except Exception as exc:
+                self.agent_queue.put((world, snapshot, actor, None, str(exc)))
+        threading.Thread(target=work, daemon=True).start()
+        self.root.after(100, self.poll_agent)
+
+    def poll_agent(self):
+        try:
+            world, snapshot, actor, action, error = self.agent_queue.get_nowait()
+        except queue.Empty:
+            self.root.after(100, self.poll_agent)
+            return
+        self.agent_busy = False
+        self.agent_button.configure(state="normal")
+        if error:
+            self.agent_status.configure(text="Unavailable")
+            self.write("Developer: local model request failed: " + error)
+            return
+        if self.world is not world or self.world.dumps() != snapshot or self.actor.get() == actor:
+            self.agent_status.configure(text="State changed")
+            self.write("Developer: stale decision discarded; request another turn.")
+            return
+        result = self.world.act(actor, action)
+        history = self.agent_history.setdefault(actor, [])
+        history.append({"action": action, "ok": result["ok"], "message": result["message"]})
+        del history[:-6]
+        self.agent_status.configure(text="Ready")
+        # Developer console is not a multiplayer public event feed.
         self.write(f"[{actor}] {action.get('action')}: {result['message']} (+{result['minutes']} min)")
         self.refresh()
 
@@ -155,6 +228,7 @@ class GameApp:
     def reset(self):
         if messagebox.askyesno("New world","Discard current unsaved world?"):
             self.world=new_world()
+            self.agent_history.clear()
             self.refresh()
             self.write("New world created.")
 
@@ -173,6 +247,7 @@ class GameApp:
                 candidate=World.loads(Path(filename).read_text(encoding="utf-8"))
                 if not candidate.characters: raise ValueError("Save has no characters")
                 self.world=candidate
+                self.agent_history.clear()
                 self.refresh()
                 self.write("World loaded.")
             except (OSError,ValueError,KeyError,TypeError,AttributeError) as exc: messagebox.showerror("Load failed",str(exc))
