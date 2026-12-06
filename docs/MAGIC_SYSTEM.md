@@ -119,3 +119,7 @@ Store registry ID/version, parents, evaluator/model version and rationale; re-us
 
 ## Implementation order
 Phase 2: design only. Later: one bounded Fire grimoire at Home, independent section study and teach/read/cast, mana, failure, luck sampler, explicit prices, validated effect grammar, discovery, creation, then modification and multi-circle combinations. Tests include out-of-order study, missing links, teacher assistance, high INT/low mana, low luck miracles and expected outcomes, faith tradeoffs, price enforcement, paraphrases, learned-parent restrictions, noncombat utility, tier limits and anti-exploit cases. See [visual design notes](DESIGN_VISUALS.md).
+
+
+## World knowledge gate (Clausus v0.2)
+The magic formulas are developer-side future mechanics, not initial character knowledge. At the end of the latest war, both kingdoms know ordinary mana-based magic developed during centuries/millennia of arms competition; they have religious beliefs but no verified knowledge of actual deity/demon powers. Holy Warriors and Royal Guard are ordinary military institutions, not divinity/seal classes. True divine skills, miracle mechanics and demon contracts/curse seals must be discovered later via in-world events. Hidden author hypotheses and the external continent never enter ordinary observations. See WORLD_SETTING.md; no change to magic arithmetic or runtime in this update.
