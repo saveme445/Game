@@ -14,6 +14,7 @@ import tkinter as tk
 from pathlib import Path
 from game import HOME,WILD,ROOMS,LODGE
 import settlement as st
+import manor
 from map_world import MapWorld
 from observer import ObserverSession,starter_world,PLACES,ITEM_NAMES,clock
 from agent import OllamaPlayer,decide_grounded
@@ -177,7 +178,8 @@ class GameClient:
             art.create_window(w*.5,h*.61,window=menu,width=320)
             art.create_text(w*.5,h*.95,text="村落原型  /  LOCAL WORLD",fill=MUTED,font=(FONT,10))
         menu=tk.Frame(art,bg=BG,padx=24,pady=18)
-        self.button(menu,"開始新人生",self.new_game,True).pack(fill="x",pady=5)
+        self.button(menu,"農奴人生（西國）",self.new_serf_game,True).pack(fill="x",pady=5)
+        self.button(menu,"開始新人生",self.new_game).pack(fill="x",pady=5)
         self.button(menu,"繼續遊戲",self.load_game).pack(fill="x",pady=5)
         self.button(menu,"設定",self.settings).pack(fill="x",pady=5)
         self.button(menu,"問題回報",self.report).pack(fill="x",pady=5)
@@ -186,6 +188,19 @@ class GameClient:
 
     def new_game(self):
         self.open_world(starter_world(mapped=True,survival=True),new=True)
+
+    def new_serf_game(self):
+        w=starter_world(mapped=True,survival=True)
+        w.realtime=True; w.enable_living(new=True); w.enable_settlement("a",new=True)
+        manor.enable(w,"a")
+        self.open_world(w)
+        self.guide_visible.set(False)
+        self.refresh_guide()
+        m=manor.state(w)
+        self.npc_positions[m["steward"]]=(HOME,(self.position[0]-1,self.position[1]))
+        self.notice("你是領地農奴。管事就在你身邊；按 E 互動，可以服從或拒絕。")
+        self.run_estate()
+        self.draw()
 
     def open_world(self,world,new=False):
         self.generation+=1
@@ -205,10 +220,11 @@ class GameClient:
         self.chat_log=[]
         self.quest_done=[]
         self.selected=None
-        self.actor=next((cid for cid,c in world.characters.items() if c.hp>0),next(iter(world.characters)))
+        self.actor=world.settlement["manor"]["tenant"] if manor.state(world) else next((cid for cid,c in world.characters.items() if c.hp>0),next(iter(world.characters)))
         self.reactions=set()
         if self.economy: world.enable_settlement(self.actor,new=new)
         elif new: seed_existing_crops(world)
+        self.manor_cursor=len(manor.state(world)["history"]) if manor.state(world) else 0
         self.position=spawn_for(world,self.actor)
         self.running=self.enable_ai.get() and self.autostart
         self.clear()
@@ -294,9 +310,10 @@ class GameClient:
         self.time_label.config(text=dl.time_label(self.world.minute)+"  |  "+("村落廣場" if c.location==HOME and self.world.settlement is not None else PLACES[c.location]))
         self.clock_hint.config(text=f"時間 ×{self.clock_speed.get()} · {24/self.clock_speed.get():g} 分/日")
         self.refresh_guide()
-        self.rest_button.config(text="R  結束休息" if self.world.current_activity(self.actor)!="awake" else "R  休息")
+        activity=self.world.current_activity(self.actor)
+        self.rest_button.config(text="R  中斷勞役" if activity=="labor" else "R  結束休息" if activity!="awake" else "R  休息")
         self.chat_preview.config(text=chat_text(self.chat_log[-1]) if self.chat_log else "尚無對話")
-        self.name_label.config(text=c.name)
+        self.name_label.config(text=c.name+(" · 農奴" if manor.state(self.world) else ""))
         for key,value,cap in (("hp",c.hp,100),("stamina",c.stamina,c.max_stamina),("hunger",c.hunger,100),("mana",c.mana,c.attributes["MANA_CAP"]),("sleep",self.world.daily[self.actor]["sleep_pressure"],100)):
             val,bar,col=self.stats[key]
             val.config(text=f"{value:.0f} / {cap:.0f}")
@@ -309,6 +326,9 @@ class GameClient:
         self.bag_label.config(text=supplies)
         p=self.world.observe(self.actor).get("food_production")
         self.farm_label.config(text=f"成熟農田：{p['ready']} 塊\n已開墾：{p['planted']} / {p['capacity']}" if p else "探索村落，與居民交流")
+        if manor.state(self.world):
+            m=manor.state(self.world)
+            self.farm_label.config(text=self.farm_label.cget("text")+"\n"+self.estate_status(m))
         count=sum(x.hp>0 and x.id!=self.actor and x.location==c.location for x in self.world.characters.values())
         status=(f"{len(self.inflight)} 筆思考請求中" if self.busy else self.model_state) if self.running else "暫停"
         self.ai_label.config(text=f"本場景居民：{count} 人\nNPC：{status}")
@@ -325,6 +345,9 @@ class GameClient:
         self.canvas.focus_set()
 
     def refresh_guide(self):
+        if manor.state(self.world):
+            self.guide.config(text="領地生活｜"+self.estate_status(manor.state(self.world)) if self.guide_visible.get() else "")
+            return
         i=quest_index(self.quest_done)
         self.guide.config(text=("新手主線｜戰後的第一天    已完成，接下來自由探索。" if i==len(STEPS)
                            else f"新手主線｜戰後的第一天  {i+1}/{len(STEPS)}  ·  {STEPS[i][1]}：{STEPS[i][2]}") if self.guide_visible.get() else "")
@@ -352,7 +375,7 @@ class GameClient:
     def record_event(self,event):
         self.record_chat(chat_row(event,self.actor))
         self.quest_done=advance_quest(self.quest_done,event,self.actor)
-        if self.world.settlement is not None and event["ok"] and event["action"]["action"] in ("talk","attack","wake_other"):
+        if self.world.settlement is not None and event["ok"] and event["action"]["action"] in ("talk","attack","wake_other","manor_demand","manor_punish","manor_refuse"):
             target=event["action"].get("target")
             if target in self.world.characters and target!=self.actor and self.world.characters[target].hp>0:
                 self.reactions.add(target)
@@ -450,7 +473,7 @@ class GameClient:
             rect(x+.37,y+.22,x+.41,y+.27,"#343636"); rect(x+.59,y+.22,x+.63,y+.27,"#343636")
             txt(x+.5,y-.2,self.world.characters[cid].name,GOLD if cid==self.actor else INK,.34)
             rest_state=self.world.current_activity(cid)
-            activity={"sleep":"睡眠中","relax":"休息中"}.get(rest_state,"")
+            activity={"sleep":"睡眠中","relax":"休息中","labor":"服勞役中"}.get(rest_state,"")
             if not activity and cid!=self.actor:
                 plan=self.npc_plans.get(cid)
                 activity=("前往"+PLACES.get(plan["action"].get("destination"),"目標") if plan and plan["action"]["action"]=="move" else "移動中") if plan else self.npc_activity.get(cid,"") if self.actor_ready.get(cid,0)>self.world.minute else ""
@@ -714,8 +737,10 @@ class GameClient:
         win=self.popup("人物互動")
         other=self.world.characters[target]
         self.label(win,other.name,21,GOLD).pack(pady=12)
-        self.label(win,f"生命 {other.hp:.0f}/100  ·  "+{"awake":"清醒","sleep":"睡眠中","relax":"休息中"}[self.world.current_activity(target)],13).pack(pady=5)
+        self.label(win,f"生命 {other.hp:.0f}/100  ·  "+{"awake":"清醒","sleep":"睡眠中","relax":"休息中","labor":"服勞役中"}[self.world.current_activity(target)],13).pack(pady=5)
         self.button(win,"交談",lambda:self.open_dialogue(target),True).pack(pady=5)
+        m=manor.state(self.world)
+        if m and target==m["steward"]: self.button(win,"領地勞役與身分",self.estate_panel).pack(pady=5)
         if self.world.current_activity(target)!="awake":
             def wake():
                 self.act({"action":"wake_other","target":target})
@@ -723,6 +748,67 @@ class GameClient:
             self.button(win,"打斷休息／叫醒",wake).pack(pady=5)
         self.button(win,"戰鬥",lambda:self.combat_panel(target)).pack(pady=5)
         self.button(win,"返回",self.close_panel).pack(pady=5)
+
+    def estate_status(self,m):
+        if m["status"]=="working": return f"勞役中，尚需 {max(0,m['work_until']-self.world.minute)} 分鐘"
+        label={"pending":"待服勞役","served":"今日勞役完成","refused":"已拒絕勞役"}[m["status"]]
+        if m["punished"]: label+="・已受罰"
+        return label+"｜截止 18:00"
+
+    def estate_panel(self):
+        m=manor.state(self.world)
+        if not m: return
+        win=self.popup("領地生活")
+        self.label(win,"西國領地 · 農奴",20,GOLD).pack(pady=8)
+        info=self.label(win,"",11,INK,wraplength=530,justify="left"); info.pack(pady=6)
+        self.label(win,"土地屬於領主，你有耕作權。每四份收成扣一份地租，另欠一份公糧稅。每日無薪勞役兩小時，完成後最多領兩份口糧。拒絕或逾期可能遭管事處罰。",11,MUTED,wraplength=510,justify="left").pack(pady=6)
+        feedback=self.label(win,"",11,GOLD,wraplength=510); feedback.pack(side="bottom",pady=5)
+        self.button(win,"返回",self.close_panel).pack(side="bottom",pady=5)
+        def do(verb):
+            e=self.act({"action":verb,"target":m["steward"]})
+            feedback.config(text=player_feedback(e) if e else "請先靠近管事。")
+            update(False)
+        serve=self.button(win,"服從：開始勞役（120 分鐘）",lambda:do("manor_serve"),True); serve.pack(pady=4)
+        refuse=self.button(win,"拒絕勞役",lambda:do("manor_refuse")); refuse.pack(pady=4)
+        self.button(win,"與管事交談",lambda:self.open_dialogue(m["steward"])).pack(pady=4)
+        def update(schedule=True):
+            if not win.winfo_exists(): return
+            info.config(text=self.estate_status(m)+f"\n已完成 {m['served_days']} 日｜缺勤 {m['missed_days']} 日｜累計地租 {m['rent_collected']} 份")
+            near=reachable(self.scene(),self.position,{"action":"manor_serve","target":m["steward"]},self.world)
+            serve.config(state="normal" if near and m["status"] in ("pending","refused") and self.world.minute+manor.WORK<=manor.deadline(m) and self.hero.stamina>=manor.COST and self.hero.hp>0 else "disabled")
+            refuse.config(state="normal" if near and m["status"] in ("pending","working") and self.hero.hp>0 else "disabled")
+            if schedule: self.root.after(500,update)
+        update()
+
+    def run_estate(self):
+        if self.session is None or not manor.state(self.world): return
+        m=manor.state(self.world)
+        # Report only real completed world events, not model-invented story beats.
+        for e in m["history"][self.manor_cursor:]:
+            self.journal.append(e["text"])
+            self.notice(e["text"])
+            self.diagnostics.log("manor_event",event=e)
+        self.manor_cursor=len(m["history"])
+        order=manor.next_order(self.world)
+        if not order: return
+        cid,action=order
+        if self.hero.location!=HOME or not self.hero.hp>0: return
+        scene=self.scene()
+        pos=scene["people"].get(cid)
+        if pos is None: return
+        if not reachable(scene,pos,action,self.world):
+            nxt=next_step_toward(pos,self.position,walkable_blocks(self.world,scene,cid))
+            if nxt!=pos: self.npc_positions[cid]=(HOME,nxt); self.draw()
+            return
+        if self.world.current_activity(cid)!="awake": return
+        self.npc_plans.pop(cid,None)
+        e=self.session.act(cid,action,"system")
+        if e["ok"]:
+            self.record_event(e)
+            self.diagnostics.log("action",event=e)
+            self.journal.append(player_feedback(e))
+            self.notice(player_feedback(e))
+            self.refresh()
 
     def combat_panel(self,target):
         win=self.popup("戰鬥")
@@ -830,6 +916,8 @@ class GameClient:
         self.button(row,"送出訊息",send,True).pack(side="left",padx=6)
         self.button(row,"結束交談",close).pack(side="left",padx=6)
         if self.world.settlement is not None: self.button(row,"戰鬥",lambda:self.combat_panel(target)).pack(side="left",padx=6)
+        m=manor.state(self.world)
+        if m and target==m["steward"]: self.button(row,"勞役",self.estate_panel).pack(side="left",padx=6)
         entry.pack(side="bottom",fill="x",padx=14,pady=8,ipady=8)
         status.pack(side="bottom",pady=4)
         box.configure(height=6)
@@ -925,6 +1013,8 @@ class GameClient:
             if conversation["target"] in self.inflight: return
             self.reply_job=None
             actor=conversation["target"]
+            if self.world.current_activity(actor)=="sleep":
+                self.finish_dialogue(conversation,None,"對方睡著了，請先叫醒。"); return
             if self.world.characters[actor].hp<=0 or self.world.characters[actor].location!=self.hero.location:
                 self.finish_dialogue(conversation,None,"對方已無法交談。"); return
         elif self.running:
@@ -933,6 +1023,7 @@ class GameClient:
             priority=[cid for cid in self.world.characters if cid in self.reactions]
             for _ in self.world.characters:
                 cid=priority.pop(0) if priority else session.next_actor(self.actor)
+                if cid is not None and manor.steward_on_duty(self.world) and cid==manor.state(self.world)["steward"]: continue
                 if cid is not None and cid!=reserved and cid not in self.inflight and cid not in self.npc_plans and self.actor_ready.get(cid,0)<=self.world.minute and self.world.current_activity(cid)=="awake":
                     actor=cid; break
             if actor is None: return
@@ -975,12 +1066,14 @@ class GameClient:
             self.world.advance_time(dl.elapsed_minutes(elapsed,self.clock_speed.get()))
             self.last_clock+=elapsed
             self.refresh()
-        if not self.running or now-self.last_walk<.22: return
+        if now-self.last_walk<.22: return
         self.last_walk=now
+        self.run_estate()
+        if not self.running: return
         reserved=self.conversation["target"] if self.conversation and self.conversation.get("waiting") else None
         for cid,plan in list(self.npc_plans.items()):
             c=self.world.characters[cid]
-            if c.hp<=0 or cid==reserved:
+            if c.hp<=0 or cid==reserved or (manor.steward_on_duty(self.world) and cid==manor.state(self.world)["steward"]):
                 self.npc_plans.pop(cid,None); continue
             action=plan["action"]
             if c.location==self.hero.location:
@@ -1059,7 +1152,7 @@ class GameClient:
                         self.model_state="模型回應失敗，稍後重試"
                         self.notice("NPC 暫時無法思考，將稍後重試。")
                         self.actor_ready[actor]=self.world.minute+10
-                    elif self.running and actor not in self.reactions and still_feasible(self.world,snapshot,actor,result["action"],self.actor):
+                    elif self.running and actor not in self.reactions and not (manor.steward_on_duty(self.world) and actor==manor.state(self.world)["steward"]) and still_feasible(self.world,snapshot,actor,result["action"],self.actor):
                         self.model_state="自主生活中"
                         reserved=self.conversation["target"] if self.conversation and self.conversation.get("waiting") else None
                         if actor!=reserved:

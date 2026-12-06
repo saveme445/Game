@@ -1,7 +1,7 @@
 name: Python game tests
 on:
   push:
-    branches: [main, phase-2-world-prototype]
+    branches: [main, phase-2-world-prototype, 'dev/**']
   pull_request:
     branches: [main]
   workflow_dispatch:

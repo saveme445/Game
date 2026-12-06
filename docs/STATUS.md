@@ -9,3 +9,5 @@ Daily life now integrated in player client: five-day crop growth, day/night, sle
 Player v0.5 adds personal chat history, optional introductory quest, direct time controls, rest cancellation, exact field board and bounded model-request concurrency. Live-model reaction quality, general interaction inbox, farm seed/water/ownership, and adult NPC prehistory remain outstanding.
 
 Village settlement v0.6: player mode economy, fixed owned plots, explicit sowing, shop, in-kind crop tax, private player house/resident lodging, three-meal hunger, abstract attack/guard and priority replan. Full household economy, weather, law and real AI response validation remain incomplete.
+
+Estate v0.7: separate serf start with actual daily labor/rent/ration/punishment ledger, role-aware dialogue, persistent status. Institutional steward behavior is scripted and visibly attributed; true model response quality, full feudal society and long-term economic balance remain incomplete.

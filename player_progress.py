@@ -14,7 +14,7 @@ def advance_quest(completed,event,actor):
     return completed
 def chat_row(event,actor):
     a=event["action"]
-    if not event["ok"] or a["action"] not in ("talk","promise") or actor not in (event["actor"],a.get("target")):
+    if not event["ok"] or a["action"] not in ("talk","promise","manor_demand") or actor not in (event["actor"],a.get("target")):
         return None
     return {"minute":event["minute"],"speaker_id":event["actor"],"target_id":a["target"],"speaker":event["name"],"text":a["text"]}
 def pair_history(rows,actor,target):

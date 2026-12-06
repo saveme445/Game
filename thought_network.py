@@ -14,12 +14,12 @@ def remember(mind, minute, action, result, other="", perspective="self"):
     verb=action.get("action","")
     if verb in ("observe","inspect") and result["ok"]:
         return
-    salience=0.95 if verb in ("seize_food","attack") and result["ok"] else 0.8 if verb in ("give","talk","promise") and result["ok"] else (0.45 if not result["ok"] else 0.2)
+    salience=0.95 if verb in ("seize_food","attack","manor_punish") and result["ok"] else 0.8 if verb in ("give","talk","promise","manor_demand") and result["ok"] else (0.45 if not result["ok"] else 0.2)
     memory={"id":len(mind["memories"])+1,"minute":minute,"verb":verb,
             "other":other,"perspective":perspective,"ok":result["ok"],
             "item":result.get("object_label") or action.get("item",""),
             "destination":action.get("destination",""),
-            "speech":action.get("text","") if verb in ("talk","promise") and result["ok"] else "",
+            "speech":action.get("text","") if verb in ("talk","promise","manor_demand") and result["ok"] else "",
             "outcome":result["message"],"salience":salience}
     if verb=="promise" and result["ok"]:
         memory["due_minute"]=minute+1440

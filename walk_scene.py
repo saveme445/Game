@@ -44,7 +44,7 @@ def interaction_tile(scene, action):
     verb=action.get("action")
     if verb=="move": return scene["doors"].get(action.get("destination"))
     if verb in ("inspect","gather","pick_up","use","sleep","sow","buy","sell","pay_tax"): return scene["objects"].get(action.get("object_id"))
-    if verb in ("talk","promise","give","seize_food","attack","wake_other"): return scene["people"].get(action.get("target"))
+    if verb in ("talk","promise","give","seize_food","attack","wake_other","manor_demand","manor_punish","manor_serve","manor_refuse"): return scene["people"].get(action.get("target"))
     if verb in ("farm","harvest"): return scene["field_gate"]
     return None
 
@@ -59,7 +59,7 @@ def reachable(scene, position, action, world=None):
             return any(adjacent(position,tile) and world.objects[oid]["kind"]=="farm_plot"
                        for oid,tile in scene["objects"].items())
         return False
-    if verb in ("move","inspect","gather","pick_up","use","sleep","talk","promise","give","seize_food","attack","wake_other","sow","buy","sell","pay_tax"):
+    if verb in ("move","inspect","gather","pick_up","use","sleep","talk","promise","give","seize_food","attack","wake_other","sow","buy","sell","pay_tax","manor_demand","manor_punish","manor_serve","manor_refuse"):
         return adjacent(position,interaction_tile(scene,action))
     return True
 

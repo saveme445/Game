@@ -7,7 +7,7 @@ from behavior import evolve
 
 PLACES = {**MAP_PLACES, HOME: "家門口"}
 ITEM_NAMES = {"food": "食物", "stone": "石頭", "wood": "木材"}
-SOURCES = {"human": "玩家", "ai": "AI", "replay": "AI重播", "test": "測試指令"}
+SOURCES = {"human": "玩家", "ai": "AI", "replay": "AI重播", "test": "測試指令", "system":"領地制度"}
 
 
 def starter_world(seed=None, mapped=False, survival=False):
@@ -41,6 +41,10 @@ def event_sentence(event):
     name = event["name"]
     if not event["ok"]:
         return f"{name} 的行動未成功（{event['message']}）。"
+    if verb == "manor_demand": return f"{name} 宣告：「{a['text']}」"
+    if verb == "manor_serve": return f"{name} 開始服勞役。"
+    if verb == "manor_refuse": return f"{name} 拒絕勞役。"
+    if verb == "manor_punish": return f"{name} 處罰 {event['target_name']}，造成 {event['damage']} 點傷害。"
     if verb == "attack": return f"{name} 攻擊 {event['target_name']}，造成 {event.get('damage',0)} 點傷害。"
     if verb == "guard": return f"{name} 採取防禦姿態。"
     if verb == "wake_other": return f"{name} 打斷 {event['target_name']} 的休息。"
@@ -144,6 +148,10 @@ class ObserverSession:
             if "declared_thought" in e:
                 d=e["declared_thought"]
                 lines.append(f"  - AI 宣告的思緒：{d['focus']}｜意圖：{d['intent']}｜目標：{d['goal']}｜預期：{d['expected']}")
+        if getattr(self.world,"settlement",None) and self.world.settlement.get("manor"):
+            lines += ["", "## 領地事件（含存檔歷史）", ""]
+            for item in self.world.settlement["manor"]["history"]:
+                lines.append(f"- {clock(item['minute'])} {item['text']}")
         lines += ["", "## 結束狀態", ""]
         for c in self.world.characters.values():
             inv = "、".join(f"{ITEM_NAMES[k]} ×{v}" for k,v in c.inventory.items() if v) or "空"

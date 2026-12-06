@@ -6,6 +6,7 @@ from behavior import evolve
 from thought_network import new_mind, attention, remember, validate_mind
 from game import Character, World, HOME, WILD, ROOMS, ITEMS, LODGE
 import settlement as st
+import manor
 from spatial_slots import assign_slots
 import daily_life as dl
 
@@ -130,7 +131,9 @@ class MapWorld(World):
             obs["occupied_furniture"]=list(occupied-{None})
             obs["room_routes"]={"bedroom":BED,"living_room":LIVING,"wilderness":WILD,"farm":HOME}
             if c.hp>0: obs["actions"]+=["sleep","wake"]
-        if self.settlement is not None: obs["economy"]=st.view(self,actor)
+        if self.settlement is not None:
+            obs["economy"]=st.view(self,actor)
+            if manor.state(self): obs["manor"]=manor.view(self,actor)
         obs["thought_context"]=attention(self.minds[actor],obs)
         return obs
 
@@ -153,7 +156,7 @@ class MapWorld(World):
             target=action.get("target")
             other=self.characters[target].name if isinstance(target,str) and target in self.characters else ""
             remember(self.minds[actor],self.minute,action,outcome,other)
-            if action.get("action") in ("talk","give","promise","seize_food","attack","wake_other") and isinstance(target,str) and target in self.minds:
+            if action.get("action") in ("talk","give","promise","seize_food","attack","wake_other","manor_demand","manor_punish","manor_refuse","manor_serve") and isinstance(target,str) and target in self.minds:
                 remember(self.minds[target],self.minute,action,outcome,self.characters[actor].name,"received")
         return outcome
 
@@ -165,10 +168,12 @@ class MapWorld(World):
         c=self.characters[actor]; verb=action.get("action")
         if verb=="observe": return result(True,"Observed",observation=self.observe(actor))
         if c.hp<=0: return result(False,"Character cannot act")
-        if self.living and self.current_activity(actor)!="awake" and verb not in ("wake","inspect","talk"):
+        if self.living and self.current_activity(actor)!="awake" and verb not in ("wake","inspect","talk","manor_refuse"):
             return result(False,"Finish or interrupt current rest first")
         if self.living and self.current_activity(actor)=="sleep" and verb=="talk": return result(False,"Character is asleep")
         if self.settlement is not None:
+            extra=manor.perform(self,actor,action)
+            if extra is not None: return extra
             extra=st.perform(self,actor,action)
             if extra is not None: return extra
         oid=action.get("object_id")
@@ -188,6 +193,7 @@ class MapWorld(World):
         elif verb=="wake":
             if not self.living or self.current_activity(actor)=="awake": return result(False,"Already awake")
             dl.interrupt(self.daily[actor],self.minute)
+            manor.cancel(self,actor)
             return result(True,"Activity interrupted")
         elif verb=="sleep":
             if not self.living or obj is None or obj["kind"]!="bed" or obj["location"]!=c.location: return result(False,"Suitable bed required")
@@ -285,12 +291,13 @@ class MapWorld(World):
                 if self.settlement is not None:
                     self.objects[oid].update(tile=list(available[i]),farm_owner=actor,crop=None,ready_minute=0)
         elif verb=="harvest":
-            for _ in range(FARM_YIELD*units): self.add("food",None,"carried",owner=actor)
+            rent=manor.collect_rent(self,actor,units)
+            for _ in range(FARM_YIELD*units-rent): self.add("food",None,"carried",owner=actor)
             for plot in ready[:units]:
                 if self.settlement is not None: plot.update(crop=None,ready_minute=0)
                 else: plot["ready_minute"]=self.minute+mins+self.grow_minutes
             if self.settlement is not None: st.account(self,actor)["tax"]+=units
-            produced=FARM_YIELD*units
+            produced=FARM_YIELD*units-rent
         elif verb=="talk" and self.settlement is not None:
             if self.current_activity(target)=="relax": dl.interrupt(self.daily[target],self.minute)
         elif verb=="seize_food":
@@ -326,6 +333,7 @@ class MapWorld(World):
         if type(mins) is not int or mins<0: raise ValueError("Invalid elapsed minutes")
         previous=self.minute
         self.minute+=mins
+        manor.advance(self,previous)
         for x in self.characters.values():
             if self.survival and x.hp<=0: continue
             scale=16 if self.settlement is not None else 30

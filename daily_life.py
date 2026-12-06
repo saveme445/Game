@@ -14,7 +14,7 @@ def interrupt(state,minute):
 def validate(s):
     if not isinstance(s,dict) or set(s)!=set(new_state()): raise ValueError("Invalid daily state")
     if type(s["sleep_pressure"]) not in (int,float) or not math.isfinite(s["sleep_pressure"]) or not 0<=s["sleep_pressure"]<=100: raise ValueError("Invalid sleep pressure")
-    if s["activity"] not in ("awake","sleep","relax") or type(s["until"]) is not int or s["until"]<0: raise ValueError("Invalid activity")
+    if s["activity"] not in ("awake","sleep","relax","labor") or type(s["until"]) is not int or s["until"]<0: raise ValueError("Invalid activity")
     if s["object_id"] is not None and not isinstance(s["object_id"],str): raise ValueError("Invalid furniture")
     return dict(s)
 def advance(c,state,start,end):

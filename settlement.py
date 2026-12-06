@@ -130,4 +130,7 @@ def validate(w,s):
     if type(s["treasury"]) is not int or s["treasury"]<0: raise ValueError("Invalid treasury")
     for o in w.objects.values():
         if o["kind"]=="farm_plot" and (o.get("farm_owner") not in w.characters or o.get("crop") not in (None,"grain")): raise ValueError("Invalid plot")
+    if "manor" in s:
+        import manor
+        manor.validate(w,s["manor"])
     return deepcopy(s)

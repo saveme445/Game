@@ -232,6 +232,22 @@ try:
         client.menu(); root.update()
         assert not errors,errors
         print("SETTLEMENT_GUI_OK: own crop harvest, re-sow, foreign plot rejection, seed trade, tax payment, combat")
+        client.new_serf_game(); root.update()
+        m=client.world.settlement["manor"]
+        assert m["announced"]
+        assert any("勞役" in row["text"] for row in client.chat_log)
+        client.person_panel(m["steward"]); root.update()
+        button(client.overlay,"領地勞役與身分").invoke()
+        root.update()
+        assert button(client.overlay,"拒絕勞役").cget("state")=="normal"
+        hp=client.hero.hp
+        button(client.overlay,"拒絕勞役").invoke()
+        client.run_estate(); root.update()
+        assert client.hero.hp<hp and m["punished"]
+        assert any(e["source"]=="system" and e["action"]["action"]=="manor_punish" for e in client.session.events)
+        client.menu(); root.update()
+        assert not errors,errors
+        print("MANOR_GUI_OK: opening order, refusal, actual punishment and visible health")
         print("GUI_SMOKE_OK: menu, crop preview/harvest, Chinese dialogue and chat restore, rest cancellation, tutorial, two worker requests, farm board, Esc overlay, crowded farm path, NPC path, menu return")
 finally:
     root.destroy()
