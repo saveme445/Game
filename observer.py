@@ -19,8 +19,11 @@ def starter_world(seed=None, mapped=False):
         ("e", "Elina", {"helping others": 80, "walking": 20}, "Share supplies when possible"),
         ("f", "Felix", {"exploration": 80, "food gathering": 20}, "Explore and find food"),
     ]
-    return (MapWorld if mapped else World)([Character.create(cid, name, rng, interests=interests, goals=[goal])
+    world=(MapWorld if mapped else World)([Character.create(cid, name, rng, interests=interests, goals=[goal])
                   for cid, name, interests, goal in profiles])
+    if mapped:
+        for mind in world.minds.values(): mind["past_orientation"]=rng.random()
+    return world
 
 
 def clock(minute):
@@ -34,6 +37,8 @@ def event_sentence(event):
     name = event["name"]
     if not event["ok"]:
         return f"{name} 的行動未成功（{event['message']}）。"
+    if verb == "promise":
+        return f"{name} 對 {event['target_name']} 作出一日承諾：「{a['text']}」"
     if verb == "talk":
         return f"{name} 對 {event['target_name']} 說：「{a['text']}」"
     if verb == "move":
