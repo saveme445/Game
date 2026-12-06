@@ -67,8 +67,10 @@ class GroundedMemoryTests(unittest.TestCase):
         self.assertEqual(assign_origin(a,9),assign_origin(a,9))
         self.assertEqual({assign_origin(a,s)["origin"] for s in range(100)},{"EAST","WEST"})
         table=score_table(1)
-        self.assertEqual(assign_origin([row.index(2) for row in table],1)["origin"],"EAST")
+        self.assertEqual(assign_origin([row.index(2) for row in table],1)["origin"],"WEST")
         self.assertEqual(assign_origin([row.index(3) for row in table],1)["origin"],"WEST")
+        self.assertEqual(assign_origin([row.index(1) for row in table],1)["origin"],"EAST")
+        self.assertEqual(assign_origin([row.index(2) for row in table],1,"range_midpoint")["origin"],"EAST")
 
 if __name__=="__main__":
     unittest.main()
