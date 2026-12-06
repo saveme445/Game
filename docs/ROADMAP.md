@@ -42,3 +42,8 @@ Added agent.py, test_agent.py and optional asynchronous Ollama turns to the desk
 Faith-only ceiling: 60% of the divine increment, not a 60% absolute probability. Full 35% divine ceiling requires f=a=1, item ceiling remains 60%. See MAGIC_SYSTEM.md v0.6.
 
 Magic v0.7: additive faith base H_f=0.60*f and independent adversity multiplier M_a=1+(2/3)*a^3; H=H_f*M_a. Algebraically unchanged probability surface. The Magic Lab exposes both components; new component unit test added.
+
+
+## Phase 4.5 — Observer and pixel-style interaction
+
+Implemented local round-robin observer scheduler, six provisional character profiles, selectable human-controlled character, two location scenes, mouse-driven actions, start/pause/step and factual chronicle export. GUI uses the existing engine and Ollama adapter; stale asynchronous decisions are discarded. Scene sprites are illustrative, not a spatial simulation. Existing resources remain finite and the shared serial action clock remains unchanged. Session histories are not persistent. User's 17 previous tests passed; real ten-turn Ollama test succeeded. New observer tests and actual Windows rendering remain to be verified. Prioritize dialogue, durable life events, separation of gathering from dropped objects, and character growth next.
