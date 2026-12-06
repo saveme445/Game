@@ -20,3 +20,6 @@ Use matched seeds, same observation with different personalities/needs/relations
 
 ## Implemented v0.1 slice
 The pixel client now uses a bounded declared thought plus structured proposal rather than action_index. The original agent.decide remains available for comparison. Persistent minds, four recalled memories, speech and factual outcome feedback are implemented; goal hierarchy, full open-ended world affordances and agreements remain future work. See THOUGHT_NETWORK.md.
+
+## Grounding correction
+Observed 43-turn local trace had 15 failures: 8 object not present, 5 item unavailable, 2 not adjacent; repeated speech also occurred. The pixel client now maps model-selected dynamic affordance references to real engine actions, preserving free intent, goal and speech rather than requiring model-generated IDs. One correction attempt on malformed selection or identical recent speech; on a second failure the observer pauses, rather than secretly acting on the character's behalf. The catalog is a physical capability interface, not a fixed narrative script. Existing direct proposal path remains for comparison. No claim of improved live-model success until measured.
