@@ -164,7 +164,7 @@ flowchart LR
 Use matched profiles and repeated seeded experiments: interest in stones; work interest vs skill/duty; stamina at fixed absolute vs relative effort; conditioning loss while studying; out-of-order knowledge; rare miracle probabilities; cost validation; rumor vs fact; blinded human vs AI interaction. These are planned experiments, not measured behavior. Current code only implements the small schema/action slice.
 
 ## Life profile and magic routes (v0.5)
-See [Life Profile](LIFE_PROFILE.md) for the behavior history diagram. Divine faith is linear, tested faith cubic: q_f=.001+.349*f*(.60+.40*a^3). Only deity-specific faith enters this bonus; self/work beliefs influence resolve. Full faith alone yields 60% of the divine increment (21.04% absolute conditional probability), while full tested faith is needed for 35%. The image below shows the no-item, very-low-luck conditional area (not the actual spell effect).
+See [Life Profile](LIFE_PROFILE.md) for the behavior history diagram. Divine faith contributes H_f=0.60*f additively; tested faith multiplies it by M_a=1+(2/3)*a^3. q_f=.001+.349*H_f*M_a. The factorization preserves the previous probability surface. Only deity-specific faith enters this bonus; self/work beliefs influence resolve. Full faith alone yields 60% of the divine increment (21.04% absolute conditional probability), while full tested faith is needed for 35%. The image below shows the no-item, very-low-luck conditional area (not the actual spell effect).
 
 ![Divine faith and adversity](assets/faith-adversity.svg)
 
