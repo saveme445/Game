@@ -1,4 +1,4 @@
-# Magic system v0.5 — design specification (not yet implemented)
+# Magic system v0.6 — design specification (not yet implemented)
 
 Medieval fantasy: magic is an intellectual discipline, not a battle-only progression or class privilege. All characters may research, create and use magic. Useful, aesthetic, strange or apparently pointless effects are valid; blue glowing stones may later solve puzzles, trigger reactions or be used in unexpected ways. Originality and combat damage are different dimensions. Do not reject a strong noncombat effect merely because an existing combat spell is more practical.
 
@@ -36,24 +36,25 @@ Low-luck branch (each component independently normalized):
 Failure uses a truncated exponential (example rate 8) and optionally a separate atom at R=0 within the same weight. Values below 0.5 count as failed casts, though a spell may define weak residual or adverse effects; never a normal success. Lesser miracles use a shifted truncated exponential (example rate 0.15). For illustration p_minor=0.02 and base q0=0.001. No density is allocated between failure and miracle supports. All weights sum to one; continuous boundary points have zero probability.
 
 ### Beliefs, divine faith under adversity, and equipment
-Faith is a broad fictional character concept: belief in a deity, oneself, work, family, ideals or knowledge. Non-divine commitments may strengthen resolve and related skills but do not directly increase the divine miracle probability. Lack of faith can lead to practical or calculating strategies, but is not a moral classification and does not automatically create a demon contract. See [Life Profile](LIFE_PROFILE.md).
+Belief can concern a deity, self, work, family, ideals or knowledge. Non-divine commitments influence resolve and related skills rather than divine miracle probability. A demon contract is a distinct route; pragmatism alone does not unlock seals. See [Life Profile](LIFE_PROFILE.md).
 
-Only the divine route uses the following divine faith bonus. Separate deity-specific devotion f in [0,1] from adversity-tested faith a in [0,1]. Continued commitment after verified serious misfortune is the defining qualification. Track prior commitment, severity, duration, later choices and independent event IDs; do not reward manufactured/replayed setbacks or repeated prayer alone. No real-world beliefs or behavior are tracked.
-
-Let d be qualifying item bonus in [0,1]. Updated model:
-- q_f = q0 + (0.35-q0)*f*a^3, with q0=0.001.
+Revised interpretation of the user's 60% faith-only ceiling: 60% of the divine probability increment (not 60 percentage points of actual probability). Let f be deity-specific devotion, a adversity-tested faith, d qualifying item bonus, all in [0,1]. The proposed model is
+- Divine potential H = f*(0.60+0.40*a^3).
+- q_f = q0 + (0.35-q0)*H, q0=0.001.
 - q = q_f + (0.60-q_f)*d.
-Faith enters linearly, adversity history cubically; at high adversity the sensitivity to adversity is larger than to faith. Cubic growth is slow at low adversity, not uniformly more sensitive over the whole domain. With f=a=1 and d=0, P(R>50 | low-luck branch)=35%. With d=1, the combined cap is 60%. At intermediate luck the overall probability is (1-w)*q. An eligible item may be non-divine; demon contracts themselves never grant this miracle branch. The curse-seal amplification mode is deterministic/proportional to paid costs instead, as specified below. No automatic belief penalty for nonreligious characters.
+- Overall P(R>50)=(1-w)*q.
 
-| Very low luck case | Failure | Lesser miracle | R>50 | Normal cast |
-|---|---:|---:|---:|---:|
-| No bonus or untested faith | 97.9% | 2% | 0.1% | 0% |
-| Full divine faith, half tested faith | 93.5375% | 2% | 4.4625% | 0% |
-| Half divine faith, full tested faith | 80.45% | 2% | 17.55% | 0% |
-| Maximum divine and tested faith | 63% | 2% | 35% | 0% |
-| Maximum qualifying item bonus | 38% | 2% | 60% | 0% |
+The faith term is first order; adversity contribution is cubic. At a=0, full devotion reaches only 60% of the divine increment (21.04% conditional probability), not the full 35%. This revises v0.5, where no adversity gave only the baseline. At f=a=1 and d=0 the divine ceiling is 35%. The item cap remains 60% combined. Full divine potential requires both devotion and tested adversity, and zero devotion gives no faith bonus regardless of adversity. At a near 1 the slope with respect to adversity can exceed the slope with respect to faith; it is not uniformly larger everywhere. The faith-only 60% interpretation is provisional and can be revised if the intended ceiling refers to another quantity.
 
-Belief-specific obligations or study difficulties, verified event history, cooldowns and payment rules balance these routes. The sample coefficients are proposals. The independent Python magic lab implements only the arithmetic, not real casting.
+| Very low luck, no item unless stated | Divine potential H | Extreme miracle probability |
+|---|---:|---:|
+| No devotion | 0% | 0.1% |
+| Full devotion, no adversity | 60% | 21.04% |
+| Full devotion, half adversity | 65% | 22.785% |
+| Full devotion, full adversity | 100% | 35% |
+| Maximum qualifying item | — | 60% |
+
+The adversity measure must be based on prior commitment, credible independent world events, severity and later choices, not repeated prayers, engineered trivial setbacks or a UI toggle. Divine skill unlocks may require a minimum adversity threshold separately from the arithmetic. Faith obligations, research restrictions and item costs are belief/item-specific. Curse-seal fusion does not use the miracle multiplier. The calculator is not a live spell engine.
 
 ### Extreme miracle peak: 50x to 5000x
 Probability area q and conditional mode R_peak are independent. Sample R=50+X, X~Gamma(k,theta) with k=3. The mode is R_peak=50+2 theta. The mode is not a sample maximum; the positive tail can extend above 5000, subject to actual spell feasibility. The requested 50–5000 range is interpreted as the range of the *mode*, not a hard upper bound on samples. The limiting mode of 50 is approximated by a small positive epsilon to preserve support R>50.
