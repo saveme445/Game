@@ -101,3 +101,6 @@ Run `python region_bootstrap.py --seed 42 --years 4 --output regional_snapshot.j
 
 ## First keyboard-playable village
 Run `python walk_game.py` for a separate tile-navigation interface (no Ollama required while paused). WASD/arrows, E interact, F eat, R rest, T wait. Click the map to focus. Nine established plots at different maturity phases. Same local engine and optional observer/AI mode. Coordinates are local UI-only and reset on load; NPCs use scene-level actions. Not the regional map or multiplayer yet. See docs/PLAYABLE_SLICE.md. Regional weather prototype optionally weights seeded events by private luck via weather_model.py; real-data calibration and live weather are pending.
+
+## Walking v0.2
+`python walk_game.py` now starts NPC AI automatically (Ollama required, explicit Pause/Start). A persistent control strip, clickable action keys, door labels and contextual E prompt identify nearby interactions. Unrelated human actions no longer discard a still-feasible NPC decision. AI remains scene-level, not animated pathfinding. Weather no longer dilutes a lone resident's luck; default strength 3.0. Skill progression is deliberately slower and has strict mastery/rare-event calculation helpers, not live skill growth. The final lore is private and is not committed.

@@ -82,3 +82,48 @@ def seed_existing_crops(world, count=9):
         # Established fields at different growth phases: never start with all fields empty.
         world.objects[oid]["ready_minute"]=world.minute+(i%3)*(FARM_GROW_MINUTES//3)
     world.sync()
+
+
+def interaction_choices(world,scene,position,actor,selected=None):
+    """Single source for E prompt and actual nearby action, in display priority order."""
+    if actor not in world.characters or world.characters[actor].hp<=0: return []
+    options=[]
+    if adjacent(position,scene["field_gate"]):
+        options.append({"kind":"field","tile":scene["field_gate"],"label":"農田管理"})
+    ids=list(scene["objects"])
+    if selected in ids: ids.remove(selected); ids.insert(0,selected)
+    for oid in ids:
+        tile=scene["objects"][oid]
+        if not adjacent(position,tile): continue
+        o=world.objects[oid]
+        if o["kind"]=="farm_plot":
+            verb="harvest" if world.minute>=o["ready_minute"] else "inspect"
+        else:
+            verb={"natural":"gather","dropped":"pick_up"}.get(o["state"],
+                         "use" if o["use"]=="rest" else "inspect")
+        name={"gather":"採集","pick_up":"撿拾","use":"使用","inspect":"查看","harvest":"收成"}[verb]
+        options.append({"kind":"object","tile":tile,"id":oid,"verb":verb,"label":name+" "+o["label"]})
+    from map_world import PLACES
+    for dest,tile in scene["doors"].items():
+        if adjacent(position,tile):
+            options.append({"kind":"door","tile":tile,"id":dest,"label":"前往 "+PLACES[dest]})
+    for cid,tile in scene["people"].items():
+        if cid!=actor and adjacent(position,tile):
+            options.append({"kind":"person","tile":tile,"id":cid,"label":"交談 "+world.characters[cid].name})
+    return options
+
+
+def still_feasible(world,snapshot,actor,action,human):
+    """Permit unrelated player changes while protecting engine-owned targets."""
+    import json
+    from agent import grounded_choices
+    if actor==human or actor not in world.characters or world.characters[actor].hp<=0:
+        return False
+    previous=next((c for c in json.loads(snapshot)["characters"] if c["id"]==actor),None)
+    if previous is None or previous["location"]!=world.characters[actor].location:
+        return False
+    proposal=dict(action)
+    if proposal.get("action") in ("talk","promise","propose"):
+        text=proposal.pop("text",None)
+        if not isinstance(text,str) or not text.strip() or len(text)>240: return False
+    return any(entry["action"]==proposal for entry in grounded_choices(world.observe(actor)))

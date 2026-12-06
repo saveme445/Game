@@ -2,19 +2,17 @@
 import math
 
 
-def luck_signal(lucks, neutral_prior=2):
+def luck_signal(lucks):
     values=list(lucks)
-    if type(neutral_prior) is not int or neutral_prior<0:
-        raise ValueError("Invalid prior")
     if any(type(v) not in (int,float) or not math.isfinite(v) or not 0<=v<=100 for v in values):
         raise ValueError("Luck must be in [0,100]")
-    n=len(values)+neutral_prior
+    n=len(values)
     return sum((v-50)/50 for v in values)/n if n else 0.0
 
 
-def weather_probabilities(events,lucks=(),strength=.8):
+def weather_probabilities(events,lucks=(),strength=3.0):
     """events: (name, yield multiplier, base weight). Return normalized weights."""
-    if not math.isfinite(strength) or not 0<=strength<=2:
+    if not math.isfinite(strength) or not 0<=strength<=4:
         raise ValueError("Invalid luck strength")
     signal=luck_signal(lucks)
     weights=[]

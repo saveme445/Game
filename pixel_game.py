@@ -168,6 +168,9 @@ class PixelGame:
                 self.pending.put((session,snapshot,epoch,actor,None,str(exc)))
         threading.Thread(target=worker,daemon=True).start()
 
+    def decision_is_current(self,session,snapshot,actor,action):
+        return snapshot==session.world.dumps() and actor!=self.human.get()
+
     def tick(self):
         if self.busy:
             try:
@@ -182,7 +185,7 @@ class PixelGame:
                         self.pause()
                         self.status.set("模型錯誤，已暫停")
                         self.write("Developer: "+error)
-                    elif snapshot==session.world.dumps() and actor!=self.human.get():
+                    elif self.decision_is_current(session,snapshot,actor,action["action"]):
                         self.record(actor,action["action"],"ai",action)
                         self.status.set("運行中" if self.running else "已暫停／單步完成")
                     else:

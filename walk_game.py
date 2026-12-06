@@ -1,15 +1,16 @@
 """Keyboard-controlled local RPG slice, using the existing PixelGame and MapWorld."""
 import tkinter as tk
-from tkinter import simpledialog, messagebox
+from tkinter import simpledialog, messagebox, ttk
 from pixel_game import PixelGame, COLORS
 from observer import PLACES
 from game import HOME, WILD
-from walk_scene import WIDTH, HEIGHT, layout, spawn_for, step, reachable, adjacent, seed_existing_crops
+from walk_scene import WIDTH, HEIGHT, layout, spawn_for, step, reachable, adjacent, seed_existing_crops, interaction_choices, still_feasible
 
 
 class WalkingGame(PixelGame):
     def __init__(self, root):
         self.walk_positions={}
+        self.last_npc=tk.StringVar(master=root,value="NPC：尚未行動")
         super().__init__(root)
         seed_existing_crops(self.session.world)
         self.human.set("a")
@@ -21,8 +22,18 @@ class WalkingGame(PixelGame):
         self.map.bind("<Button-1>",lambda e:self.map.focus_set())
         self.map.focus_set()
         self.write("方向鍵 / WASD 移動；E 互動；F 吃飯；R 休息；T 等待。點地圖取得鍵盤焦點。")
-        self.write("開局已有九塊農田；暫停模式可單人操作，按開始可讓其他人物由 Ollama 行動。")
-        self.status.set("單人遊玩｜方向鍵/WASD、E 互動")
+        bar=ttk.Frame(root,padding=(8,4))
+        bar.pack(fill="x",before=self.map.master)
+        ttk.Label(bar,text="WASD / 方向鍵：移動").pack(side="left",padx=6)
+        for key,title,fn in (("E","互動",self.interact),("F","吃飯",lambda:self.manual("eat")),
+                             ("R","休息",lambda:self.manual("rest")),("T","等待",lambda:self.manual("wait"))):
+            ttk.Button(bar,text=key+" "+title,command=fn).pack(side="left",padx=3)
+        self.hint=tk.StringVar(master=root,value="")
+        ttk.Label(bar,textvariable=self.hint,foreground="#805e20").pack(side="left",padx=10)
+        ttk.Label(root,textvariable=self.last_npc,padding=(8,3)).pack(fill="x",before=self.map.master)
+        self.write("開局已有九塊農田。NPC 預設自主運行；暫停按鈕可停止 NPC。需要 Ollama。")
+        self.refresh()
+        self.start()
 
     def position(self,actor):
         w=self.session.world
@@ -62,8 +73,13 @@ class WalkingGame(PixelGame):
         return "break"
 
     def change_mode(self,event=None):
+        running=self.running
         super().change_mode(event)
+        if running: self.start()
         self.map.focus_set()
+
+    def decision_is_current(self,session,snapshot,actor,action):
+        return still_feasible(session.world,snapshot,actor,action,self.human.get())
 
     def select(self,actor):
         super().select(actor)
@@ -79,6 +95,10 @@ class WalkingGame(PixelGame):
                 self.map.focus_set()
                 return
         super().record(actor,action,source,declaration)
+        if source=="ai":
+            e=self.session.events[-1]
+            from observer import event_sentence
+            self.last_npc.set("NPC："+event_sentence(e))
         if source=="human":
             if w.characters[actor].location!=previous:
                 self.walk_positions[actor]=(w.characters[actor].location,spawn_for(w,actor,previous))
@@ -87,37 +107,29 @@ class WalkingGame(PixelGame):
 
     def interact(self):
         actor=self.human.get()
-        w=self.session.world
-        pos=self.position(actor)
-        s=self.scene(w.characters[actor].location)
-        if adjacent(pos,s["field_gate"]):
-            answer=messagebox.askyesnocancel("農地","是：收成｜否：開墾｜取消：返回",parent=self.root)
-            if answer is not None: self.manual("harvest" if answer else "farm")
+        world=self.session.world
+        if actor not in world.characters or world.characters[actor].hp<=0:
+            self.status.set("請先選擇存活角色。")
+            return
+        choices=interaction_choices(world,self.scene(world.characters[actor].location),
+                                    self.position(actor),actor,self.selected_object)
+        if not choices:
+            self.status.set("附近沒有可互動物件，請靠近目標。")
             self.map.focus_set()
             return
-        oid=self.selected_object
-        if not adjacent(pos,s["objects"].get(oid)):
-            oid=next((oid for oid,p in s["objects"].items() if adjacent(pos,p)),None)
-        if oid is not None:
-            self.choose_object(oid)
-            o=w.objects[oid]
-            if o["kind"]=="farm_plot":
-                self.manual("harvest" if w.minute>=o["ready_minute"] else "inspect")
-            else:
-                self.manual({"natural":"gather","dropped":"pick_up"}.get(o["state"],
-                            "use" if o["use"]=="rest" else "inspect"))
-            return
-        for dest,tile in s["doors"].items():
-            if adjacent(pos,tile):
-                self.choose_destination(dest)
-                return
-        for cid,tile in s["people"].items():
-            if cid!=actor and adjacent(pos,tile):
-                self.target.set(cid)
-                self.talk()
-                self.map.focus_set()
-                return
-        self.status.set("附近沒有可互動物件，請靠近目標。")
+        choice=choices[0]
+        if choice["kind"]=="field":
+            answer=messagebox.askyesnocancel("農地","是：收成｜否：開墾｜取消：返回",parent=self.root)
+            if answer is not None: self.manual("harvest" if answer else "farm")
+        elif choice["kind"]=="object":
+            self.choose_object(choice["id"])
+            self.manual(choice["verb"])
+        elif choice["kind"]=="door":
+            self.choose_destination(choice["id"])
+        elif choice["kind"]=="person":
+            self.target.set(choice["id"])
+            self.talk()
+        self.map.focus_set()
 
     def draw(self):
         cv=self.map
@@ -183,11 +195,38 @@ class WalkingGame(PixelGame):
                     x,y=p
                     cv.create_rectangle(ox+x*size,oy+y*size,ox+(x+1)*size,oy+(y+1)*size,
                                         outline="#fff2a4",width=2)
-        # Portal labels are also available in the inherited destination selector.
+        choices=interaction_choices(w,s,s["people"].get(human),human,self.selected_object)
+        if hasattr(self,"hint"):
+            self.hint.set("E "+choices[0]["label"] if choices else
+                          "靠近物件、人物或門口" if human in s["people"] else "觀察模式")
+        if choices:
+            p=choices[0]["tile"]
+            x,y=p
+            tx=ox+(x+.5)*size
+            ty=oy+max(.5,y-.45)*size
+            # The exact target of E is marked, even when several targets are adjacent.
+            item=cv.create_text(tx,ty,text="[E] "+choices[0]["label"],fill="#fff6cf",
+                                font=("Microsoft JhengHei",max(9,int(size*.48)),"bold"))
+            bb=cv.bbox(item)
+            if bb:
+                bg=cv.create_rectangle(bb[0]-5,bb[1]-2,bb[2]+5,bb[3]+2,fill="#25372b",outline="#e9c66d")
+                cv.tag_lower(bg,item)
+        # Door names are shown permanently beneath the door tiles.
+        for dest,p in s["doors"].items():
+            x,y=p
+            cv.create_text(ox+(x+.5)*size,oy+(y-.25)*size,text=PLACES[dest],fill="#fff2cf",
+                           font=("Microsoft JhengHei",max(8,int(size*.37))))
 
     def load(self):
-        self.walk_positions.clear()
+        running=self.running
+        old=self.session
         super().load()
+        if self.session is not old:
+            self.walk_positions.clear()
+            self.last_npc.set("NPC：已讀取世界")
+            self.refresh()
+        if running: self.start()
+        self.map.focus_set()
 
 
 if __name__=="__main__":
