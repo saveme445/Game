@@ -3,13 +3,14 @@ import random
 from game import Character, World, HOME, WILD
 from map_world import MapWorld, PLACES as MAP_PLACES
 from thought_network import update_mind, remember
+from behavior import evolve
 
 PLACES = {**MAP_PLACES, HOME: "家門口"}
 ITEM_NAMES = {"food": "食物", "stone": "石頭", "wood": "木材"}
 SOURCES = {"human": "玩家", "ai": "AI", "replay": "AI重播", "test": "測試指令"}
 
 
-def starter_world(seed=None, mapped=False):
+def starter_world(seed=None, mapped=False, survival=False):
     rng = random.Random(seed)
     profiles = [
         ("a", "Alden", {"exploration": 70, "walking": 30}, "Explore the wilderness"),
@@ -19,10 +20,13 @@ def starter_world(seed=None, mapped=False):
         ("e", "Elina", {"helping others": 80, "walking": 20}, "Share supplies when possible"),
         ("f", "Felix", {"exploration": 80, "food gathering": 20}, "Explore and find food"),
     ]
-    world=(MapWorld if mapped else World)([Character.create(cid, name, rng, interests=interests, goals=[goal])
-                  for cid, name, interests, goal in profiles])
+    characters=[Character.create(cid, name, rng, interests=interests, goals=[goal])
+                  for cid, name, interests, goal in profiles]
+    world=MapWorld(characters,survival=survival) if mapped else World(characters)
     if mapped:
-        for mind in world.minds.values(): mind["past_orientation"]=rng.random()
+        for mind in world.minds.values():
+            mind["past_orientation"]=rng.random()
+            mind["promise_reliability"]=rng.random()
     return world
 
 
@@ -37,6 +41,9 @@ def event_sentence(event):
     name = event["name"]
     if not event["ok"]:
         return f"{name} 的行動未成功（{event['message']}）。"
+    if verb == "farm": return f"{name} 開墾了一塊農田。"
+    if verb == "harvest": return f"{name} 收成了四份食物。"
+    if verb == "propose": return f"{name} 提出新計畫：「{a['text']}」（尚未建成）"
     if verb == "promise":
         return f"{name} 對 {event['target_name']} 作出一日承諾：「{a['text']}」"
     if verb == "talk":
@@ -88,7 +95,11 @@ class ObserverSession:
             if source!="ai" or not hasattr(self.world,"minds") or declaration["action"]!=action:
                 raise ValueError("Invalid AI declaration")
             recalled={m["id"] for m in self.world.observe(actor)["thought_context"]["recalled"]}
+        c=self.world.characters[actor]
+        before={"hunger":c.hunger,"food":c.inventory.get("food",0)}
         result = self.world.act(actor, action)
+        if hasattr(self.world,"minds"):
+            evolve(self.world,actor,action,result,declaration,before)
         if declaration is not None:
             mind=self.world.minds[actor]
             update_mind(mind,declaration,recalled)
@@ -118,5 +129,5 @@ class ObserverSession:
         lines += ["", "## 結束狀態", ""]
         for c in self.world.characters.values():
             inv = "、".join(f"{ITEM_NAMES[k]} ×{v}" for k,v in c.inventory.items() if v) or "空"
-            lines.append(f"- {c.name}｜{PLACES[c.location]}｜體力 {c.stamina:.1f}｜背包 {inv}")
+            lines.append(f"- {c.name}｜{PLACES[c.location]}｜生命 {c.hp:.1f}｜飢餓 {c.hunger:.1f}｜體力 {c.stamina:.1f}｜背包 {inv}")
         return "\n".join(lines) + "\n"
