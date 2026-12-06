@@ -17,7 +17,7 @@ Current executable prototype has six adult-style test avatars (Alden through Fel
 | k | Liora | STATE_B | 33 | carpenter | reconstruction, craft |
 | l | Tavin | STATE_B | 23 | unemployed | autonomy, uncertain future |
 
-Both states publicly use the same Kingdom of Asteria name, flag and emblem; STATE_A and STATE_B are private developer IDs, not character-visible national names. See WORLD_SETTING.md v0.3.
+Both states publicly use the same Kingdom of Asteria name, flag and emblem; STATE_A and STATE_B are private developer IDs, not character-visible national names. STATE_A = WEST (divine-right monarchy), STATE_B = EAST (theistic constitutional system, elected and divinely crowned prime minister), provisional internal mapping. See WORLD_SETTING.md v0.5. Rulers, popes and noble households must be added in a later population expansion; the twelve-adult proposal is not a complete government or society.
 
 ## Sparse objective relationships (proposed)
 - Daren -> Beren: craft mentor; reciprocal apprentice role.

@@ -66,3 +66,6 @@ Repeated speech is accepted, and habits/behavior evidence feed character observa
 
 ## Farming capacity and scarcity conflicts
 Replace singleton farm with 36-unit communal capacity and 1/3/9 batches, parallel growth. Add optional abstract resource contest, health costs, transfer conservation, private memory and recipient relationship effects. Add regression tests and pixel controls. Ownership, true concurrent scheduling and actual LLM scarcity outcomes still require development/validation.
+
+## Clausus v0.5 regional and political design
+WEST is divine-right monarchy and traditional-resource homeland; EAST is theistic constitutional government with elected divinely crowned prime minister, archaeological-resource homeland and occupation of a central plain larger than WEST's entire territory. Same public national identity and similar societies. Both develop navies across sea-wide waterways and steep mountains. See REGIONS_AND_GOVERNANCE.md for class-dependent origins, seeded pre-existing economy, batch clearing, weather, crop taxation and relief. The user verified 50 unit tests on 35fe428 and a real-model run with 127 accepted turns ending in all six deaths despite farming and harvesting; no eating occurred. Investigate behavior, observation and serial clock before interpreting personality or expanding simulation. This commit changes design docs only.
