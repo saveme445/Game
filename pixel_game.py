@@ -8,7 +8,7 @@ from tkinter import ttk, filedialog, messagebox, simpledialog
 from pathlib import Path
 from game import HOME, WILD, ITEMS
 from map_world import MapWorld, LINKS, LIVING, KITCHEN, BATH, BED
-from agent import OllamaPlayer, decide_with_thought
+from agent import OllamaPlayer, decide_grounded
 from observer import ObserverSession, starter_world, clock, event_sentence, SOURCES, PLACES, ITEM_NAMES
 
 COLORS = ("#6da5ba", "#bf9864", "#b97883", "#9d8aba", "#90b87b", "#c3bb76")
@@ -87,6 +87,7 @@ class PixelGame:
         self.target_box.pack(fill="x")
         ttk.Button(side,text="贈送物品",command=lambda:self.manual("give")).pack(fill="x",pady=3)
         ttk.Button(side,text="自由交談",command=self.talk).pack(fill="x",pady=3)
+        ttk.Button(side,text="一日承諾",command=lambda:self.talk("promise")).pack(fill="x",pady=3)
         ttk.Button(side,text="人物資料／思考網",command=self.details).pack(fill="x",pady=3)
         log_frame=ttk.LabelFrame(root,text="世界紀事 / 開發者觀察紀錄",padding=6)
         log_frame.pack(fill="both",padx=8,pady=(0,8))
@@ -159,7 +160,7 @@ class PixelGame:
         self.started=time.perf_counter()
         def worker():
             try:
-                decision=decide_with_thought(player,observation,history)
+                decision=decide_grounded(player,observation,history)
                 self.pending.put((session,snapshot,epoch,actor,decision,None))
             except Exception as exc:
                 self.pending.put((session,snapshot,epoch,actor,None,str(exc)))
@@ -201,7 +202,7 @@ class PixelGame:
             self.pause()
             self.write("Developer: 連續十二次未推進時間，已暫停以免空轉。")
 
-    def talk(self):
+    def talk(self,verb="talk"):
         actor=self.human.get()
         if actor=="Observer":
             self.status.set("請先接管角色")
@@ -210,9 +211,9 @@ class PixelGame:
         if not target:
             self.status.set("附近沒有交談對象")
             return
-        speech=simpledialog.askstring("交談","想對對方說什麼？（最多 240 字）",parent=self.root)
+        speech=simpledialog.askstring("承諾" if verb=="promise" else "交談","想對對方說什麼？（最多 240 字）",parent=self.root)
         if speech:
-            self.record(actor,{"action":"talk","target":target,"text":speech},"human")
+            self.record(actor,{"action":verb,"target":target,"text":speech},"human")
 
     def manual(self,verb):
         actor=self.human.get()
