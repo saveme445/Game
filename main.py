@@ -1,6 +1,7 @@
 """Clausus player client — clean UI, local world, optional Ollama NPCs."""
 import queue
 from datetime import datetime
+from report_upload import upload_report
 import traceback
 from client_support import Diagnostics,PhysicalKeys
 import random
@@ -73,22 +74,47 @@ class GameClient:
     def report(self):
         win=self.popup("問題回報")
         self.label(win,"問題回報",20,GOLD).pack(pady=8)
-        self.label(win,"描述遇到的問題（可留空），回報只儲存在本機。",11,MUTED).pack(pady=5)
+        self.label(win,"回報包含遊戲對話與 AI 紀錄。只有按送出才會傳到私人回報庫。",11,MUTED,wraplength=560).pack(pady=5)
         entry=tk.Text(win,height=5,bg=BG,fg=INK,insertbackground=GOLD,font=(FONT,12),wrap="word")
         entry.pack(fill="x",padx=12,pady=8)
         feedback=self.label(win,"",11,GOLD,wraplength=560); feedback.pack(pady=6)
-        def export():
+        def export(send=False):
             state=None
             if self.session:
                 state={"minute":self.world.minute,"actor":self.actor,"location":self.hero.location,"position":self.position,
                        "inventory":self.hero.inventory,"hp":self.hero.hp,"stamina":self.hero.stamina,"hunger":self.hero.hunger,
                        "npc_running":self.running,"model":self.model.get(),"npc_positions":self.npc_positions}
+            description=entry.get("1.0","end").strip()
             path=self.diagnostics.folder/("report_"+datetime.now().strftime("%Y%m%d_%H%M%S_%f")+".zip")
             try:
-                self.diagnostics.export(path,self.session.story() if self.session else "",state,entry.get("1.0","end").strip())
-                feedback.config(text="已匯出："+str(path.resolve())+"\n可將 ZIP 上傳到 ChatGPT。")
-            except OSError as exc: feedback.config(text="匯出失敗："+str(exc))
-        self.button(win,"匯出回報 ZIP",export,True).pack(pady=5)
+                self.diagnostics.export(path,self.session.story() if self.session else "",state,description)
+                feedback.config(text="已匯出："+str(path.resolve()))
+            except OSError as exc:
+                feedback.config(text="匯出失敗："+str(exc)); return
+            if not send or getattr(self,"report_uploading",False): return
+            self.report_uploading=True
+            send_button.config(state="disabled")
+            feedback.config(text="本機 ZIP 已保留，正在送出至私人 GitHub 回報庫…")
+            results=queue.Queue()
+            def worker():
+                try: results.put((True,upload_report(path,description)))
+                except Exception as exc: results.put((False,str(exc)))
+            def poll():
+                try: ok,message=results.get_nowait()
+                except queue.Empty:
+                    self.root.after(150,poll); return
+                self.report_uploading=False
+                self.diagnostics.log("report_upload",success=ok,message=message)
+                if feedback.winfo_exists():
+                    feedback.config(text=("回報成功："+message) if ok else ("未確認送出："+message+"\n本機 ZIP 已保留："+str(path)))
+                    send_button.config(state="normal")
+                else: self.notice("回報成功："+message if ok else "回報未確認送出；本機 ZIP 已保留。")
+            threading.Thread(target=worker,daemon=True).start()
+            self.root.after(150,poll)
+        self.button(win,"匯出回報 ZIP",export).pack(pady=5)
+        send_button=self.button(win,"送出至 GitHub（私人）",lambda:export(True),True)
+        send_button.pack(pady=5)
+        if getattr(self,"report_uploading",False): send_button.config(state="disabled")
         self.button(win,"返回",self.close_panel).pack(pady=5)
         entry.focus_set()
 
