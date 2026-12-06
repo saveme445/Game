@@ -20,7 +20,7 @@ def layout(world, location):
     objs=sorted((o for o in world.objects.values() if o["location"]==location),
                 key=lambda o:int(o["id"][1:]))
     fields=[o for o in objs if o["kind"]=="farm_plot"]
-    positions={o["id"]:(1+2*(i%6),1+2*(i//6)) for i,o in enumerate(fields)}
+    positions={o["id"]:(7+i%6,6+i//6) for i,o in enumerate(fields)}
     others=[o for o in objs if o["kind"]!="farm_plot"]
     left=15 if location==HOME else 1
     spaced=[(x,y) for y in range(1,12,2) for x in range(left,WIDTH-1,2)]
@@ -97,7 +97,7 @@ def interaction_choices(world,scene,position,actor,selected=None):
         if not adjacent(position,tile): continue
         o=world.objects[oid]
         if o["kind"]=="farm_plot":
-            verb="harvest" if world.minute>=o["ready_minute"] else "inspect"
+            verb="inspect"
         else:
             verb={"natural":"gather","dropped":"pick_up"}.get(o["state"],
                          "use" if o["use"]=="rest" else "inspect")
@@ -127,3 +127,28 @@ def still_feasible(world,snapshot,actor,action,human):
         text=proposal.pop("text",None)
         if not isinstance(text,str) or not text.strip() or len(text)>240: return False
     return any(entry["action"]==proposal for entry in grounded_choices(world.observe(actor)))
+
+
+def walkable_blocks(world,scene,actor):
+    return ({p for oid,p in scene["objects"].items() if world.objects[oid]["kind"]!="farm_plot"}
+            |set(scene["doors"].values())
+            |{p for cid,p in scene["people"].items() if cid!=actor}
+            |({scene["field_gate"]} if scene["field_gate"] is not None else set()))
+
+
+def next_step_toward(start,target,blocked=()):
+    """Breadth-first path to a neighboring tile; no stepping through solid objects."""
+    from collections import deque
+    if target is None or start is None or adjacent(start,target): return start
+    blocked=set(blocked)
+    q=deque([(start,None)])
+    seen={start}
+    while q:
+        pos,first=q.popleft()
+        for direction in DIRECTIONS:
+            p=step(pos,direction,blocked)
+            if p in seen: continue
+            move=first or p
+            if adjacent(p,target): return move
+            seen.add(p); q.append((p,move))
+    return start

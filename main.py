@@ -1,5 +1,8 @@
 """Clausus player client — clean UI, local world, optional Ollama NPCs."""
 import queue
+import traceback
+from tkinter import simpledialog
+from client_support import Diagnostics,bind_canvas_ime
 import random
 import threading
 import time
@@ -11,8 +14,8 @@ from map_world import MapWorld
 from observer import ObserverSession,starter_world,PLACES,ITEM_NAMES,clock
 from agent import OllamaPlayer,decide_grounded
 from walk_scene import (WIDTH,HEIGHT,layout,spawn_for,step,reachable,adjacent,
-                        seed_existing_crops,interaction_choices,still_feasible)
-from player_ui_logic import relevant_event,player_feedback,dialogue_reply
+                        seed_existing_crops,interaction_choices,still_feasible,walkable_blocks,next_step_toward,interaction_tile)
+from player_ui_logic import relevant_event,player_feedback,dialogue_reply,crop_details
 
 BG="#141e24"; PANEL="#202d32"; LINE="#35464a"; GOLD="#e4c58b"
 INK="#eee6d6"; MUTED="#a6b5b1"; GREEN="#88b69a"; RED="#d78b80"
@@ -23,6 +26,15 @@ class GameClient:
     def __init__(self,root,*,autostart=True):
         self.root=root
         self.autostart=autostart
+        self.diagnostics=Diagnostics()
+        self.root.report_callback_exception=self.callback_error
+        self.npc_positions={}
+        self.npc_plans={}
+        self.actor_ready={}
+        self.last_clock=time.monotonic()
+        self.last_walk=0
+        self.last_status="" 
+        self.crop_window=None
         self.session=None
         self.actor="a"
         self.position=None
@@ -46,6 +58,25 @@ class GameClient:
         self.screen.pack(fill="both",expand=True)
         self.menu()
         root.after(80,self.tick)
+
+    def callback_error(self,typ,value,tb):
+        self.diagnostics.log("gui_error",error="".join(traceback.format_exception(typ,value,tb)))
+        self.notice("發生操作錯誤，可使用問題回報保存紀錄。")
+
+    def report(self):
+        description=simpledialog.askstring("問題回報","簡單描述發生什麼事（可以留空）",parent=self.root)
+        if description is None: return
+        name=filedialog.asksaveasfilename(initialfile="playtest_report.zip",defaultextension=".zip",filetypes=[("問題回報","*.zip")])
+        if not name: return
+        state=None
+        if self.session:
+            state={"minute":self.world.minute,"actor":self.actor,"location":self.hero.location,"position":self.position,
+                   "inventory":self.hero.inventory,"hp":self.hero.hp,"stamina":self.hero.stamina,"hunger":self.hero.hunger,
+                   "npc_running":self.running,"model":self.model.get(),"npc_positions":self.npc_positions}
+        try:
+            self.diagnostics.export(name,self.session.story() if self.session else "",state,description)
+            messagebox.showinfo("問題回報","已儲存 ZIP，直接把它上傳到 ChatGPT 即可。",parent=self.root)
+        except OSError as exc: messagebox.showerror("無法儲存",str(exc))
 
     def clear(self):
         for child in self.screen.winfo_children(): child.destroy()
@@ -96,6 +127,7 @@ class GameClient:
         self.button(menu,"開始新人生",self.new_game,True).pack(fill="x",pady=5)
         self.button(menu,"繼續遊戲",self.load_game).pack(fill="x",pady=5)
         self.button(menu,"設定",self.settings).pack(fill="x",pady=5)
+        self.button(menu,"問題回報",self.report).pack(fill="x",pady=5)
         self.button(menu,"離開",self.root.destroy).pack(fill="x",pady=5)
         art.bind("<Configure>",paint)
 
@@ -105,6 +137,12 @@ class GameClient:
     def open_world(self,world,new=False):
         self.generation+=1
         self.session=ObserverSession(world)
+        world.realtime=True
+        self.npc_positions={}
+        self.npc_plans={}
+        self.actor_ready={}
+        self.last_clock=time.monotonic()
+        self.diagnostics.log("world_open",new=new,minute=world.minute)
         self.reply_job=None
         self.conversation=None
         self.journal=[]
@@ -127,7 +165,7 @@ class GameClient:
         top=tk.Frame(self.screen,bg=PANEL,padx=20,pady=10); top.pack(fill="x")
         self.label(top,"CLAUSUS",17,GOLD).pack(side="left")
         self.time_label=self.label(top,"",12); self.time_label.pack(side="left",padx=24)
-        for text,fn in (("主選單",self.menu),("設定",self.settings),("存檔",self.save_game),("日誌",self.show_journal),("背包",self.show_bag)):
+        for text,fn in (("主選單",self.menu),("回報",self.report),("設定",self.settings),("存檔",self.save_game),("日誌",self.show_journal),("背包",self.show_bag)):
             self.button(top,text,fn).pack(side="right",padx=3)
         body=tk.Frame(self.screen,bg=BG,padx=16,pady=14); body.pack(fill="both",expand=True)
         side=tk.Frame(body,bg=PANEL,padx=16,pady=18,width=245)
@@ -152,13 +190,14 @@ class GameClient:
         self.canvas.bind("<Configure>",lambda e:self.draw())
         self.canvas.bind("<Button-1>",self.click)
         self.canvas.bind("<KeyPress>",self.key)
+        bind_canvas_ime(self.canvas,self.diagnostics.log)
         bottom=tk.Frame(self.screen,bg=PANEL,padx=18,pady=11); bottom.pack(fill="x")
         self.hint=self.label(bottom,"",13,GOLD); self.hint.pack(anchor="w")
         self.toast=self.label(bottom,"",11,INK,wraplength=850,justify="left"); self.toast.pack(anchor="w",pady=(4,10))
         row=tk.Frame(bottom,bg=PANEL); row.pack(fill="x")
         self.label(row,"WASD / 方向鍵  移動",11,MUTED).pack(side="left",padx=(0,18))
         for key,text,fn in (("E","互動",self.interact),("F","吃飯",lambda:self.act({"action":"eat"})),
-                            ("R","休息",lambda:self.act({"action":"rest"})),("T","等待",lambda:self.act({"action":"wait"}))):
+                            ("R","休息",lambda:self.act({"action":"rest"})),("T","採收",self.harvest_selected)):
             self.button(row,key+"  "+text,fn,key=="E").pack(side="left",padx=3)
         self.refresh()
         self.root.after_idle(self.refresh)
@@ -166,7 +205,13 @@ class GameClient:
 
     def scene(self):
         s=layout(self.world,self.hero.location)
-        if self.hero.hp>0: s["people"][self.actor]=self.position
+        for cid in list(s["people"]):
+            if cid==self.actor: s["people"][cid]=self.position
+            else:
+                old=self.npc_positions.get(cid)
+                if old is None or old[0]!=self.hero.location:
+                    old=(self.hero.location,s["people"][cid]); self.npc_positions[cid]=old
+                s["people"][cid]=old[1]
         return s
 
     def choices(self):
@@ -191,7 +236,7 @@ class GameClient:
     def notice(self,text):
         self.toast_text=text
         if hasattr(self,"toast") and self.toast.winfo_exists(): self.toast.config(text=text)
-        if hasattr(self,"canvas") and self.canvas.winfo_exists(): self.canvas.focus_set()
+        # Never steal focus from IME composition or another open window.
 
     def draw(self):
         cv=self.canvas
@@ -229,7 +274,7 @@ class GameClient:
         for oid,(x,y) in s["objects"].items():
             o=self.world.objects[oid]; kind=o["kind"]
             if kind=="farm_plot":
-                rect(x-.1,y-.1,x+1.1,y+1.1,"#594a35")
+                rect(x,y,x+1,y+1,"#594a35")
                 rect(x,y,x+1,y+1,"#8d6946")
                 ripe=self.world.minute>=o["ready_minute"]
                 for j in (.22,.5,.78):
@@ -287,13 +332,13 @@ class GameClient:
         dirs={"w":"up","s":"down","a":"left","d":"right","up":"up","down":"down","left":"left","right":"right"}
         if k in dirs and self.hero.hp>0:
             s=self.scene()
-            blocked=set(s["objects"].values())|set(s["doors"].values())|{p for cid,p in s["people"].items() if cid!=self.actor}
-            if s["field_gate"]: blocked.add(s["field_gate"])
+            blocked=walkable_blocks(self.world,s,self.actor)
             self.position=step(self.position,dirs[k],blocked)
             self.selected=None
             self.draw()
         elif k=="e": self.interact()
-        elif k in ("f","r","t"): self.act({"action":{"f":"eat","r":"rest","t":"wait"}[k]})
+        elif k in ("f","r"): self.act({"action":{"f":"eat","r":"rest"}[k]})
+        elif k=="t": self.harvest_selected()
         elif k=="b": self.show_bag()
         elif k=="escape": self.settings()
         else: return
@@ -303,7 +348,9 @@ class GameClient:
         if not reachable(self.scene(),self.position,action,self.world):
             self.notice("請先靠近目標。"); return None
         previous=self.hero.location
+        if self.hero.hp<=0: self.notice("人物已無法行動。"); return None
         event=self.session.act(self.actor,action,"human")
+        self.diagnostics.log("action",event=event)
         if self.hero.location!=previous: self.position=spawn_for(self.world,self.actor,previous)
         self.journal.append(player_feedback(event))
         self.notice(player_feedback(event))
@@ -320,10 +367,43 @@ class GameClient:
         else:
             obj=self.world.objects[x["id"]]
             if obj["kind"]=="farm_plot":
-                if self.world.minute>=obj["ready_minute"]:
-                    self.act({"action":"harvest","units":1,"object_id":obj["id"]})
-                else: self.notice(f"作物生長中，還需 {obj['ready_minute']-self.world.minute} 遊戲分鐘。")
+                self.open_crop(obj["id"])
             else: self.act({"action":x["verb"],"object_id":x["id"]})
+
+    def harvest_selected(self):
+        opts=self.choices()
+        oid=next((o["id"] for o in opts if o["kind"]=="object" and self.world.objects[o["id"]]["kind"]=="farm_plot"),None)
+        if oid is None: self.notice("請靠近農田，按 E 查看，再按 T 採收。"); return
+        self.open_crop(oid)
+
+    def open_crop(self,oid):
+        # Viewing is free and never harvests. T works only in the crop panel.
+        if self.crop_window and self.crop_window.winfo_exists(): self.crop_window.destroy()
+        self.selected=oid
+        win=self.popup("作物資訊")
+        self.crop_window=win
+        self.label(win,"作物資訊",20,GOLD).pack(pady=18)
+        detail=self.label(win,"",14,justify="left"); detail.pack(pady=15)
+        feedback=self.label(win,"",11,GOLD,wraplength=420); feedback.pack(pady=10)
+        def update():
+            if not win.winfo_exists(): return
+            data=crop_details(self.world,oid)
+            detail.config(text=f"名稱：{data['name']}\n預計產量：{data['quantity']} 份\n狀態：{data['status']}\n剩餘：{data['remaining']} 遊戲分鐘")
+            button.config(state="normal" if data["ready"] and self.hero.stamina>=8 else "disabled")
+            win.after(1000,update)
+        def harvest(event=None):
+            if button.cget("state")=="disabled": return "break"
+            e=self.act({"action":"harvest","units":1,"object_id":oid})
+            feedback.config(text=player_feedback(e) if e else "請先靠近農田。")
+            data=crop_details(self.world,oid)
+            if not data["ready"]: button.config(state="disabled")
+            return "break"
+        button=self.button(win,"T  採收",harvest,True); button.pack(pady=12)
+        self.button(win,"返回",win.destroy).pack(pady=4)
+        win.bind("<KeyPress-t>",harvest)
+        win.bind("<Escape>",lambda e:win.destroy())
+        win.focus_set()
+        update()
 
     def popup(self,title):
         win=tk.Toplevel(self.root,bg=PANEL)
@@ -395,9 +475,14 @@ class GameClient:
             conversation["waiting"]=True
             status.config(text="等待對方回應…")
             self.reply_job=(self.generation,conversation,speech)
+            self.diagnostics.log("dialogue_queued",target=target,text=speech)
             entry.focus_set()
         self.button(win,"送出訊息",send,True).pack(pady=(0,12))
-        entry.bind("<Return>",send); entry.focus_set()
+        # Enter belongs to Chinese IME candidate confirmation; send via the explicit button.
+        status.config(text="輸入中文或英文，完成選字後按送出訊息。")
+        self.diagnostics.log("dialogue_open",target=target)
+        self.npc_plans.pop(target,None)
+        entry.focus_set()
 
     def dialogue_line(self,conversation,name,text):
         conversation["history"].append({"speaker":name,"text":text})
@@ -447,8 +532,13 @@ class GameClient:
             if self.world.characters[actor].hp<=0 or self.world.characters[actor].location!=self.hero.location:
                 self.finish_dialogue(conversation,None,"對方已無法交談。"); return
         elif self.running:
-            actor=session.next_actor(self.actor)
-            if actor is None: self.running=False; self.refresh(); return
+            reserved=self.conversation["target"] if self.conversation and self.conversation["window"].winfo_exists() else None
+            actor=None
+            for _ in self.world.characters:
+                cid=session.next_actor(self.actor)
+                if cid is not None and cid!=reserved and cid not in self.npc_plans and self.actor_ready.get(cid,0)<=self.world.minute:
+                    actor=cid; break
+            if actor is None: return
         else: return
         obs=self.world.observe(actor)
         history=list(session.history.get(actor,[]))
@@ -457,48 +547,104 @@ class GameClient:
         speaker=self.hero.name
         recent=list(conversation["history"]) if job else []
         self.busy=True
+        self.diagnostics.log("request_start",actor=actor,dialogue=bool(job),model=model)
         def worker():
             try:
                 player=OllamaPlayer(model)
                 result=dialogue_reply(player,obs,speaker,speech,recent) if job else decide_grounded(player,obs,history)
                 error=None
-            except Exception as exc: result=None; error=str(exc)
+            except Exception as exc: result=None; error=type(exc).__name__+": "+str(exc)
             self.pending.put((generation,session,actor,snapshot,job,result,error))
         threading.Thread(target=worker,daemon=True).start()
 
     def finish_dialogue(self,conversation,reply,error=None):
         conversation["waiting"]=False
+        self.diagnostics.log("dialogue_result",target=conversation["target"],reply=reply,error=error)
         if conversation["status"].winfo_exists():
             conversation["status"].config(text=error or ("對方已回應" if reply else "對方選擇沉默。"))
         if reply: self.dialogue_line(conversation,self.world.characters[conversation["target"]].name,reply)
 
+    def advance_local(self,now):
+        if self.session is None: return
+        # One real second = one game minute, independent of model throughput.
+        elapsed=int(now-self.last_clock)
+        if elapsed>0:
+            # Do not jump hours after sleep or window suspension.
+            self.world.advance_time(min(elapsed,5))
+            self.last_clock=now
+            self.refresh()
+        if not self.running or now-self.last_walk<.22: return
+        self.last_walk=now
+        reserved=self.conversation["target"] if self.conversation and self.conversation["window"].winfo_exists() else None
+        for cid,plan in list(self.npc_plans.items()):
+            c=self.world.characters[cid]
+            if c.hp<=0 or cid==reserved:
+                self.npc_plans.pop(cid,None); continue
+            action=plan["action"]
+            if c.location==self.hero.location:
+                s=self.scene()
+                target=interaction_tile(s,action)
+                if target is not None and not reachable(s,s["people"][cid],action,self.world):
+                    start=s["people"][cid]
+                    nxt=next_step_toward(start,target,walkable_blocks(self.world,s,cid))
+                    if nxt!=start:
+                        self.npc_positions[cid]=(c.location,nxt)
+                        self.draw()
+                        continue
+                    self.npc_plans.pop(cid,None)
+                    self.diagnostics.log("npc_path_blocked",actor=cid,action=action)
+                    continue
+            self.npc_plans.pop(cid,None)
+            if not still_feasible(self.world,plan["snapshot"],cid,action,self.actor): continue
+            before=c.location
+            e=self.session.act(cid,action,"ai",plan["declaration"])
+            self.actor_ready[cid]=self.world.minute+max(2,e["minutes"])
+            if c.location!=before:
+                self.npc_positions[cid]=(c.location,spawn_for(self.world,cid,before))
+            self.diagnostics.log("action",event=e)
+            if relevant_event(e,self.actor):
+                self.journal.append(player_feedback(e)); self.notice(player_feedback(e))
+            self.refresh()
+
     def tick(self):
+        try:
+            self.advance_local(time.monotonic())
+            self.poll_model()
+        except Exception as exc:
+            self.running=False
+            self.diagnostics.log("tick_error",error=traceback.format_exc())
+            self.notice("居民行動發生錯誤，請匯出問題回報。")
+        finally:
+            self.root.after(80,self.tick)
+
+    def poll_model(self):
         if self.busy:
             try: generation,session,actor,snapshot,job,result,error=self.pending.get_nowait()
             except queue.Empty: pass
             else:
                 self.busy=False
+                self.diagnostics.log("request_result",actor=actor,dialogue=bool(job),error=error,result=result)
                 if generation==self.generation and session is self.session:
                     if job:
                         conversation=job[1]
-                        if error: self.finish_dialogue(conversation,None,"NPC 無法連線，請確認 Ollama 後重試。")
+                        if error: self.finish_dialogue(conversation,None,"NPC 回應失敗，可再送出訊息或匯出問題回報。")
                         elif result:
                             e=self.session.act(actor,{"action":"talk","target":self.actor,"text":result},"ai")
                             self.finish_dialogue(conversation,result if e["ok"] else None,None if e["ok"] else "對方已無法交談。")
+                            self.diagnostics.log("action",event=e)
                             if e["ok"]: self.journal.append(player_feedback(e))
                         else: self.finish_dialogue(conversation,None)
                     elif error:
-                        self.running=False
-                        self.notice("NPC 連線中斷，可在設定重新開啟。")
+                        self.notice("NPC 暫時無法思考，將稍後重試。")
+                        self.actor_ready[actor]=self.world.minute+10
                     elif self.running and still_feasible(self.world,snapshot,actor,result["action"],self.actor):
-                        e=self.session.act(actor,result["action"],"ai",result)
-                        if relevant_event(e,self.actor):
-                            self.journal.append(player_feedback(e)); self.notice(player_feedback(e))
+                        reserved=self.conversation["target"] if self.conversation and self.conversation["window"].winfo_exists() else None
+                        if actor!=reserved:
+                            self.npc_plans[actor]={"action":result["action"],"declaration":result,"snapshot":snapshot}
                     self.refresh()
                 self.next_time=time.monotonic()+1.0
         if not self.busy and self.session is not None and (self.reply_job is not None or self.running) and time.monotonic()>=self.next_time:
             self.request()
-        self.root.after(80,self.tick)
 
 
 if __name__=="__main__":

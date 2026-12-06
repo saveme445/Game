@@ -5,3 +5,6 @@ __pycache__/
 .env.*
 saves/
 *.save.json
+
+playtest_reports/
+playtest_report*.zip

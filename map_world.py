@@ -25,6 +25,8 @@ class MapWorld(World):
     def __init__(self, characters, survival=False):
         super().__init__(characters)
         self.survival=survival
+        # Player client owns the clock; legacy tests retain action-based time.
+        self.realtime=False
         self.projects=[]
         self.objects = {}
         self.serial = 0
@@ -225,6 +227,17 @@ class MapWorld(World):
             self.projects.append({"actor":actor,"minute":self.minute+mins,"text":speech,"status":"pending_review"})
         elif verb in ("rest","use"):
             c.stamina=min(c.max_stamina,c.stamina+(10 if c.location==WILD else 20))
+        if not self.realtime:
+            self.advance_time(mins,actor,verb)
+        elif verb in ("rest","use") and c.hunger<40:
+            c.hp=min(100,c.hp+mins/60)
+        if verb=="give": self.gift_impression(actor,target,item)
+        self.sync()
+        message=verb+" completed" if conflict is None else ("Food seized" if conflict["transferred"] else ("No food obtained" if conflict["won"] else "Defender resisted"))
+        return result(True,message,mins,object_label=label,produced=produced,units=units,conflict=conflict)
+
+    def advance_time(self,mins,actor=None,verb=None):
+        if type(mins) is not int or mins<0: raise ValueError("Invalid elapsed minutes")
         self.minute+=mins
         for x in self.characters.values():
             if self.survival and x.hp<=0: continue
@@ -236,10 +249,7 @@ class MapWorld(World):
                 if x.id==actor and verb in ("rest","use") and raw<40:
                     x.hp=min(100,x.hp+mins/60)
             x.hunger=min(100,raw)
-        if verb=="give": self.gift_impression(actor,target,item)
-        self.sync()
-        message=verb+" completed" if conflict is None else ("Food seized" if conflict["transferred"] else ("No food obtained" if conflict["won"] else "Defender resisted"))
-        return result(True,message,mins,object_label=label,produced=produced,units=units,conflict=conflict)
+
 
     def dumps(self):
         return json.dumps({"version":2,"minute":self.minute,"serial":self.serial,"objects":self.objects,
