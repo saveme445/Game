@@ -15,6 +15,10 @@ FURNITURE = [(LIVING,"sofa","沙發","rest"),(LIVING,"table","桌子",None),
              (BATH,"toilet","馬桶",None),(BATH,"sink","洗手台",None),
              (BED,"bed","床","rest"),(BED,"wardrobe","衣櫃",None)]
 ITEM_NAMES = {"food":"食物","stone":"石頭","wood":"木材"}
+FARM_CAPACITY=36
+FARM_BATCHES=(1,3,9)
+FARM_GROW_MINUTES=480
+FARM_YIELD=4
 
 
 class MapWorld(World):
@@ -69,11 +73,17 @@ class MapWorld(World):
                 "relationships":deepcopy(self.bonds.get(actor,{})),
                 "destinations":list(LINKS[c.location]),"actions":["observe","move","gather","pick_up","drop","give","eat","rest","wait","inspect","use","talk","promise"] if c.hp>0 else ["observe"]}
         if self.survival and c.hp>0:
-            plot=next((o for o in self.objects.values() if o["kind"]=="farm_plot"),None)
-            obs["actions"]+=["farm","harvest","propose"]
-            obs["can_prepare_plot"]=c.location==HOME and plot is None
-            obs["plot_ready"]=c.location==HOME and plot is not None and self.minute>=plot["ready_minute"]
-            obs["food_production"]={"location":HOME,"plot_exists":plot is not None,"ready_minute":plot["ready_minute"] if plot else None,"yield":4}
+            plots=[o for o in self.objects.values() if o["kind"]=="farm_plot"]
+            ready=[o for o in plots if self.minute>=o["ready_minute"]]
+            obs["actions"]+=["farm","harvest","propose","seize_food"]
+            obs["can_prepare_plot"]=c.location==HOME and len(plots)<FARM_CAPACITY
+            obs["plot_ready"]=c.location==HOME and bool(ready)
+            obs["food_production"]={"location":HOME,"capacity":FARM_CAPACITY,"planted":len(plots),
+                "free":FARM_CAPACITY-len(plots),"ready":len(ready),
+                "next_ready_minute":min((o["ready_minute"] for o in plots if o["ready_minute"]>self.minute),default=None),
+                "yield_per_plot":FARM_YIELD,"grow_minutes":FARM_GROW_MINUTES,
+                "farm_batches":[n for n in FARM_BATCHES if c.location==HOME and n<=FARM_CAPACITY-len(plots) and 8*n<=c.stamina],
+                "harvest_batches":[n for n in FARM_BATCHES if c.location==HOME and n<=len(ready) and 8*n<=c.stamina]}
         obs["thought_context"]=attention(self.minds[actor],obs)
         return obs
 
@@ -96,7 +106,7 @@ class MapWorld(World):
             target=action.get("target")
             other=self.characters[target].name if isinstance(target,str) and target in self.characters else ""
             remember(self.minds[actor],self.minute,action,outcome,other)
-            if action.get("action") in ("talk","give","promise") and isinstance(target,str) and target in self.minds:
+            if action.get("action") in ("talk","give","promise","seize_food") and isinstance(target,str) and target in self.minds:
                 remember(self.minds[target],self.minute,action,outcome,self.characters[actor].name,"received")
         return outcome
 
@@ -116,6 +126,8 @@ class MapWorld(World):
         if type(qty) is not int or qty!=1: return result(False,"Only one object per action")
         mins,cost=0,0
         produced=0
+        units=0
+        conflict=None
         if verb=="move":
             dest=action.get("destination")
             if dest not in LINKS[c.location]: return result(False,"Not an adjacent location")
@@ -150,16 +162,28 @@ class MapWorld(World):
             mins=5
         elif verb in ("farm","harvest","propose"):
             if not self.survival: return result(False,"Project system disabled")
-            plot=next((o for o in self.objects.values() if o["kind"]=="farm_plot"),None)
+            plots=[o for o in self.objects.values() if o["kind"]=="farm_plot"]
             if verb=="propose":
                 speech=action.get("text")
                 if not isinstance(speech,str) or not speech.strip() or len(speech)>240: return result(False,"Proposal must be 1-240 characters")
                 mins=15
             else:
                 if c.location!=HOME: return result(False,"Farm is at house exterior")
-                if verb=="farm" and plot is not None: return result(False,"Plot already exists")
-                if verb=="harvest" and (plot is None or self.minute<plot["ready_minute"]): return result(False,"Crop is not ready")
-                mins,cost=(60,8) if verb=="farm" else (30,8)
+                units=action.get("units",1)
+                if type(units) is not int or units not in FARM_BATCHES: return result(False,"Batch must be 1, 3 or 9 plots")
+                ready=sorted((o for o in plots if self.minute>=o["ready_minute"]),key=lambda o:(o["ready_minute"],o["id"]))
+                if verb=="farm" and units>FARM_CAPACITY-len(plots): return result(False,"Not enough free land")
+                if verb=="harvest" and units>len(ready): return result(False,"Not enough mature plots")
+                mins,cost=(60*units,8*units) if verb=="farm" else (30*units,8*units)
+        elif verb=="seize_food":
+            if not self.survival: return result(False,"Conflict system disabled")
+            if not isinstance(target,str) or target not in self.characters or target==actor: return result(False,"Invalid target")
+            opponent=self.characters[target]
+            if opponent.location!=c.location or opponent.hp<=0: return result(False,"Target unavailable")
+            # Abstract fictional contest; no tactics or real-world violence model.
+            score=lambda x:x.effective("STR")*0.5+x.stamina*0.3+x.hp*0.2
+            won=score(c)>score(opponent)
+            mins,cost=10,8
         elif verb in ("rest","wait"):
             mins=60 if verb=="rest" else 30
         else: return result(False,"Unknown action")
@@ -174,12 +198,26 @@ class MapWorld(World):
             del self.objects[obj["id"]]
             c.hunger=max(0,c.hunger-30)
         elif verb=="farm":
-            oid=self.add("farm_plot",HOME,"furniture",label="農田")
-            self.objects[oid]["ready_minute"]=self.minute+mins+480
+            for _ in range(units):
+                oid=self.add("farm_plot",HOME,"furniture",label="農田")
+                self.objects[oid]["ready_minute"]=self.minute+mins+FARM_GROW_MINUTES
         elif verb=="harvest":
-            for _ in range(4): self.add("food",None,"carried",owner=actor)
-            plot["ready_minute"]=self.minute+mins+480
-            produced=4
+            for _ in range(FARM_YIELD*units): self.add("food",None,"carried",owner=actor)
+            for plot in ready[:units]: plot["ready_minute"]=self.minute+mins+FARM_GROW_MINUTES
+            produced=FARM_YIELD*units
+        elif verb=="seize_food":
+            # Fixed abstract game costs; the defender can resist, and no food is created.
+            c.hp=max(0,c.hp-(2 if won else 5))
+            opponent.hp=max(0,opponent.hp-(5 if won else 2))
+            opponent.stamina=max(0,opponent.stamina-4)
+            food=next((o for o in self.objects.values() if o["owner"]==target and o["kind"]=="food"),None)
+            transferred=int(won and food is not None and c.hp>0)
+            if transferred: food["owner"]=actor
+            conflict={"won":won,"transferred":transferred,"target":target}
+            rel=self.bonds.setdefault(target,{}).setdefault(actor,{"affinity":0.0,"trust":0.0,"gifts":0,"roles":[]})
+            rel["affinity"]=max(-100,rel["affinity"]-10)
+            rel["trust"]=max(-100,rel["trust"]-15)
+            self.life_events.append({"type":"food_conflict","minute":self.minute+mins,"actor":actor,**conflict})
         elif verb=="propose":
             self.projects.append({"actor":actor,"minute":self.minute+mins,"text":speech,"status":"pending_review"})
         elif verb in ("rest","use"):
@@ -197,7 +235,8 @@ class MapWorld(World):
             x.hunger=min(100,raw)
         if verb=="give": self.gift_impression(actor,target,item)
         self.sync()
-        return result(True,verb+" completed",mins,object_label=label,produced=produced)
+        message=verb+" completed" if conflict is None else ("Food seized" if conflict["transferred"] else ("No food obtained" if conflict["won"] else "Defender resisted"))
+        return result(True,message,mins,object_label=label,produced=produced,units=units,conflict=conflict)
 
     def dumps(self):
         return json.dumps({"version":2,"minute":self.minute,"serial":self.serial,"objects":self.objects,
@@ -223,6 +262,7 @@ class MapWorld(World):
                 if o["owner"] not in w.characters or o["location"] is not None or o["kind"] not in ITEMS: raise ValueError("Invalid carried object")
             elif o["owner"] is not None or o["location"] not in LINKS or (state!="furniture" and o["kind"] not in ITEMS):
                 raise ValueError("Invalid scene object")
+        if sum(o["kind"]=="farm_plot" for o in w.objects.values())>FARM_CAPACITY: raise ValueError("Too many farm plots")
         w.minute=s["minute"]; w.bonds=s["bonds"]; w.life_events=s["life_events"]
         if "minds" in s:
             if not isinstance(s["minds"],dict) or set(s["minds"])!=set(w.characters): raise ValueError("Invalid mind owners")

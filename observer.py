@@ -41,8 +41,10 @@ def event_sentence(event):
     name = event["name"]
     if not event["ok"]:
         return f"{name} 的行動未成功（{event['message']}）。"
-    if verb == "farm": return f"{name} 開墾了一塊農田。"
-    if verb == "harvest": return f"{name} 收成了四份食物。"
+    if verb == "farm": return f"{name} 開墾了 {event.get('units',1)} 單位農地。"
+    if verb == "harvest": return f"{name} 收成了 {event.get('produced',4)} 份食物。"
+    if verb == "seize_food":
+        return f"{name} 與 {event['target_name']} 發生物資爭奪，" + ("取得一份食物。" if event["conflict"]["transferred"] else "未取得食物。")
     if verb == "propose": return f"{name} 提出新計畫：「{a['text']}」（尚未建成）"
     if verb == "promise":
         return f"{name} 對 {event['target_name']} 作出一日承諾：「{a['text']}」"
@@ -97,6 +99,7 @@ class ObserverSession:
             recalled={m["id"] for m in self.world.observe(actor)["thought_context"]["recalled"]}
         c=self.world.characters[actor]
         before={"hunger":c.hunger,"food":c.inventory.get("food",0),"stamina":c.stamina}
+        alive_before=[cid for cid,c in self.world.characters.items() if c.hp>0]
         result = self.world.act(actor, action)
         if hasattr(self.world,"minds"):
             evolve(self.world,actor,action,result,declaration,before)
@@ -109,8 +112,10 @@ class ObserverSession:
                  "name": self.world.characters[actor].name, "source": source,
                  "action": dict(action), "ok": result["ok"], "message": result["message"],
                  "minutes": result["minutes"], "object_label": result.get("object_label",""),
+                 "units":result.get("units",0),"produced":result.get("produced",0),"conflict":result.get("conflict"),
                  "target_name": self.world.characters[action["target"]].name
                  if isinstance(action.get("target"), str) and action["target"] in self.world.characters else ""}
+        event["deaths"]=[self.world.characters[cid].name for cid in alive_before if self.world.characters[cid].hp<=0]
         if hasattr(self.world,"minds"):
             event["behavior"]={k:v for k,v in self.world.minds[actor].get("behavior",{}).items() if k!="recent_speech"}
         if declaration is not None:
@@ -125,6 +130,7 @@ class ObserverSession:
         lines = ["# World chronicle / 世界紀事", "", "依照實際引擎事件生成；標籤屬開發者測試資訊。", ""]
         for e in self.events:
             lines.append(f"- {clock(e['minute'])} [{SOURCES[e['source']]}] {event_sentence(e)}")
+            for name in e.get("deaths",[]): lines.append(f"  - 世界事件：{name} 死亡。")
             if "declared_thought" in e:
                 d=e["declared_thought"]
                 lines.append(f"  - AI 宣告的思緒：{d['focus']}｜意圖：{d['intent']}｜目標：{d['goal']}｜預期：{d['expected']}")

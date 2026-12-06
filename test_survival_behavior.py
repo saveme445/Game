@@ -13,13 +13,13 @@ class SurvivalBehaviorTests(unittest.TestCase):
 
     def test_farm_and_save(self):
         self.assertTrue(self.act("a","farm")["ok"])
-        self.assertFalse(self.act("a","farm")["ok"])
+        self.assertTrue(self.act("a","farm")["ok"])
         self.assertFalse(self.act("a","harvest")["ok"])
         for _ in range(8): self.act("a","rest")
         self.assertTrue(any(x["action"]["action"]=="harvest" for x in grounded_choices(self.w.observe("a"))))
         self.assertTrue(self.act("a","harvest")["ok"])
         self.assertEqual(self.w.characters["a"].inventory["food"],5)
-        self.assertFalse(self.act("a","harvest")["ok"])
+        self.assertTrue(self.act("a","harvest")["ok"])
         self.assertEqual(MapWorld.loads(self.w.dumps()).dumps(),self.w.dumps())
 
     def test_starvation_and_death(self):

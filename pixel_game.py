@@ -89,6 +89,7 @@ class PixelGame:
         ttk.Button(side,text="自由交談",command=self.talk).pack(fill="x",pady=3)
         ttk.Button(side,text="一日承諾",command=lambda:self.talk("promise")).pack(fill="x",pady=3)
         ttk.Button(side,text="提出新計畫",command=self.propose).pack(fill="x",pady=3)
+        ttk.Button(side,text="爭奪食物",command=lambda:self.manual("seize_food")).pack(fill="x",pady=3)
         ttk.Button(side,text="人物資料／思考網",command=self.details).pack(fill="x",pady=3)
         log_frame=ttk.LabelFrame(root,text="世界紀事 / 開發者觀察紀錄",padding=6)
         log_frame.pack(fill="both",padx=8,pady=(0,8))
@@ -231,6 +232,14 @@ class PixelGame:
             self.status.set("請先在控制選單接管 a–f")
             return
         a={"action":verb}
+        if verb in ("farm","harvest"):
+            units=simpledialog.askinteger("農地面積","選擇 1、3 或 9 單位土地",initialvalue=1,minvalue=1,maxvalue=9,parent=self.root)
+            if units is None: return
+            if units not in (1,3,9):
+                self.status.set("請選 1、3 或 9")
+                return
+            a["units"]=units
+        if verb=="seize_food": a["target"]=self.target.get()
         if verb=="move":
             a["destination"]=self.destination.get()
         if verb in ("gather","pick_up","inspect","use"):
@@ -283,6 +292,7 @@ class PixelGame:
         if obj and obj["location"]==self.view.get():
             self.selected_object=oid
             self.object_text.set(f"{obj['label']}｜{oid}｜大小 {obj['size']:.2f}｜{obj['state']}")
+            if obj["kind"]=="farm_plot": self.object_text.set(f"農田 {oid}｜距離成熟 {max(0,obj['ready_minute']-self.session.world.minute)} 分鐘")
             self.draw()
 
     def choose_destination(self,loc):
@@ -334,8 +344,17 @@ class PixelGame:
         # Each item is drawn exactly once. Coordinates are deterministic display positions, not movement physics.
         colors={"stone":"#a3a79a","food":"#d6a85d","wood":"#9d7146","sofa":"#6e8d78","table":"#845f3f",
                 "stove":"#565d60","counter":"#ad835c","toilet":"#e4e4da","sink":"#c7d7d4","bed":"#7789aa","wardrobe":"#806044","farm_plot":"#79603d"}
+        farm_index=0
         for i,o in enumerate(objects):
             tag="obj_"+o["id"]
+            if o["kind"]=="farm_plot":
+                px=25+(farm_index%6)*32; py=65+(farm_index//6)*35
+                farm_index+=1
+                mature=self.session.world.minute>=o["ready_minute"]
+                rect(px,py,29,32,"#80603d",tag,"#ffe49b" if o["id"]==self.selected_object else "#514832")
+                for dx in (6,15,24): rect(px+dx-2,py+7,4,18,"#b8c477" if mature else "#73985c",tag)
+                cv.tag_bind(tag,"<Button-1>",lambda event,oid=o["id"]:self.choose_object(oid))
+                continue
             if o["state"]=="furniture":
                 px,py=130+i%3*210,125+i//3*90
                 ow,oh=(110,62) if o["kind"] in ("bed","sofa","table","counter") else (65,60)
