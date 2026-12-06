@@ -1,0 +1,94 @@
+"""Local developer session: scheduling, factual event history and story export."""
+import random
+from game import Character, World, HOME, WILD
+
+PLACES = {HOME: "家中", WILD: "荒野"}
+ITEM_NAMES = {"food": "食物", "stone": "石頭", "wood": "木材"}
+SOURCES = {"human": "玩家", "ai": "AI", "replay": "AI重播", "test": "測試指令"}
+
+
+def starter_world(seed=None):
+    rng = random.Random(seed)
+    profiles = [
+        ("a", "Alden", {"exploration": 70, "walking": 30}, "Explore the wilderness"),
+        ("b", "Beren", {"stone collecting": 80, "walking": 20}, "Build a stone collection"),
+        ("c", "Celia", {"rest": 60, "walking": 40}, "Keep enough food and rest"),
+        ("d", "Daren", {"collecting wood": 70, "wealth": 30}, "Build a stock of wood"),
+        ("e", "Elina", {"helping others": 80, "walking": 20}, "Share supplies when possible"),
+        ("f", "Felix", {"exploration": 80, "food gathering": 20}, "Explore and find food"),
+    ]
+    return World([Character.create(cid, name, rng, interests=interests, goals=[goal])
+                  for cid, name, interests, goal in profiles])
+
+
+def clock(minute):
+    return f"Day {minute//1440+1} {minute//60%24:02}:{minute%60:02}"
+
+
+def event_sentence(event):
+    a = event["action"]
+    verb = a.get("action")
+    item = ITEM_NAMES.get(a.get("item"), str(a.get("item", "")))
+    name = event["name"]
+    if not event["ok"]:
+        return f"{name} 的行動未成功（{event['message']}）。"
+    if verb == "move":
+        return f"{name} 前往{PLACES.get(a.get('destination'), '目的地')}。"
+    if verb == "gather":
+        return f"{name} 採集了一份{item}。"
+    if verb == "pick_up":
+        return f"{name} 撿起了一份{item}。"
+    if verb == "drop":
+        return f"{name} 放下了一份{item}。"
+    if verb == "give":
+        return f"{name} 將一份{item}送給 {event['target_name']}。"
+    if verb == "eat":
+        return f"{name} 吃了一份食物。"
+    if verb == "rest":
+        return f"{name} 休息了一段時間。"
+    if verb == "wait":
+        return f"{name} 等待了一段時間。"
+    return f"{name} 觀察了周圍。"
+
+
+class ObserverSession:
+    def __init__(self, world):
+        self.world = world
+        self.events = []
+        self.cursor = 0
+        self.history = {}
+
+    def next_actor(self, human=None):
+        ids = list(self.world.characters)
+        for _ in ids:
+            actor = ids[self.cursor % len(ids)]
+            self.cursor = (self.cursor + 1) % len(ids)
+            if actor != human and self.world.characters[actor].hp > 0:
+                return actor
+        return None
+
+    def act(self, actor, action, source):
+        if source not in SOURCES:
+            raise ValueError("Unknown controller source")
+        result = self.world.act(actor, action)
+        event = {"minute": self.world.minute, "actor": actor,
+                 "name": self.world.characters[actor].name, "source": source,
+                 "action": dict(action), "ok": result["ok"], "message": result["message"],
+                 "minutes": result["minutes"],
+                 "target_name": self.world.characters[action["target"]].name
+                 if isinstance(action.get("target"), str) and action["target"] in self.world.characters else ""}
+        self.events.append(event)
+        history = self.history.setdefault(actor, [])
+        history.append({"action": dict(action), "ok": result["ok"], "message": result["message"]})
+        del history[:-6]
+        return event
+
+    def story(self):
+        lines = ["# World chronicle / 世界紀事", "", "依照實際引擎事件生成；標籤屬開發者測試資訊。", ""]
+        for e in self.events:
+            lines.append(f"- {clock(e['minute'])} [{SOURCES[e['source']]}] {event_sentence(e)}")
+        lines += ["", "## 結束狀態", ""]
+        for c in self.world.characters.values():
+            inv = "、".join(f"{ITEM_NAMES[k]} ×{v}" for k,v in c.inventory.items() if v) or "空"
+            lines.append(f"- {c.name}｜{PLACES[c.location]}｜體力 {c.stamina:.1f}｜背包 {inv}")
+        return "\n".join(lines) + "\n"
