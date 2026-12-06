@@ -1,5 +1,5 @@
 import unittest
-from magic_model import miracle_probability, miracle_peak, seal_amplification, seal_integrity, opposing_multiplier
+from magic_model import faith_components, miracle_probability, miracle_peak, seal_amplification, seal_integrity, opposing_multiplier
 
 
 class MagicModelTests(unittest.TestCase):
@@ -11,6 +11,16 @@ class MagicModelTests(unittest.TestCase):
         self.assertLess(miracle_probability(0,1,.99)[0],.35)
         self.assertAlmostEqual(miracle_probability(0,.5,1)[0]-base,.349*.5)
         self.assertAlmostEqual(miracle_probability(0,1,.5)[0]-base,.349*(.60+.40*.5**3))
+
+    def test_faith_components(self):
+        bonus, multiplier = faith_components(1, 0)
+        self.assertAlmostEqual(bonus, .6)
+        self.assertAlmostEqual(multiplier, 1)
+        bonus, multiplier = faith_components(1, 1)
+        self.assertAlmostEqual(multiplier, 5/3)
+        self.assertAlmostEqual(bonus * multiplier, 1)
+        self.assertAlmostEqual(faith_components(.5, .5)[0], .3)
+        self.assertAlmostEqual(faith_components(.5, .5)[1], 1+(2/3)*.5**3)
 
     def test_item_cap_and_luck(self):
         self.assertAlmostEqual(miracle_probability(0,1,1,1)[0],.60)
