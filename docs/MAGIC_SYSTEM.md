@@ -1,4 +1,4 @@
-# Magic system v0.3 — design specification (not yet implemented)
+# Magic system v0.4 — design specification (not yet implemented)
 
 Medieval fantasy: magic is an intellectual discipline, not a battle-only progression or class privilege. All characters may research, create and use magic. Useful, aesthetic, strange or apparently pointless effects are valid; blue glowing stones may later solve puzzles, trigger reactions or be used in unexpected ways. Originality and combat damage are different dimensions. Do not reject a strong noncombat effect merely because an existing combat spell is more practical.
 
@@ -35,29 +35,40 @@ Low-luck branch (each component independently normalized):
 
 Failure uses a truncated exponential (example rate 8) and optionally a separate atom at R=0 within the same weight. Values below 0.5 count as failed casts, though a spell may define weak residual or adverse effects; never a normal success. Lesser miracles use a shifted truncated exponential (example rate 0.15). For illustration p_minor=0.02 and base q0=0.001. No density is allocated between failure and miracle supports. All weights sum to one; continuous boundary points have zero probability.
 
-### Faith and equipment: control area, not just height
-Let f be faith devotion in [0,1] and d effective qualifying item bonus in [0,1]. Proposed equations:
-- q_f = q0 + (0.35-q0)*f^2.
-- q = q_f + (0.60-q_f)*d.
-At maximum faith with no item, P(R>50 | low-luck branch)=35% (target 30–40%). At maximum qualifying item bonus the combined area reaches at most 60%, not 60% on top of faith. Ordinary low-luck failures lose probability mass as q rises, not normal casts. At intermediate luck the overall P(R>50)=(1-w)*q, since the ordinary component has no R>50 output. At L<=10 the conditional and overall probability coincide.
+### Faith under adversity and equipment: control area, not just height
+Faith is not an arbitrary slider, a religion-selection bonus or a reward for repeating prayers. The defining fictional mechanic is continued faith despite genuine misfortune, hopeless circumstances or repeated failure. Separate current devotion f in [0,1] from adversity-tested faith a in [0,1], a durable history-based measure. A fortunate believer and an unfortunate believer can have equal devotion but very different miracle potential.
 
-| Example for very low luck | Failure | Lesser miracle | R>50 | Normal cast |
+Maintain trusted world-event records: adversity severity, duration, context, whether the character had a prior commitment, and whether meaningful later choices preserved or abandoned that commitment. A can increase through sustained faith across verified serious adversity, not simply by possessing low luck or suffering once. Count independent episodes once, cap repeated trivial failures, exclude manufactured/replayed adversity and player declarations of distress as automatic proof. Recognize distress without requiring self-harm, starvation, violence or real-world beliefs. Faith is a fictional character system; no claims about real religion. A character can lose faith, change beliefs, or recover faith over time; do not erase historical events. Proposed effective qualification h=f*a. Exact evidence weights, thresholds, decay/recovery and duration are open balance decisions. No real-world behavior is tracked.
+
+Let d in [0,1] denote the effective qualifying item bonus. Proposed equations:
+- q_f = q0 + (0.35-q0)*(f*a)^2.
+- q = q_f + (0.60-q_f)*d.
+Maximum faith AND maximum adversity-tested faith, no item: P(R>50 | low-luck branch)=35% (target 30–40%). Maximum qualifying item bonus reaches at most 60% combined, not 60% added on top. Item-based miracles may be independent of religious faith, with their own requirements, charges and price; a specific item can require tested faith. At intermediate luck overall P(R>50)=(1-w)*q. The ordinary branch has no R>50 output.
+
+| Very low luck case | Failure | Lesser miracle | R>50 | Normal cast |
 |---|---:|---:|---:|---:|
 | No bonus | 97.9% | 2% | 0.1% | 0% |
-| Maximum faith, no item | 63% | 2% | 35% | 0% |
+| Maximum devotion, no tested faith or item | 97.9% | 2% | 0.1% | 0% |
+| Maximum devotion and tested faith, no item | 63% | 2% | 35% | 0% |
 | Maximum qualifying item bonus | 38% | 2% | 60% | 0% |
 
-Faith and items may change the effective distribution without changing base luck; if an event also changes effective luck, calculate the branch weight separately. Faith is a belief/commitment variable, not an arbitrary toggle that grants maximum devotion. Faith can impose additional grimoire difficulty, research restrictions, contractual obligations or other tradeoffs. Items can require payment, charges or activation conditions. Pay failure costs as specified; use meaningful time/cost, recovery and capped frequency measures to avoid unlimited cheap retry farming. These tradeoffs and numeric values are not calibrated.
+Faith may impose additional grimoire difficulty, research restrictions, obligations or alternative costs; these are belief-specific, not penalties for all faith. Faith and items may change the distribution without modifying base luck. Continue to pay failure costs; cap retry farming and frequency inflation. Numerical values remain provisional.
 
-### Extreme miracle peak
-Area q and conditional peak are separate parameters. Sample R=50+X, where X follows a Gamma distribution with shape k>1 and scale theta>0. Its mode is R_peak=50+(k-1)*theta. Example k=3, theta=(R_peak-50)/2. The mode is not the maximum; a finite game effect cap still applies. One proposed illustrative mode model is:
-R_peak = 50 + 100*(0.30*s + 0.20*u + 0.20*p + 0.15*c + 0.15*i),
-where s=1-L/100 (misfortune severity), u is normalized recent valid spell-use frequency (saturating), p spell proficiency, c current resolve/condition, and i relevant interest share, all in [0,1]. Enforce a small positive floor on R_peak-50. Use recent meaningful casting rather than lifetime spam; exact windows, coefficients, range and role of each state are tuning proposals. Devotion and equipment primarily modify q; separate effects on peak can be designed later.
+### Extreme miracle peak: 50x to 5000x
+Probability area q and conditional mode R_peak are independent. Sample R=50+X, X~Gamma(k,theta) with k=3. The mode is R_peak=50+2 theta. The mode is not a sample maximum; the positive tail can extend above 5000, subject to actual spell feasibility. The requested 50–5000 range is interpreted as the range of the *mode*, not a hard upper bound on samples. The limiting mode of 50 is approximated by a small positive epsilon to preserve support R>50.
+
+Proposed logarithmic mode model:
+- s=1-L/100 (misfortune severity); u=normalized recent meaningful spell-use frequency; p=spell proficiency; c=current resolve/condition; i=relevant interest share. All are in [0,1].
+- T=(0.7+0.3*s)*(0.30*u+0.30*p+0.20*c+0.20*i).
+- R_peak = 50 * 100^T, with a numerical floor R_peak>=50.01.
+- theta=(R_peak-50)/2.
+
+When all four active factors are zero the peak approaches 50; at L=0 and all factors=1 it is 5000. At L=5 and all factors=1 it is approximately 4666. The log interpolation permits orders-of-magnitude growth without making mediocre preparation automatically yield thousands-fold effects. These coefficients and the mapping are proposals; alternative linear/power-law models can be compared. Frequency should saturate from meaningful paid casts, not repeated cheap attempts; proficiency tracks the spell itself, and resolve should not equal raw low HP. Faith history primarily determines area, not the peak. Separate output scale, conditional density height, and probability area.
 
 ### Engine constraints and validation
 The sampled R is not a guarantee of realized effect. Apply it to the nominal scalable spell effect and enforce the validated scope, tier, resources, prerequisites and cost policy. If a spell caps output below 50 times nominal, its realized effect cannot reach that multiplier; 35%/60% are probability mass of the *potential* multiplier, not of uncapped world changes. A miracle can produce unexpected valid outcomes but cannot bypass hard gates or invent unsupported world operations. For scalable spells with sufficiently generous valid scope, large R can create genuine miracles. Discrete/rule magic needs its own realization semantics. Record potential and realized outcome separately in developer tests; do not expose hidden probabilities or luck to players.
 
-Test component normalization, forbidden interval for low luck, branch transitions, empirical R>50 area near 0.1/35/60%, peak shifts with state, no item stacking above 60%, seeded reproducibility, paid failures, scope caps and anti-exploit behavior. This is design only; no sampler or magic runtime is implemented.
+Test component normalization, forbidden interval for low luck, branch transitions, empirical R>50 area near 0.1/35/60%, peak range 50–5000 and shifts with state, devotion without tested adversity, persistent faith during verified adversity, no item stacking above 60%, seeded reproducibility, paid failures, scope caps and anti-exploit behavior. This is design only; no sampler or magic runtime is implemented.
 
 ![Failure and miracle probability model](assets/luck-distributions.svg)
 
