@@ -2,6 +2,7 @@
 import random
 from game import Character, World, HOME, WILD
 from map_world import MapWorld, PLACES as MAP_PLACES
+from thought_network import update_mind, remember
 
 PLACES = {**MAP_PLACES, HOME: "家門口"}
 ITEM_NAMES = {"food": "食物", "stone": "石頭", "wood": "木材"}
@@ -33,6 +34,8 @@ def event_sentence(event):
     name = event["name"]
     if not event["ok"]:
         return f"{name} 的行動未成功（{event['message']}）。"
+    if verb == "talk":
+        return f"{name} 對 {event['target_name']} 說：「{a['text']}」"
     if verb == "move":
         return f"{name} 前往{PLACES.get(a.get('destination'), '目的地')}。"
     if verb == "gather":
@@ -72,16 +75,28 @@ class ObserverSession:
                 return actor
         return None
 
-    def act(self, actor, action, source):
+    def act(self, actor, action, source, declaration=None):
         if source not in SOURCES:
             raise ValueError("Unknown controller source")
+        recalled=set()
+        if declaration is not None:
+            if source!="ai" or not hasattr(self.world,"minds") or declaration["action"]!=action:
+                raise ValueError("Invalid AI declaration")
+            recalled={m["id"] for m in self.world.observe(actor)["thought_context"]["recalled"]}
         result = self.world.act(actor, action)
+        if declaration is not None:
+            mind=self.world.minds[actor]
+            update_mind(mind,declaration,recalled)
+            if not result["ok"]:
+                remember(mind,self.world.minute,action,result)
         event = {"minute": self.world.minute, "actor": actor,
                  "name": self.world.characters[actor].name, "source": source,
                  "action": dict(action), "ok": result["ok"], "message": result["message"],
                  "minutes": result["minutes"], "object_label": result.get("object_label",""),
                  "target_name": self.world.characters[action["target"]].name
                  if isinstance(action.get("target"), str) and action["target"] in self.world.characters else ""}
+        if declaration is not None:
+            event["declared_thought"]={k:declaration[k] for k in ("focus","intent","goal","expected")}
         self.events.append(event)
         history = self.history.setdefault(actor, [])
         history.append({"action": dict(action), "ok": result["ok"], "message": result["message"], "object_label":result.get("object_label","")})
@@ -92,6 +107,9 @@ class ObserverSession:
         lines = ["# World chronicle / 世界紀事", "", "依照實際引擎事件生成；標籤屬開發者測試資訊。", ""]
         for e in self.events:
             lines.append(f"- {clock(e['minute'])} [{SOURCES[e['source']]}] {event_sentence(e)}")
+            if "declared_thought" in e:
+                d=e["declared_thought"]
+                lines.append(f"  - AI 宣告的思緒：{d['focus']}｜意圖：{d['intent']}｜目標：{d['goal']}｜預期：{d['expected']}")
         lines += ["", "## 結束狀態", ""]
         for c in self.world.characters.values():
             inv = "、".join(f"{ITEM_NAMES[k]} ×{v}" for k,v in c.inventory.items() if v) or "空"
