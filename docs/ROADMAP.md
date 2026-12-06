@@ -1,0 +1,29 @@
+# Roadmap and validation
+
+## Milestone 0.1: minimal text interaction
+- [x] Record design baseline (README + character, magic, world/agent and roadmap documents).
+- [ ] M1 Character data + tests: all 43 base attributes, hidden luck, conditioning, skill and state, interests, job, identity, beliefs; only required mechanics active initially.
+- [ ] M2 World + action engine: exactly Home and Wilderness, finite inventory/resources, move, observe, gather, eat, rest, wait; validate every transition.
+- [ ] M3 Text client and shared controller interface: human input and deterministic test controller use identical observations/actions, private fields filtered.
+- [ ] M4 Real model agent: structured actions via configurable model adapter; no engine state access; timeouts, failure recovery and tests.
+- [ ] M5 Interaction: talk, give, request/accept/reject, trade, memory, interests, beliefs and rumors; multiple agents and human.
+- [ ] M6 Magic vertical slice: one grimoire at Home, partial learning, teaching, mana, bounded casting; then discovery and novel spell evaluation.
+- [ ] M7 experiments and balancing; ASCII/pixel-art client only once core works.
+
+## Experiments
+Use seeded world RNG and repeat multiple runs; model generation may not be exactly reproducible. Record model/version, initial states, inputs/actions, validation failures and outcomes. Compare otherwise matched profiles, not just heterogeneous demonstrations.
+- Interest 95 vs 5 in stone collection with equal other conditions; compare time, collected stones, well-being.
+- Equal work skill with different interest, duty and reward; distinguish work output and willingness.
+- STR 90 vs 50 with equal END, compare equal absolute work and equal relative effort separately.
+- Active martial practice vs disuse during magic study; conditioning and skill trends.
+- INT/mana/control cross comparisons; partial vs full grimoire; teacher assistance.
+- Hidden luck distribution and persistence; test encounter opportunities later, not exposed to clients.
+- False rumors vs facts: observer beliefs may differ; legal status remains independent.
+- Human/AI blinded interaction: same visible fields and permitted actions, measure invalid actions, goal completion, behavior diversity and guess accuracy.
+- Magic creation: paraphrase/duplicate, cross-school composition, original but implausible effects, injection and cost exploits.
+
+## Decisions pending
+Exact formulas and rates, luck distribution (uniform draft), interest update time window and voluntary weighting, starter character values, first spell effects, external hints policy, model provider and license. Do not treat proposed numerical values as final. No third-party credentials or private saves in GitHub.
+
+## Workflow
+Issues for concrete work and acceptance criteria; small commits; new implementation work on branches and review via PR where practical. Design docs are the source of truth; update alongside changes. No assumption that unchecked milestones are implemented.
