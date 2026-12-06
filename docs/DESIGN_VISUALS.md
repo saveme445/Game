@@ -133,7 +133,7 @@ These sections need not be learned in sequence. Later understanding without nece
 ### Outcome distribution
 ![Low/high luck distributions, including rare miracles](assets/luck-distributions.svg)
 
-Very low luck excludes all normal casts: failure R<0.5, lesser miracle R>2 through 50, extreme miracle R>50. High devotion alone does not increase extreme miracle area; sustained faith during verified adversity unlocks the faith contribution. Example masses: base 0.1%, maximum devotion AND tested faith 35%, qualifying item combined cap 60%. The conditional shifted Gamma mode is proposed to vary from approximately 50 to 5000 via logarithmic interpolation of misfortune severity, recent meaningful casts, proficiency, resolve and interest. The SVG's lower panel uses log horizontal scaling and individually peak-normalized density curves, not equal displayed areas; true probability mass is in the upper panel. The tail can extend beyond 5000, but actual effects obey spell feasibility and costs. All parameters are provisional; see MAGIC_SYSTEM.md.
+Very low luck excludes all normal casts: failure R<0.5, lesser miracle R>2 through 50, extreme miracle R>50. The conditional shifted Gamma mode ranges from approximately 50 to 5000. The original probability-mass figure shows the baseline, full devotion AND adversity, and full qualifying item cases; the revised faith-only intermediate case is in the heatmap below. The tail may extend above 5000, subject to actual feasibility and costs. See MAGIC_SYSTEM.md for current probabilities.
 
 ```mermaid
 flowchart LR
@@ -164,7 +164,7 @@ flowchart LR
 Use matched profiles and repeated seeded experiments: interest in stones; work interest vs skill/duty; stamina at fixed absolute vs relative effort; conditioning loss while studying; out-of-order knowledge; rare miracle probabilities; cost validation; rumor vs fact; blinded human vs AI interaction. These are planned experiments, not measured behavior. Current code only implements the small schema/action slice.
 
 ## Life profile and magic routes (v0.5)
-See [Life Profile](LIFE_PROFILE.md) for the behavior history diagram. Divine faith is linear, tested faith cubic: q_f=.001+.349*f*a^3. Only deity-specific faith enters this bonus; self/work beliefs influence resolve. The image below shows the no-item, very-low-luck conditional area (not the actual spell effect).
+See [Life Profile](LIFE_PROFILE.md) for the behavior history diagram. Divine faith is linear, tested faith cubic: q_f=.001+.349*f*(.60+.40*a^3). Only deity-specific faith enters this bonus; self/work beliefs influence resolve. Full faith alone yields 60% of the divine increment (21.04% absolute conditional probability), while full tested faith is needed for 35%. The image below shows the no-item, very-low-luck conditional area (not the actual spell effect).
 
 ![Divine faith and adversity](assets/faith-adversity.svg)
 
