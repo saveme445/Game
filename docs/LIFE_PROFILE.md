@@ -34,3 +34,7 @@ Design only. Existing GUI and calculator do not implement the event ledger, beli
 
 ## Persistent bonds extension
 See [Bond system](BOND_SYSTEM.md). The MapWorld prototype records successful gift events and recipient-specific affinity reactions in save v2. Other objective life relationships, emotional dimensions, mutual partnership decisions and event interpretation remain planned.
+
+
+## Reconstruction setting and behavior
+The setting now starts in postwar reconstruction of Clausus. Keep restricted author lore out of character memories. Record individual social contacts, obligations, employment and family links separately from private appraisal, motivation and current state. An AI-declared intention is not proof of its causal motive. See WORLD_SETTING.md, BOND_SYSTEM.md, INITIAL_CAST.md and AGENT_INTENT.md. No supernatural revelation at start.
