@@ -6,9 +6,11 @@ class MagicModelTests(unittest.TestCase):
     def test_faith_linear_and_tested_cubic(self):
         base=.001
         self.assertAlmostEqual(miracle_probability(0,1,1)[0],.35)
-        self.assertAlmostEqual(miracle_probability(0,1,0)[0],base)
+        self.assertAlmostEqual(miracle_probability(0,1,0)[0],base+.349*.60)
+        self.assertAlmostEqual(miracle_probability(0,0,1)[0],base)
+        self.assertLess(miracle_probability(0,1,.99)[0],.35)
         self.assertAlmostEqual(miracle_probability(0,.5,1)[0]-base,.349*.5)
-        self.assertAlmostEqual(miracle_probability(0,1,.5)[0]-base,.349*.5**3)
+        self.assertAlmostEqual(miracle_probability(0,1,.5)[0]-base,.349*(.60+.40*.5**3))
 
     def test_item_cap_and_luck(self):
         self.assertAlmostEqual(miracle_probability(0,1,1,1)[0],.60)
