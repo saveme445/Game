@@ -7,6 +7,7 @@ import random
 ATTRIBUTES = tuple('STR END CON AGI DEX BAL REF SPD VIS HEA SML TCH TAS PER SPA INT MEM LRN CRE FOC JDG ADP PLN ITU WIL RES SCT PAT EMR CRG CHA EMP COM PSN NEG DCP LED SOC MANA_CAP MANA_REC MANA_OUT MANA_CTL MANA_SEN'.split())
 PERSONALITY = tuple('openness conscientiousness extraversion agreeableness neuroticism curiosity ambition risk_taking altruism honesty loyalty greed aggression independence competitiveness sociability'.split())
 HOME, WILD = 'World/Home', 'World/Wilderness'
+ROOMS = tuple(HOME + '/' + x for x in ('LivingRoom', 'Kitchen', 'Bathroom', 'Bedroom'))
 ITEMS = ('food', 'stone', 'wood')
 
 
@@ -66,7 +67,7 @@ class Character:
     def __post_init__(self):
         if not isinstance(self.id, str) or not self.id.strip() or not isinstance(self.name, str) or not self.name.strip():
             raise ValueError('Invalid character identity')
-        if type(self.luck) is not int or not 0 <= self.luck <= 100 or self.location not in (HOME, WILD):
+        if type(self.luck) is not int or not 0 <= self.luck <= 100 or self.location not in (HOME, WILD, *ROOMS):
             raise ValueError('Invalid luck or location')
         check_scores(self.attributes, ATTRIBUTES)
         check_scores(self.conditioning, ATTRIBUTES, 1)
