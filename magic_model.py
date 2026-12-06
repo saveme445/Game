@@ -53,4 +53,5 @@ def seal_integrity(current_max_hp, price_ratio):
 
 
 def opposing_multiplier(source, target):
+    """Tags of directly interacting effects, never tags of their owners."""
     return 3 if (source, target) in (("divinity", "seal"), ("seal", "divinity")) else 1
