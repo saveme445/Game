@@ -31,3 +31,6 @@ Count credible independent events, commitment before/after and actual choices ov
 
 ## First prototype
 Design only. Existing GUI and calculator do not implement the event ledger, belief choices, divine skills or actual demon contracts. See MAGIC_SYSTEM.md for the faith-linear/adversity-cubic probability and seal amplification. Implementation after the basic interaction and agent loop.
+
+## Persistent bonds extension
+See [Bond system](BOND_SYSTEM.md). The MapWorld prototype records successful gift events and recipient-specific affinity reactions in save v2. Other objective life relationships, emotional dimensions, mutual partnership decisions and event interpretation remain planned.
