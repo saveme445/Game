@@ -32,7 +32,10 @@ class MockPlayer:
 
 root=tk.Tk()
 errors=[]
-def report(*args): errors.append(args)
+def report(*args):
+    import traceback
+    errors.append(args)
+    traceback.print_exception(*args)
 try:
     with tempfile.TemporaryDirectory() as tmp,patch("main.Diagnostics",lambda:Diagnostics(tmp)),patch("main.OllamaPlayer",MockPlayer):
         client=GameClient(root,autostart=False)
@@ -40,6 +43,7 @@ try:
         root.update()
         button(client.screen,"開始新人生").invoke()
         root.update()
+        assert not errors,errors
         assert client.hero.location==HOME and not client.running
         assert "成熟農田" in client.farm_label.cget("text")
         assert "第 1 天" in client.time_label.cget("text")

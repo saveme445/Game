@@ -216,7 +216,7 @@ class GameClient:
         clockbar=tk.Frame(self.screen,bg=BG,padx=20,pady=6); clockbar.pack(fill="x")
         self.time_label=self.label(clockbar,"",15,GOLD,BG); self.time_label.pack(side="left")
         self.clock_hint=self.label(clockbar,"",10,MUTED,BG); self.clock_hint.pack(side="right")
-        body=tk.Frame(self.screen,bg=BG,padx=16,pady=(4,14)); body.pack(fill="both",expand=True)
+        body=tk.Frame(self.screen,bg=BG,padx=16); body.pack(fill="both",expand=True,pady=(4,14))
         side=tk.Frame(body,bg=PANEL,padx=16,pady=18,width=245)
         side.pack(side="right",fill="y",padx=(14,0)); side.pack_propagate(False)
         self.label(side,"我的人物",10,MUTED).pack(anchor="w")
