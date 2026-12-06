@@ -17,7 +17,7 @@ COLORS = ("#6da5ba", "#bf9864", "#b97883", "#9d8aba", "#90b87b", "#c3bb76")
 class PixelGame:
     def __init__(self, root):
         self.root = root
-        self.session = ObserverSession(starter_world(mapped=True))
+        self.session = ObserverSession(starter_world(mapped=True,survival=True))
         self.running = False
         self.busy = False
         self.zero_turns = 0
@@ -78,7 +78,7 @@ class PixelGame:
         ttk.Label(side,textvariable=self.object_text,wraplength=260).pack(fill="x",pady=3)
         for label,verb in (("前往選定地點","move"),("採集選定物件","gather"),("撿拾選定物件","pick_up"),
                            ("查看物件","inspect"),("使用家具","use"),
-                           ("吃食物","eat"),("休息","rest"),("等待","wait"),("放下","drop")):
+                           ("開墾農田","farm"),("收成","harvest"),("吃食物","eat"),("休息","rest"),("等待","wait"),("放下","drop")):
             ttk.Button(side,text=label,command=lambda v=verb:self.manual(v)).pack(fill="x",pady=2)
         ttk.Label(side,text="物品").pack(anchor="w")
         ttk.Combobox(side,textvariable=self.item,values=ITEMS,state="readonly").pack(fill="x")
@@ -88,6 +88,7 @@ class PixelGame:
         ttk.Button(side,text="贈送物品",command=lambda:self.manual("give")).pack(fill="x",pady=3)
         ttk.Button(side,text="自由交談",command=self.talk).pack(fill="x",pady=3)
         ttk.Button(side,text="一日承諾",command=lambda:self.talk("promise")).pack(fill="x",pady=3)
+        ttk.Button(side,text="提出新計畫",command=self.propose).pack(fill="x",pady=3)
         ttk.Button(side,text="人物資料／思考網",command=self.details).pack(fill="x",pady=3)
         log_frame=ttk.LabelFrame(root,text="世界紀事 / 開發者觀察紀錄",padding=6)
         log_frame.pack(fill="both",padx=8,pady=(0,8))
@@ -215,6 +216,15 @@ class PixelGame:
         if speech:
             self.record(actor,{"action":verb,"target":target,"text":speech},"human")
 
+    def propose(self):
+        actor=self.human.get()
+        if actor=="Observer":
+            self.status.set("請先接管角色")
+            return
+        speech=simpledialog.askstring("計畫","希望研究或建立什麼？",parent=self.root)
+        if speech:
+            self.record(actor,{"action":"propose","text":speech},"human")
+
     def manual(self,verb):
         actor=self.human.get()
         if actor=="Observer":
@@ -323,7 +333,7 @@ class PixelGame:
         objects=[o for o in self.session.world.objects.values() if o["location"]==loc]
         # Each item is drawn exactly once. Coordinates are deterministic display positions, not movement physics.
         colors={"stone":"#a3a79a","food":"#d6a85d","wood":"#9d7146","sofa":"#6e8d78","table":"#845f3f",
-                "stove":"#565d60","counter":"#ad835c","toilet":"#e4e4da","sink":"#c7d7d4","bed":"#7789aa","wardrobe":"#806044"}
+                "stove":"#565d60","counter":"#ad835c","toilet":"#e4e4da","sink":"#c7d7d4","bed":"#7789aa","wardrobe":"#806044","farm_plot":"#79603d"}
         for i,o in enumerate(objects):
             tag="obj_"+o["id"]
             if o["state"]=="furniture":
