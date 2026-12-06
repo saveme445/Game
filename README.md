@@ -93,3 +93,7 @@ Long fictional declarations are clipped to 240 characters (ellipsis marks trunca
 
 ## Clausus v0.5 world design
 See [world setting](docs/WORLD_SETTING.md) and [regions and governance](docs/REGIONS_AND_GOVERNANCE.md): same-name WEST/EAST claimants, divine-right monarchy versus elected prime minister crowned by God, traditional resources versus archaeological resources, EAST-occupied central plain, regional class opportunities, naval geography and pre-existing agricultural economy. These remain design specifications, not implemented map or political systems.
+
+
+## Clausus v0.6 regional prehistory and skill bridge
+Run `python region_bootstrap.py --seed 42 --years 4 --output regional_snapshot.json` for a separate aggregate 35-district prehistory snapshot (16 seasons, seeded weather and food ledger). This is not yet loaded into the pixel game. The identical-name states have asymmetric territory and constitutional systems; see docs/WORLD_SETTING.md and docs/REGIONS_AND_GOVERNANCE.md. skill_model.py is an experimental pure calculation bridge for aptitude, practice and spell readiness, not live skill progression/casting. The 50-test user run succeeded, but 127 real-model accepted actions ended with all six dead and no eating; the local agent/scheduler still needs survival integration and diagnosis, not a claim of intended starvation.
