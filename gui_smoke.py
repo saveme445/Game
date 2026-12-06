@@ -65,6 +65,10 @@ try:
         conv=client.conversation
         assert isinstance(conv["window"],tk.Frame)
         assert not any(isinstance(x,tk.Toplevel) for x in root.winfo_children())
+        assert conv["entry"].winfo_ismapped() and conv["entry"].winfo_height()>10
+        conv["entry"].focus_force()
+        root.update()
+        assert root.focus_get()==conv["entry"]
         conv["entry"].insert(0,"你好，你是誰？")
         client.notice("測試通知")
         assert conv["entry"].get()=="你好，你是誰？"
@@ -111,6 +115,16 @@ try:
         client.position=(FIELD_GATE[0],FIELD_GATE[1]+1)
         client.farm_panel()
         root.update()
+        client.save_dir=__import__("pathlib").Path(tmp)
+        client.save_game(); root.update()
+        button(client.overlay,"存檔 1").invoke()
+        assert (client.save_dir/"slot_1.save.json").exists()
+        client.load_game(); root.update()
+        assert button(client.overlay,"slot_1.save.json") is not None
+        client.report(); root.update()
+        button(client.overlay,"匯出回報 ZIP").invoke()
+        assert list(client.diagnostics.folder.glob("report_*.zip"))
+        assert not any(isinstance(x,tk.Toplevel) for x in root.winfo_children())
         client.menu()
         root.update()
         assert client.session is None and not client.running

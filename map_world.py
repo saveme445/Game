@@ -5,6 +5,7 @@ import json
 from behavior import evolve
 from thought_network import new_mind, attention, remember, validate_mind
 from game import Character, World, HOME, WILD, ROOMS, ITEMS
+from spatial_slots import assign_slots
 
 LIVING, KITCHEN, BATH, BED = ROOMS
 PLACES = {HOME:"家門口", WILD:"荒野", LIVING:"客廳", KITCHEN:"廚房", BATH:"廁所", BED:"臥室"}
@@ -52,6 +53,7 @@ class MapWorld(World):
         return oid
 
     def sync(self):
+        assign_slots(self.objects,HOME)
         self.ground={loc:{} for loc in LINKS}
         for c in self.characters.values():
             c.inventory={}
@@ -197,7 +199,9 @@ class MapWorld(World):
         label=obj["label"] if obj else ""
         if verb=="move": c.location=dest
         elif verb in ("gather","pick_up"): obj.update(location=None,state="carried",owner=actor)
-        elif verb=="drop": obj.update(location=c.location,state="dropped",owner=None)
+        elif verb=="drop":
+            obj.pop("tile",None)
+            obj.update(location=c.location,state="dropped",owner=None)
         elif verb=="give": obj["owner"]=target
         elif verb=="eat":
             del self.objects[obj["id"]]

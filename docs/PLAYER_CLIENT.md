@@ -6,3 +6,6 @@ Local JSONL diagnostics are written automatically; 回報 exports a local ZIP wi
 
 ## v0.3
 Single-window panels, Esc toggles settings / closes overlay. Native IME retained; Windows map keys polled only when the map has foreground focus, never during text entry. Deliberate silence has a visible ellipsis. Alternative farm approach tiles and blocked-path cooldown, revised agent prompt. OS file pickers/report dialogs remain native. Test results do not establish Windows IME compatibility or real model behavioral diversity.
+
+## v0.4
+Object tile coordinates are persisted in world records, allocated once when placed, migrated on old saves. Gathering no longer shifts neighboring objects. All player dialogs, including save slots, load, report, and export feedback, use the same window. Files are saved locally in saves/ or playtest_reports/. Dialogue controls are allocated before the expanding transcript and tested for visibility and actual focus. Opening a dialogue alone no longer cancels NPC plans; submitted speech still queues a priority request. Full interaction inbox, daily scheduling and true model verification remain pending.

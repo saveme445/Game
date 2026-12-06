@@ -1,13 +1,12 @@
 """Clausus player client — clean UI, local world, optional Ollama NPCs."""
 import queue
+from datetime import datetime
 import traceback
-from tkinter import simpledialog
 from client_support import Diagnostics,PhysicalKeys
 import random
 import threading
 import time
 import tkinter as tk
-from tkinter import filedialog, messagebox, ttk
 from pathlib import Path
 from game import HOME,WILD
 from map_world import MapWorld
@@ -27,6 +26,8 @@ class GameClient:
         self.root=root
         self.autostart=autostart
         self.diagnostics=Diagnostics()
+        self.save_dir=Path('saves')
+        self.save_dir.mkdir(exist_ok=True)
         self.root.report_callback_exception=self.callback_error
         self.npc_positions={}
         self.npc_plans={}
@@ -70,19 +71,26 @@ class GameClient:
         self.notice("發生操作錯誤，可使用問題回報保存紀錄。")
 
     def report(self):
-        description=simpledialog.askstring("問題回報","簡單描述發生什麼事（可以留空）",parent=self.root)
-        if description is None: return
-        name=filedialog.asksaveasfilename(initialfile="playtest_report.zip",defaultextension=".zip",filetypes=[("問題回報","*.zip")])
-        if not name: return
-        state=None
-        if self.session:
-            state={"minute":self.world.minute,"actor":self.actor,"location":self.hero.location,"position":self.position,
-                   "inventory":self.hero.inventory,"hp":self.hero.hp,"stamina":self.hero.stamina,"hunger":self.hero.hunger,
-                   "npc_running":self.running,"model":self.model.get(),"npc_positions":self.npc_positions}
-        try:
-            self.diagnostics.export(name,self.session.story() if self.session else "",state,description)
-            messagebox.showinfo("問題回報","已儲存 ZIP，直接把它上傳到 ChatGPT 即可。",parent=self.root)
-        except OSError as exc: messagebox.showerror("無法儲存",str(exc))
+        win=self.popup("問題回報")
+        self.label(win,"問題回報",20,GOLD).pack(pady=8)
+        self.label(win,"描述遇到的問題（可留空），回報只儲存在本機。",11,MUTED).pack(pady=5)
+        entry=tk.Text(win,height=5,bg=BG,fg=INK,insertbackground=GOLD,font=(FONT,12),wrap="word")
+        entry.pack(fill="x",padx=12,pady=8)
+        feedback=self.label(win,"",11,GOLD,wraplength=560); feedback.pack(pady=6)
+        def export():
+            state=None
+            if self.session:
+                state={"minute":self.world.minute,"actor":self.actor,"location":self.hero.location,"position":self.position,
+                       "inventory":self.hero.inventory,"hp":self.hero.hp,"stamina":self.hero.stamina,"hunger":self.hero.hunger,
+                       "npc_running":self.running,"model":self.model.get(),"npc_positions":self.npc_positions}
+            path=self.diagnostics.folder/("report_"+datetime.now().strftime("%Y%m%d_%H%M%S_%f")+".zip")
+            try:
+                self.diagnostics.export(path,self.session.story() if self.session else "",state,entry.get("1.0","end").strip())
+                feedback.config(text="已匯出："+str(path.resolve())+"\n可將 ZIP 上傳到 ChatGPT。")
+            except OSError as exc: feedback.config(text="匯出失敗："+str(exc))
+        self.button(win,"匯出回報 ZIP",export,True).pack(pady=5)
+        self.button(win,"返回",self.close_panel).pack(pady=5)
+        entry.focus_set()
 
     def clear(self):
         self.close_panel(restore=False)
@@ -103,8 +111,6 @@ class GameClient:
         self.reply_job=None
         self.conversation=None
         self.session=None
-        for child in self.root.winfo_children():
-            if isinstance(child,tk.Toplevel): child.destroy()
         self.clear()
         art=tk.Canvas(self.screen,bg="#182b35",highlightthickness=0)
         art.pack(fill="both",expand=True)
@@ -173,7 +179,7 @@ class GameClient:
         top=tk.Frame(self.screen,bg=PANEL,padx=20,pady=10); top.pack(fill="x")
         self.label(top,"CLAUSUS",17,GOLD).pack(side="left")
         self.time_label=self.label(top,"",12); self.time_label.pack(side="left",padx=24)
-        for text,fn in (("主選單",self.menu),("回報",self.report),("設定",self.settings),("存檔",self.save_game),("日誌",self.show_journal),("背包",self.show_bag)):
+        for text,fn in (("主選單",self.menu),("回報",self.report),("設定",self.settings),("存檔",self.save_game),("讀檔",self.load_game),("日誌",self.show_journal),("背包",self.show_bag)):
             self.button(top,text,fn).pack(side="right",padx=3)
         body=tk.Frame(self.screen,bg=BG,padx=16,pady=14); body.pack(fill="both",expand=True)
         side=tk.Frame(body,bg=PANEL,padx=16,pady=18,width=245)
@@ -443,6 +449,7 @@ class GameClient:
         win.place(relx=.5,rely=.5,anchor="center",relwidth=.66,relheight=.72)
         self.overlay=win
         win.lift()
+        self.physical.reset()
         win.focus_set()
         return win
 
@@ -516,10 +523,9 @@ class GameClient:
         win=self.popup(self.world.characters[target].name)
         self.label(win,self.world.characters[target].name,21,GOLD).pack(pady=15)
         box=tk.Text(win,bg=BG,fg=INK,wrap="word",font=(FONT,12),relief="flat",state="disabled")
-        box.pack(fill="both",expand=True,padx=14,pady=5)
-        status=self.label(win,"想說什麼？",10,MUTED); status.pack(pady=4)
+        status=self.label(win,"想說什麼？",10,MUTED)
         entry=tk.Entry(win,bg=BG,fg=INK,insertbackground=GOLD,font=(FONT,12),relief="flat")
-        entry.pack(fill="x",padx=14,pady=8,ipady=8)
+        entry.configure(takefocus=True)
         conversation={"window":win,"target":target,"box":box,"status":status,"entry":entry,"history":[]}
         self.conversation=conversation
         def close():
@@ -528,7 +534,8 @@ class GameClient:
             if self.reply_job is not None or conversation.get("waiting"):
                 status.config(text="上一則訊息仍在等待回覆。"); return
             speech=entry.get().strip()[:240]
-            if not speech: return
+            if not speech:
+                status.config(text="請先輸入想說的話。"); entry.focus_set(); return
             e=self.act({"action":"talk","target":target,"text":speech})
             if not e or not e["ok"]: status.config(text="對方目前無法交談。"); return
             entry.delete(0,"end")
@@ -536,15 +543,21 @@ class GameClient:
             conversation["waiting"]=True
             status.config(text="已送出，等待 NPC 思考…" if not self.busy else "已送出，正在等待目前的 AI 請求結束…")
             self.reply_job=(self.generation,conversation,speech)
+            self.npc_plans.pop(target,None)
             self.diagnostics.log("dialogue_queued",target=target,text=speech)
             entry.focus_set()
-        row=tk.Frame(win,bg=PANEL); row.pack(pady=(0,12))
+        row=tk.Frame(win,bg=PANEL); row.pack(side="bottom",pady=5)
         self.button(row,"送出訊息",send,True).pack(side="left",padx=6)
         self.button(row,"結束交談",close).pack(side="left",padx=6)
+        entry.pack(side="bottom",fill="x",padx=14,pady=8,ipady=8)
+        status.pack(side="bottom",pady=4)
+        box.configure(height=6)
+        box.pack(fill="both",expand=True,padx=14,pady=5)
+        entry.bind("<Button-1>",lambda event:entry.focus_set(),add="+")
         # Enter belongs to Chinese IME candidate confirmation; send via the explicit button.
         status.config(text="輸入中文或英文，完成選字後按送出訊息。")
         self.diagnostics.log("dialogue_open",target=target)
-        self.npc_plans.pop(target,None)
+        # Only an actual submitted message interrupts a queued plan.
         entry.focus_set()
         self.root.after_idle(lambda: entry.focus_set() if entry.winfo_exists() else None)
 
@@ -570,20 +583,45 @@ class GameClient:
         self.button(win,"返回",self.close_panel).pack(pady=4)
 
     def save_game(self):
-        name=filedialog.asksaveasfilename(defaultextension=".save.json",filetypes=[("世界存檔","*.save.json")])
-        if name:
-            try: Path(name).write_text(self.world.dumps(),encoding="utf-8"); self.notice("世界已存檔。")
-            except OSError as e: messagebox.showerror("存檔失敗",str(e))
+        if not self.session: return
+        win=self.popup("存檔")
+        self.label(win,"儲存世界",20,GOLD).pack(pady=12)
+        feedback=self.label(win,"選擇存檔欄位（會覆蓋該欄位）。",11,MUTED,wraplength=520)
+        feedback.pack(pady=8)
+        def save(slot):
+            path=self.save_dir/f"slot_{slot}.save.json"
+            tmp=path.with_suffix(".tmp")
+            try:
+                tmp.write_text(self.world.dumps(),encoding="utf-8")
+                tmp.replace(path)
+                feedback.config(text=f"存檔 {slot} 已儲存。")
+                self.notice(f"存檔 {slot} 已儲存。")
+            except OSError as exc: feedback.config(text="存檔失敗："+str(exc))
+        for i in range(1,4):
+            self.button(win,f"存檔 {i}",lambda slot=i:save(slot),True).pack(fill="x",padx=80,pady=6)
+        self.button(win,"返回",self.close_panel).pack(pady=8)
 
     def load_game(self):
-        name=filedialog.askopenfilename(filetypes=[("世界存檔","*.save.json"),("JSON","*.json")])
-        if name:
-            try: self.open_world(MapWorld.loads(Path(name).read_text(encoding="utf-8")))
-            except (OSError,ValueError,KeyError,TypeError) as e: messagebox.showerror("讀檔失敗",str(e))
+        win=self.popup("讀檔")
+        self.label(win,"繼續遊戲",20,GOLD).pack(pady=12)
+        feedback=self.label(win,"選擇本機存檔。舊存檔可放入 saves 資料夾。",11,MUTED,wraplength=520)
+        feedback.pack(pady=8)
+        def load(path):
+            try: self.open_world(MapWorld.loads(path.read_text(encoding="utf-8")))
+            except (OSError,ValueError,KeyError,TypeError) as exc: feedback.config(text="讀檔失敗："+str(exc))
+        files=sorted(self.save_dir.glob("*.save.json"))
+        if not files: self.label(win,"尚無存檔",12).pack(pady=12)
+        for path in files[:6]:
+            self.button(win,path.name,lambda p=path:load(p)).pack(fill="x",padx=60,pady=5)
+        self.button(win,"返回",self.close_panel).pack(pady=8)
 
     def export_story(self):
-        name=filedialog.asksaveasfilename(defaultextension=".md")
-        if name: Path(name).write_text(self.session.story(),encoding="utf-8")
+        path=self.diagnostics.folder/("chronicle_"+datetime.now().strftime("%Y%m%d_%H%M%S_%f")+".md")
+        try:
+            path.write_text(self.session.story(),encoding="utf-8")
+            self.close_panel()
+            self.notice("紀事已匯出："+str(path))
+        except OSError as exc: self.notice("匯出失敗："+str(exc))
 
     def request(self):
         if self.busy or self.session is None: return
@@ -597,7 +635,7 @@ class GameClient:
             if self.world.characters[actor].hp<=0 or self.world.characters[actor].location!=self.hero.location:
                 self.finish_dialogue(conversation,None,"對方已無法交談。"); return
         elif self.running:
-            reserved=self.conversation["target"] if self.conversation and self.conversation["window"].winfo_exists() else None
+            reserved=self.conversation["target"] if self.conversation and self.conversation.get("waiting") else None
             actor=None
             for _ in self.world.characters:
                 cid=session.next_actor(self.actor)
@@ -642,7 +680,7 @@ class GameClient:
             self.refresh()
         if not self.running or now-self.last_walk<.22: return
         self.last_walk=now
-        reserved=self.conversation["target"] if self.conversation and self.conversation["window"].winfo_exists() else None
+        reserved=self.conversation["target"] if self.conversation and self.conversation.get("waiting") else None
         for cid,plan in list(self.npc_plans.items()):
             c=self.world.characters[cid]
             if c.hp<=0 or cid==reserved:
@@ -716,7 +754,7 @@ class GameClient:
                         self.notice("NPC 暫時無法思考，將稍後重試。")
                         self.actor_ready[actor]=self.world.minute+10
                     elif self.running and still_feasible(self.world,snapshot,actor,result["action"],self.actor):
-                        reserved=self.conversation["target"] if self.conversation and self.conversation["window"].winfo_exists() else None
+                        reserved=self.conversation["target"] if self.conversation and self.conversation.get("waiting") else None
                         if actor!=reserved:
                             self.npc_plans[actor]={"action":result["action"],"declaration":result,"snapshot":snapshot}
                     self.refresh()

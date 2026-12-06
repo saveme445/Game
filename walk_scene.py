@@ -17,17 +17,7 @@ def layout(world, location):
     doors={dest:(3+6*i,HEIGHT-1) for i,dest in enumerate(LINKS[location])}
     people={cid:(2+4*(i%7),14-(i//7)) for i,cid in enumerate(world.characters)
             if world.characters[cid].location==location and world.characters[cid].hp>0}
-    objs=sorted((o for o in world.objects.values() if o["location"]==location),
-                key=lambda o:int(o["id"][1:]))
-    fields=[o for o in objs if o["kind"]=="farm_plot"]
-    positions={o["id"]:(7+i%6,6+i//6) for i,o in enumerate(fields)}
-    others=[o for o in objs if o["kind"]!="farm_plot"]
-    left=15 if location==HOME else 1
-    spaced=[(x,y) for y in range(1,12,2) for x in range(left,WIDTH-1,2)]
-    extra=[(x,y) for y in range(1,13) for x in range(left,WIDTH-1) if (x,y) not in spaced]
-    slots=spaced+extra
-    for i,o in enumerate(others):
-        positions[o["id"]]=slots[i%len(slots)]
+    positions={o["id"]:tuple(o["tile"]) for o in world.objects.values() if o["location"]==location}
     return {"doors":doors,"objects":positions,"people":people,
             "field_gate":FIELD_GATE if location==HOME and world.survival else None}
 
