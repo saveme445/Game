@@ -6,6 +6,7 @@ from behavior import evolve
 from thought_network import new_mind, attention, remember, validate_mind
 from game import Character, World, HOME, WILD, ROOMS, ITEMS
 from spatial_slots import assign_slots
+import daily_life as dl
 
 LIVING, KITCHEN, BATH, BED = ROOMS
 PLACES = {HOME:"家門口", WILD:"荒野", LIVING:"客廳", KITCHEN:"廚房", BATH:"廁所", BED:"臥室"}
@@ -28,6 +29,8 @@ class MapWorld(World):
         self.survival=survival
         # Player client owns the clock; legacy tests retain action-based time.
         self.realtime=False
+        self.living=False
+        self.daily={}
         self.projects=[]
         self.objects = {}
         self.serial = 0
@@ -44,6 +47,23 @@ class MapWorld(World):
                 for _ in range(count):
                     self.add(item,None,"carried",owner=c.id)
         self.sync()
+
+    @property
+    def grow_minutes(self): return dl.GROW_MINUTES if self.living else FARM_GROW_MINUTES
+
+    def enable_living(self,new=False):
+        if self.living: return
+        self.living=True
+        self.daily={cid:dl.new_state() for cid in self.characters}
+        if new:
+            self.minute=480
+            for _ in range(max(0,len(self.characters)-1)): self.add("bed",BED,"furniture",label="床",use="rest")
+            for cid in self.characters:
+                for _ in range(5): self.add("food",None,"carried",owner=cid)
+            self.sync()
+
+    def current_activity(self,actor):
+        return dl.active(self.daily[actor],self.minute) if self.living else "awake"
 
     def add(self,kind,loc,state,size=1,owner=None,label=None,use=None):
         self.serial+=1
@@ -85,9 +105,16 @@ class MapWorld(World):
             obs["food_production"]={"location":HOME,"capacity":FARM_CAPACITY,"planted":len(plots),
                 "free":FARM_CAPACITY-len(plots),"ready":len(ready),
                 "next_ready_minute":min((o["ready_minute"] for o in plots if o["ready_minute"]>self.minute),default=None),
-                "yield_per_plot":FARM_YIELD,"grow_minutes":FARM_GROW_MINUTES,
+                "yield_per_plot":FARM_YIELD,"grow_minutes":self.grow_minutes,
                 "farm_batches":[n for n in FARM_BATCHES if c.location==HOME and n<=FARM_CAPACITY-len(plots) and 8*n<=c.stamina],
                 "harvest_batches":[n for n in FARM_BATCHES if c.location==HOME and n<=len(ready) and 8*n<=c.stamina]}
+        if self.living:
+            obs["daily"]={**self.daily[actor],"activity":self.current_activity(actor),"phase":dl.phase(self.minute)}
+            occupied={d["object_id"] for cid,d in self.daily.items() if cid!=actor and self.current_activity(cid)!="awake"}
+            obs["sleep_beds"]=[o["id"] for o in obs["objects"] if o["kind"]=="bed" and o["id"] not in occupied]
+            obs["occupied_furniture"]=list(occupied-{None})
+            obs["room_routes"]={"bedroom":BED,"living_room":LIVING,"wilderness":WILD,"farm":HOME}
+            if c.hp>0: obs["actions"]+=["sleep","wake"]
         obs["thought_context"]=attention(self.minds[actor],obs)
         return obs
 
@@ -122,6 +149,9 @@ class MapWorld(World):
         c=self.characters[actor]; verb=action.get("action")
         if verb=="observe": return result(True,"Observed",observation=self.observe(actor))
         if c.hp<=0: return result(False,"Character cannot act")
+        if self.living and self.current_activity(actor)!="awake" and verb not in ("wake","inspect","talk"):
+            return result(False,"Finish or interrupt current rest first")
+        if self.living and self.current_activity(actor)=="sleep" and verb=="talk": return result(False,"Character is asleep")
         oid=action.get("object_id")
         obj=self.objects.get(oid) if isinstance(oid,str) else None
         item=action.get("item")
@@ -136,12 +166,21 @@ class MapWorld(World):
             dest=action.get("destination")
             if dest not in LINKS[c.location]: return result(False,"Not an adjacent location")
             mins,cost=(30,5) if WILD in (dest,c.location) else (2,0)
+        elif verb=="wake":
+            if not self.living or self.current_activity(actor)=="awake": return result(False,"Already awake")
+            dl.interrupt(self.daily[actor],self.minute)
+            return result(True,"Activity interrupted")
+        elif verb=="sleep":
+            if not self.living or obj is None or obj["kind"]!="bed" or obj["location"]!=c.location: return result(False,"Suitable bed required")
+            if any(d["object_id"]==oid and self.current_activity(cid)!="awake" for cid,d in self.daily.items() if cid!=actor): return result(False,"Furniture occupied")
+            mins=480
         elif verb in ("gather","pick_up","inspect","use"):
             if obj is None or obj["location"]!=c.location: return result(False,"Object not present")
             if verb=="inspect": return result(True,obj["label"]+" inspected",object_label=obj["label"])
             if verb=="use":
                 if obj["state"]!="furniture" or obj["use"]!="rest": return result(False,"No active use yet")
                 mins=60
+                if self.living and any(d["object_id"]==oid and self.current_activity(cid)!="awake" for cid,d in self.daily.items() if cid!=actor): return result(False,"Furniture occupied")
             else:
                 expected="natural" if verb=="gather" else "dropped"
                 if obj["state"]!=expected: return result(False,"Wrong object interaction")
@@ -209,10 +248,10 @@ class MapWorld(World):
         elif verb=="farm":
             for _ in range(units):
                 oid=self.add("farm_plot",HOME,"furniture",label="農田")
-                self.objects[oid]["ready_minute"]=self.minute+mins+FARM_GROW_MINUTES
+                self.objects[oid]["ready_minute"]=self.minute+mins+self.grow_minutes
         elif verb=="harvest":
             for _ in range(FARM_YIELD*units): self.add("food",None,"carried",owner=actor)
-            for plot in ready[:units]: plot["ready_minute"]=self.minute+mins+FARM_GROW_MINUTES
+            for plot in ready[:units]: plot["ready_minute"]=self.minute+mins+self.grow_minutes
             produced=FARM_YIELD*units
         elif verb=="seize_food":
             # Fixed abstract game costs; the defender can resist, and no food is created.
@@ -229,11 +268,14 @@ class MapWorld(World):
             self.life_events.append({"type":"food_conflict","minute":self.minute+mins,"actor":actor,**conflict})
         elif verb=="propose":
             self.projects.append({"actor":actor,"minute":self.minute+mins,"text":speech,"status":"pending_review"})
-        elif verb in ("rest","use"):
-            c.stamina=min(c.max_stamina,c.stamina+(10 if c.location==WILD else 20))
+        elif verb in ("rest","use","sleep"):
+            if self.living:
+                self.daily[actor].update(activity="sleep" if verb=="sleep" else "relax",until=self.minute+mins,object_id=oid)
+            else:
+                c.stamina=min(c.max_stamina,c.stamina+(10 if c.location==WILD else 20))
         if not self.realtime:
             self.advance_time(mins,actor,verb)
-        elif verb in ("rest","use") and c.hunger<40:
+        elif not self.living and verb in ("rest","use") and c.hunger<40:
             c.hp=min(100,c.hp+mins/60)
         if verb=="give": self.gift_impression(actor,target,item)
         self.sync()
@@ -242,6 +284,7 @@ class MapWorld(World):
 
     def advance_time(self,mins,actor=None,verb=None):
         if type(mins) is not int or mins<0: raise ValueError("Invalid elapsed minutes")
+        previous=self.minute
         self.minute+=mins
         for x in self.characters.values():
             if self.survival and x.hp<=0: continue
@@ -250,15 +293,16 @@ class MapWorld(World):
                 # Fictional health units; damage accrues only during time at the hunger cap.
                 starvation_minutes=max(0,(raw-100)*30)
                 x.hp=max(0,x.hp-starvation_minutes/60*2)
-                if x.id==actor and verb in ("rest","use") and raw<40:
+                if not self.living and x.id==actor and verb in ("rest","use") and raw<40:
                     x.hp=min(100,x.hp+mins/60)
             x.hunger=min(100,raw)
+            if self.living and x.hp>0: dl.advance(x,self.daily[x.id],previous,self.minute)
 
 
     def dumps(self):
         return json.dumps({"version":2,"minute":self.minute,"serial":self.serial,"objects":self.objects,
                            "characters":[asdict(c) for c in self.characters.values()],
-                           "bonds":self.bonds,"life_events":self.life_events,"minds":self.minds,"survival":self.survival,"projects":self.projects},allow_nan=False)
+                           "bonds":self.bonds,"life_events":self.life_events,"minds":self.minds,"survival":self.survival,"projects":self.projects,"living":self.living,"daily":self.daily},allow_nan=False)
 
     @classmethod
     def loads(cls,data):
@@ -268,6 +312,10 @@ class MapWorld(World):
             raise ValueError("Invalid time or object counter")
         w=cls([Character(**c) for c in s["characters"]],survival=s.get("survival",False))
         w.projects=s.get("projects",[])
+        w.living=s.get("living",False)
+        if w.living:
+            if set(s.get("daily",{}))!=set(w.characters): raise ValueError("Invalid daily owners")
+            w.daily={cid:dl.validate(d) for cid,d in s["daily"].items()}
         if not w.characters: raise ValueError("Empty world")
         w.objects=s["objects"]; w.serial=s["serial"]
         for oid,o in w.objects.items():

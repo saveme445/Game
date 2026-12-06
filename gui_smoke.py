@@ -43,7 +43,7 @@ try:
         assert client.hero.location==HOME and not client.running
         assert "成熟農田" in client.farm_label.cget("text")
         # Inspect a mature field using E flow, not a direct engine harvest.
-        oid=next(o["id"] for o in client.world.objects.values() if o["kind"]=="farm_plot" and o["ready_minute"]==0)
+        oid=next(o["id"] for o in client.world.objects.values() if o["kind"]=="farm_plot" and o["ready_minute"]<=client.world.minute)
         client.position=client.scene()["objects"][oid]
         client.selected=oid
         old=client.hero.inventory["food"]

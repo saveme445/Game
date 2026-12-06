@@ -11,6 +11,8 @@ ERRORS={
     "Object not present":"物件已經不在這裡",
     "Recipient unavailable":"對方已離開或無法交談",
     "Character cannot act":"人物無法行動",
+    "Finish or interrupt current rest first":"請先按 R 結束休息",
+    "Furniture occupied":"家具正在被使用",
 }
 
 def relevant_event(event, actor):
@@ -23,7 +25,10 @@ def player_feedback(event):
     if verb=="harvest": return f"收成完成！食物 +{event['produced']}"
     if verb=="farm": return f"開墾完成！新增 {event['units']} 塊農田，作物開始生長。"
     if verb=="eat": return "吃了一份食物，飢餓降低。"
-    if verb=="rest": return "休息完成，體力恢復。"
+    if verb=="rest": return "開始休息。" if event.get("minutes") else "休息完成。"
+    if verb=="sleep": return "開始睡覺，按 R 可提早起床。"
+    if verb=="wake": return "結束休息。"
+    if event.get("message")=="Finish or interrupt current rest first": return "請先按 R 結束休息。"
     if verb=="talk": return f"{event['name']}：{event['action']['text']}"
     return event_sentence(event)
 

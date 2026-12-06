@@ -2,6 +2,7 @@
 import queue
 from datetime import datetime
 from report_upload import upload_report
+import daily_life as dl
 import traceback
 from client_support import Diagnostics,PhysicalKeys
 import random
@@ -177,6 +178,7 @@ class GameClient:
         self.generation+=1
         self.session=ObserverSession(world)
         world.realtime=True
+        world.enable_living(new=new)
         self.npc_positions={}
         self.npc_plans={}
         self.actor_ready={}
@@ -213,7 +215,7 @@ class GameClient:
         self.label(side,"我的人物",10,MUTED).pack(anchor="w")
         self.name_label=self.label(side,"",20,GOLD); self.name_label.pack(anchor="w",pady=(3,16))
         self.stats={}
-        for key,title,color in (("hp","生命",RED),("stamina","體力",GREEN),("hunger","飢餓","#d8b56b"),("mana","魔力","#80a8d3")):
+        for key,title,color in (("hp","生命",RED),("stamina","體力",GREEN),("hunger","飢餓","#d8b56b"),("mana","魔力","#80a8d3"),("sleep","睡意","#b79cc9")):
             row=tk.Frame(side,bg=PANEL); row.pack(fill="x",pady=(8,3))
             self.label(row,title,11).pack(side="left")
             val=self.label(row,"",10,MUTED); val.pack(side="right")
@@ -236,7 +238,7 @@ class GameClient:
         row=tk.Frame(bottom,bg=PANEL); row.pack(fill="x")
         self.label(row,"WASD / 方向鍵  移動",11,MUTED).pack(side="left",padx=(0,18))
         for key,text,fn in (("E","互動",self.interact),("F","吃飯",lambda:self.act({"action":"eat"})),
-                            ("R","休息",lambda:self.act({"action":"rest"})),("T","採收",self.harvest_selected)):
+                            ("R","休息",self.rest_or_wake),("T","採收",self.harvest_selected)):
             self.button(row,key+"  "+text,fn,key=="E").pack(side="left",padx=3)
         self.refresh()
         self.root.after_idle(self.refresh)
@@ -259,9 +261,9 @@ class GameClient:
     def refresh(self):
         if not hasattr(self,"canvas") or not self.canvas.winfo_exists(): return
         c=self.hero
-        self.time_label.config(text=clock(self.world.minute)+"  ·  "+PLACES[c.location])
+        self.time_label.config(text=clock(self.world.minute)+"  ·  "+dl.phase(self.world.minute)+"  ·  "+PLACES[c.location])
         self.name_label.config(text=c.name)
-        for key,value,cap in (("hp",c.hp,100),("stamina",c.stamina,c.max_stamina),("hunger",c.hunger,100),("mana",c.mana,c.attributes["MANA_CAP"])):
+        for key,value,cap in (("hp",c.hp,100),("stamina",c.stamina,c.max_stamina),("hunger",c.hunger,100),("mana",c.mana,c.attributes["MANA_CAP"]),("sleep",self.world.daily[self.actor]["sleep_pressure"],100)):
             val,bar,col=self.stats[key]
             val.config(text=f"{value:.0f} / {cap:.0f}")
             bar.delete("all")
@@ -294,16 +296,17 @@ class GameClient:
         def txt(x,y,t,col=INK,fs=.36):
             cv.create_text(ox+x*size,oy+y*size,text=t,fill=col,font=(FONT,max(9,int(size*fs)),"bold"))
         outdoor=self.hero.location in (HOME,WILD)
-        rect(0,0,WIDTH,HEIGHT,"#64845c" if outdoor else "#a58b68")
+        night=dl.phase(self.world.minute)=="夜晚"
+        rect(0,0,WIDTH,HEIGHT,("#354e52" if night else "#64845c") if outdoor else "#a58b68")
         for y in range(HEIGHT):
             for x in range(WIDTH):
                 q=(x*17+y*31)%11
-                if outdoor and q<4: rect(x+.12,y+.18,x+.25,y+.31,"#759168")
+                if outdoor and q<4: rect(x+.12,y+.18,x+.25,y+.31,"#456368" if night else "#759168")
                 if not outdoor: rect(x,y+.92,x+1,y+.97,"#8c7558")
         # Decorative paths are traversable; collision remains the engine adapter's objects.
         if outdoor:
-            rect(0,15,WIDTH,17,"#b4a27a")
-            rect(12,11.8,14,16,"#b4a27a")
+            rect(0,15,WIDTH,17,"#727f78" if night else "#b4a27a")
+            rect(12,11.8,14,16,"#727f78" if night else "#b4a27a")
         for dest,(x,y) in s["doors"].items():
             rect(x-.1,y-.15,x+1.1,y+1,"#3a4b4c")
             rect(x+.12,y+.05,x+.88,y+.97,"#756044")
@@ -348,7 +351,8 @@ class GameClient:
                 activity="移動中" if cid in self.npc_plans else self.npc_activity.get(cid,"") if self.actor_ready.get(cid,0)>self.world.minute else ""
                 if activity: txt(x+.5,y+1.16,activity,MUTED,.29)
         opts=self.choices()
-        self.hint.config(text="E  ·  "+opts[0]["label"] if opts else "靠近物件、門口或村民，即可互動")
+        rest=self.world.current_activity(self.actor)
+        self.hint.config(text="R · 結束睡眠或休息" if rest!="awake" else "E  ·  "+opts[0]["label"] if opts else "靠近物件、門口或村民，即可互動")
         if opts:
             x,y=opts[0]["tile"]
             rect(x-.05,y-.05,x+1.05,y+1.05,"",GOLD)
@@ -375,19 +379,23 @@ class GameClient:
         if self.overlay is not None and self.overlay.winfo_exists(): return
         if self.physical.available and k in ("w","a","s","d","up","down","left","right","e","f","r","t","b"): return "break"
         dirs={"w":"up","s":"down","a":"left","d":"right","up":"up","down":"down","left":"left","right":"right"}
-        if k in dirs and self.hero.hp>0:
+        if k in dirs and self.hero.hp>0 and self.world.current_activity(self.actor)=="awake":
             s=self.scene()
             blocked=walkable_blocks(self.world,s,self.actor)
             self.position=step(self.position,dirs[k],blocked)
             self.selected=None
             self.draw()
         elif k=="e": self.interact()
-        elif k in ("f","r"): self.act({"action":{"f":"eat","r":"rest"}[k]})
+        elif k=="f": self.act({"action":"eat"})
+        elif k=="r": self.rest_or_wake()
         elif k=="t": self.harvest_selected()
         elif k=="b": self.show_bag()
         elif k=="escape": return self.escape()
         else: return
         return "break"
+
+    def rest_or_wake(self):
+        self.act({"action":"wake" if self.world.current_activity(self.actor)!="awake" else "rest"})
 
     def act(self,action):
         if not reachable(self.scene(),self.position,action,self.world):
@@ -487,12 +495,12 @@ class GameClient:
             self.physical.reset(); return
         held,pressed=self.physical.read()
         dirs={"w":"up","s":"down","a":"left","d":"right","up":"up","down":"down","left":"left","right":"right"}
-        if now-self.last_physical_move>=.14 and self.hero.hp>0:
+        if now-self.last_physical_move>=.14 and self.hero.hp>0 and self.world.current_activity(self.actor)=="awake":
             direction=next((dirs[k] for k in dirs if k in held),None)
             if direction:
                 self.position=step(self.position,direction,walkable_blocks(self.world,self.scene(),self.actor))
                 self.selected=None; self.draw(); self.last_physical_move=now
-        for k,fn in (("e",self.interact),("f",lambda:self.act({"action":"eat"})),("r",lambda:self.act({"action":"rest"})),("t",self.harvest_selected),("b",self.show_bag)):
+        for k,fn in (("e",self.interact),("f",lambda:self.act({"action":"eat"})),("r",self.rest_or_wake),("t",self.harvest_selected),("b",self.show_bag)):
             if k in pressed:
                 fn(); break
 
@@ -665,7 +673,7 @@ class GameClient:
             actor=None
             for _ in self.world.characters:
                 cid=session.next_actor(self.actor)
-                if cid is not None and cid!=reserved and cid not in self.npc_plans and self.actor_ready.get(cid,0)<=self.world.minute:
+                if cid is not None and cid!=reserved and cid not in self.npc_plans and self.actor_ready.get(cid,0)<=self.world.minute and self.world.current_activity(cid)=="awake":
                     actor=cid; break
             if actor is None: return
         else: return
@@ -738,7 +746,7 @@ class GameClient:
             before=c.location
             e=self.session.act(cid,action,"ai",plan["declaration"])
             self.actor_ready[cid]=self.world.minute+max(2,e["minutes"])
-            self.npc_activity[cid]={"rest":"休息","wait":"等待","farm":"耕作","harvest":"收成","talk":"交談","use":"休息","eat":"吃飯","gather":"採集"}.get(action["action"],"")
+            self.npc_activity[cid]={"sleep":"睡覺","rest":"休息","wait":"等待","farm":"耕作","harvest":"收成","talk":"交談","use":"休息","eat":"吃飯","gather":"採集"}.get(action["action"],"")
             if c.location!=before:
                 self.npc_positions[cid]=(c.location,spawn_for(self.world,cid,before))
             self.diagnostics.log("action",event=e)

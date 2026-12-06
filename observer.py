@@ -66,6 +66,8 @@ def event_sentence(event):
         return f"{name} 使用{item}休息。"
     if verb == "eat":
         return f"{name} 吃了一份食物。"
+    if verb == "sleep": return f"{name} 上床睡覺。"
+    if verb == "wake": return f"{name} 結束休息。"
     if verb == "rest":
         return f"{name} 休息了一段時間。"
     if verb == "wait":

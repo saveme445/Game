@@ -42,7 +42,7 @@ def step(position,direction,blocked=()):
 def interaction_tile(scene, action):
     verb=action.get("action")
     if verb=="move": return scene["doors"].get(action.get("destination"))
-    if verb in ("inspect","gather","pick_up","use"): return scene["objects"].get(action.get("object_id"))
+    if verb in ("inspect","gather","pick_up","use","sleep"): return scene["objects"].get(action.get("object_id"))
     if verb in ("talk","promise","give","seize_food"): return scene["people"].get(action.get("target"))
     if verb in ("farm","harvest"): return scene["field_gate"]
     return None
@@ -58,7 +58,7 @@ def reachable(scene, position, action, world=None):
             return any(adjacent(position,tile) and world.objects[oid]["kind"]=="farm_plot"
                        for oid,tile in scene["objects"].items())
         return False
-    if verb in ("move","inspect","gather","pick_up","use","talk","promise","give","seize_food"):
+    if verb in ("move","inspect","gather","pick_up","use","sleep","talk","promise","give","seize_food"):
         return adjacent(position,interaction_tile(scene,action))
     return True
 
@@ -72,7 +72,7 @@ def seed_existing_crops(world, count=9):
     for i in range(count):
         oid=world.add("farm_plot",HOME,"furniture",label="農田")
         # Established fields at different growth phases: never start with all fields empty.
-        world.objects[oid]["ready_minute"]=world.minute+(i%3)*(FARM_GROW_MINUTES//3)
+        world.objects[oid]["ready_minute"]=world.minute+(i%3)*(world.grow_minutes//3)
     world.sync()
 
 
@@ -93,7 +93,8 @@ def interaction_choices(world,scene,position,actor,selected=None):
         else:
             verb={"natural":"gather","dropped":"pick_up"}.get(o["state"],
                          "use" if o["use"]=="rest" else "inspect")
-        name={"gather":"採集","pick_up":"撿拾","use":"使用","inspect":"查看","harvest":"收成"}[verb]
+        if world.living and o["kind"]=="bed": verb="sleep"
+        name={"gather":"採集","pick_up":"撿拾","use":"使用","inspect":"查看","harvest":"收成","sleep":"睡覺"}[verb]
         options.append({"kind":"object","tile":tile,"id":oid,"verb":verb,"label":name+" "+o["label"]})
     from map_world import PLACES
     for dest,tile in scene["doors"].items():
