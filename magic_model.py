@@ -9,12 +9,21 @@ def unit(value):
     return value
 
 
+def faith_components(divine_faith, tested_faith):
+    """Additive faith potential and multiplicative adversity modifier."""
+    f, a = map(unit, (divine_faith, tested_faith))
+    faith_bonus = .60 * f
+    adversity_multiplier = 1 + (2/3) * a**3
+    return faith_bonus, adversity_multiplier
+
+
 def miracle_probability(luck, divine_faith, tested_faith, item=0):
     """Return overall potential R>50 probability and conditional low-luck mass."""
     l, f, a, d = map(unit, (luck, divine_faith, tested_faith, item))
     t = max(0, min(1, (100*l-10)/70))
     w = t*t*(3-2*t)
-    qf = .001 + .349*f*(.60+.40*a**3)
+    faith_bonus, adversity_multiplier = faith_components(f, a)
+    qf = .001 + .349 * faith_bonus * adversity_multiplier
     q = qf + (.6-qf)*d
     return (1-w)*q, q
 
