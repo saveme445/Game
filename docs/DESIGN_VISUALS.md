@@ -162,3 +162,10 @@ flowchart LR
 ```
 
 Use matched profiles and repeated seeded experiments: interest in stones; work interest vs skill/duty; stamina at fixed absolute vs relative effort; conditioning loss while studying; out-of-order knowledge; rare miracle probabilities; cost validation; rumor vs fact; blinded human vs AI interaction. These are planned experiments, not measured behavior. Current code only implements the small schema/action slice.
+
+## Life profile and magic routes (v0.5)
+See [Life Profile](LIFE_PROFILE.md) for the behavior history diagram. Divine faith is linear, tested faith cubic: q_f=.001+.349*f*a^3. Only deity-specific faith enters this bonus; self/work beliefs influence resolve. The image below shows the no-item, very-low-luck conditional area (not the actual spell effect).
+
+![Divine faith and adversity](assets/faith-adversity.svg)
+
+Divinity and curse seals counter each other's tagged effects at 3x once per direct interaction. Seals amplify paid eligible costs nonlinearly: A(r)=r^(ln(10)/ln(3)); paying 3x yields 10x. A provisional durable maximum-HP cost is 5% per unit above the original price ratio, giving 10% loss at 3x, with separate recovery mechanics planned. The seal route is distinct from miraculous luck. See MAGIC_SYSTEM.md for constraints.
