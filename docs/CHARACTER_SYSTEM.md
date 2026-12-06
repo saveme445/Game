@@ -46,3 +46,6 @@ Create/save/load human- or AI-controlled characters with identical schema, valid
 
 ## Faith and adversity history (design extension)
 Fictional devotion and adversity-tested faith are separate from personality, interests, and current resolve. Preserve verified world-event history and meaningful commitment decisions; sustained faith through serious adversity, not repeated prayers or manufactured setbacks, qualifies for miracle probability bonuses. Store belief-specific obligations and changes privately. See [magic system](MAGIC_SYSTEM.md). These fields and event mechanics are not yet implemented.
+
+## Life profile and belief routes (v0.5 extension)
+Beliefs can concern gods, self, work, family or ideals. Non-divine beliefs influence resolve rather than divine miracle probability; pragmatism and demon contracts are distinct. See [Life Profile](LIFE_PROFILE.md) for event history, behavior profiling and contract mechanics. These remain design only.
