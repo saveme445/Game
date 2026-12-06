@@ -1,4 +1,4 @@
-# Bonds — 人生羈絆 v0.1
+# Bonds — 人生羈絆 v0.2
 
 Relationships are not a single universal reward meter. Separate objective links (family, spouse/partner, friend commitments, coworkers, supervisor/subordinate, teacher/student, contracts) from directional subjective appraisal. A and B may see the same relationship very differently. Some links are reciprocal (mutually agreed partnership), others directional (teacher/student) or objective (kinship, employment); not every link is chosen or affectionate. Multiple roles can coexist. Do not equate legal status with personal feelings.
 
@@ -10,3 +10,15 @@ Adult characters may develop romantic attraction to someone other than an existi
 
 ## Implemented first slice
 In MapWorld, a successful gift creates a durable directed recipient->giver impression and life-event record; default affinity=0, trust=0, roles=[], gifts=0. Prototype delta=(2*agreeableness + 2*relevance_or_need - 3*independence)/(1+previous_gifts/3), with personality normalized to [0,1], relevant item name matching interests or food hunger>=20, and affinity clamped [-100,100]. This is an illustrative appraisal function, not a final psychological model: some unsolicited gifts reduce affinity; others increase it. Giver's affinity is not automatically updated. No trust or role transition yet. Private own relationships go to the model; not other people's appraisals. Save version 2 retains gift life events. Developer observation can inspect them. Future: event evaluation, memory retrieval, free dialogue, social perception, role graph, adult relationship decisions, family and employment institutions, and relationship-specific tests.
+
+
+## Expanded social and behavioral model (design)
+Do not attempt to explain all behavior using interpersonal affinity. Distinguish directed appraisal, durable character dispositions, current needs and affect, social history, beliefs and contextual opportunities.
+
+Directed appraisal may include signed affinity/trust/respect, familiarity, attraction, attachment, perceived reciprocity, obligation, grievance, resentment, envy, jealousy, perceived threat, possessiveness, perceived dependence, perceived rejection and boundaries. These are distinct from objective role links, group identity and actual events. No single emotion or personality trait determines behavior.
+
+Character-level dispositions can include autonomy, self-control, conscientiousness, empathy, impulsivity, frustration tolerance, risk tolerance, commitment, status seeking, reciprocity norms, dominance, novelty seeking, avoidance, and willingness to violate local norms; existing overlapping attributes/personality values should be reused rather than duplicated. Values and moral beliefs are open-ended, with provenance and history. Acute conditions may include fatigue, stress, boredom, motivation, perceived helplessness, anger, hope, perceived isolation, insecurity and goal conflict. Do not treat real-world psychiatric diagnoses as predictors of violence or assign clinical labels from numerical game traits.
+
+Emergent fictional patterns may include intense possessive attachment, jealousy and relationship conflict (sometimes called yandere in fiction), withdrawing from work, refusing obligations, unproductive idle routines, unusual hobbies, rule violations and fictional public-safety incidents. They require choices and context, not a fixed threshold, not a mandatory character archetype, not a detailed real-world attack planner. Future harmful actions are abstract game mechanics with world-validated consequences, witnesses, prevention, accountability, and recovery; no operational real-world methods. A character may have strong negative emotions without harming anyone. Inactivity is a valid choice when consistent with conditions, not an error to forcibly correct. No person must be productive or romantically interested.
+
+Record social contacts for each character independently: observed counterpart, time, location, event ID, action, observed outcome, self interpretation, known or uncertain role, and recency. Actual kinship/partnership/employment links are separate; unknown remains unknown. Do not assume all pairs know one another. See INITIAL_CAST.md and AGENT_INTENT.md. Existing MapWorld gift function is unchanged and only implements affinity plus gift history; expanded dimensions remain design only.
