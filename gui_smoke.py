@@ -45,6 +45,12 @@ try:
         root.update()
         assert not errors,errors
         assert client.hero.location==HOME and not client.running
+        assert "認識村民" in client.guide.cget("text")
+        client.toggle_guide(); assert client.guide.cget("text")==""
+        client.toggle_guide()
+        client.rest_or_wake(); assert client.world.current_activity(client.actor)=="relax"
+        assert "結束休息" in client.rest_button.cget("text")
+        client.rest_or_wake(); assert client.world.current_activity(client.actor)=="awake"
         assert "成熟農田" in client.farm_label.cget("text")
         assert "第 1 天" in client.time_label.cget("text")
         assert client.time_label.winfo_ismapped()
@@ -76,9 +82,12 @@ try:
         # Chinese text through real Entry widget and Send button; notification must not steal focus.
         p=client.scene()["people"]["d"]
         client.position=(p[0],p[1]+1)
+        incoming=client.session.act("d",{"action":"talk","target":"a","text":"你今天還好嗎？"},"ai")
+        client.record_event(incoming)
         client.open_dialogue("d")
         root.update()
         conv=client.conversation
+        assert "你今天還好嗎？" in conv["box"].get("1.0","end")
         assert isinstance(conv["window"],tk.Frame)
         assert not any(isinstance(x,tk.Toplevel) for x in root.winfo_children())
         assert conv["entry"].winfo_ismapped() and conv["entry"].winfo_height()>10
@@ -91,6 +100,7 @@ try:
         button(conv["window"],"送出訊息").invoke()
         pump(lambda: "你好，我是 Daren。" in conv["box"].get("1.0","end"))
         assert not conv["waiting"]
+        assert "talk" in client.quest_done
         assert any(e["actor"]=="d" and e["action"].get("target")=="a" for e in client.session.events)
         client.finish_dialogue(conv,None)
         assert "……。" in conv["box"].get("1.0","end")
@@ -100,6 +110,10 @@ try:
         assert client.overlay is not None
         client.escape()
         assert client.overlay is None
+        client.show_chat(); root.update()
+        assert "你今天還好嗎？" in client.chat_box.get("1.0","end")
+        assert "你好，我是 Daren。" in client.chat_box.get("1.0","end")
+        client.close_panel()
         # Reproduce the user's blocked farm entrance with all four approaches occupied.
         client.running=True
         client.position=(15,16)
