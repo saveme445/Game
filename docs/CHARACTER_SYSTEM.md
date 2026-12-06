@@ -49,3 +49,6 @@ Fictional devotion and adversity-tested faith are separate from personality, int
 
 ## Life profile and belief routes (v0.5 extension)
 Beliefs can concern gods, self, work, family or ideals. Non-divine beliefs influence resolve rather than divine miracle probability; pragmatism and demon contracts are distinct. See [Life Profile](LIFE_PROFILE.md) for event history, behavior profiling and contract mechanics. These remain design only.
+
+## Directed bonds
+See [Bond system](BOND_SYSTEM.md). Separate objective family/partner/work/teacher relationships from asymmetric subjective affinity, attraction, trust, obligation and other traits. Gift impressions are the first implemented slice in MapWorld; relationship role transitions are design only.
