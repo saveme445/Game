@@ -39,6 +39,10 @@ def attention(mind, observation, limit=4):
            {"kind":"fatigue","priority":round(1.3*fatigue,3),"value":own.get("stamina",100)}]
     hp=max(0,min(100,own.get("hp",100)))
     needs.append({"kind":"survival","priority":round(3*(1-hp/100)**2+2*max(0,hunger-.8),3),"value":hp})
+    if "daily" in observation:
+        sleep=observation["daily"]["sleep_pressure"]
+        needs.append({"kind":"sleep","priority":round(1.6*sleep/100,3),"value":sleep})
+        if sleep>=40: cues.update(("bed","sleep","睡","床"))
     needs.sort(key=lambda x:x["priority"],reverse=True)
     if hunger>=0.3: cues.update(("food","eat","飢","餓","食","物"))
     if fatigue>=0.3: cues.update(("rest","bed","休","息"))

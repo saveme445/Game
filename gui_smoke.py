@@ -42,6 +42,18 @@ try:
         root.update()
         assert client.hero.location==HOME and not client.running
         assert "成熟農田" in client.farm_label.cget("text")
+        assert "第 1 天" in client.time_label.cget("text")
+        assert client.time_label.winfo_ismapped()
+        client.clock_speed.set(3)
+        client.refresh()
+        assert "×3" in client.clock_hint.cget("text")
+        client.clock_speed.set(1)
+        previous=client.world.minute
+        client.world.minute=23*60
+        client.refresh()
+        assert "夜晚" in client.time_label.cget("text")
+        client.world.minute=previous
+        client.refresh()
         # Inspect a mature field using E flow, not a direct engine harvest.
         oid=next(o["id"] for o in client.world.objects.values() if o["kind"]=="farm_plot" and o["ready_minute"]<=client.world.minute)
         client.position=client.scene()["objects"][oid]

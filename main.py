@@ -52,6 +52,8 @@ class GameClient:
         self.running=False
         self.model=tk.StringVar(root,value="qwen3:4b-instruct")
         self.enable_ai=tk.BooleanVar(root,value=True)
+        self.clock_speed=tk.IntVar(root,value=1)
+        self.model_state="等待決策"
         self.next_time=0
         self.last_human_action=0
         self.conversation=None
@@ -84,7 +86,8 @@ class GameClient:
             if self.session:
                 state={"minute":self.world.minute,"actor":self.actor,"location":self.hero.location,"position":self.position,
                        "inventory":self.hero.inventory,"hp":self.hero.hp,"stamina":self.hero.stamina,"hunger":self.hero.hunger,
-                       "npc_running":self.running,"model":self.model.get(),"npc_positions":self.npc_positions}
+                       "npc_running":self.running,"model":self.model.get(),"npc_positions":self.npc_positions,
+                       "clock_speed":self.clock_speed.get(),"residents":{cid:{"location":c.location,"activity":self.world.current_activity(cid),"ready_at":self.actor_ready.get(cid,0),"sleep_pressure":self.world.daily[cid]["sleep_pressure"]} for cid,c in self.world.characters.items()}}
             description=entry.get("1.0","end").strip()
             path=self.diagnostics.folder/("report_"+datetime.now().strftime("%Y%m%d_%H%M%S_%f")+".zip")
             try:
@@ -183,6 +186,7 @@ class GameClient:
         self.npc_plans={}
         self.actor_ready={}
         self.npc_activity={}
+        self.model_state="等待決策"
         self.last_clock=time.monotonic()
         self.diagnostics.log("world_open",new=new,minute=world.minute)
         self.reply_job=None
@@ -206,10 +210,13 @@ class GameClient:
     def build_game(self):
         top=tk.Frame(self.screen,bg=PANEL,padx=20,pady=10); top.pack(fill="x")
         self.label(top,"CLAUSUS",17,GOLD).pack(side="left")
-        self.time_label=self.label(top,"",12); self.time_label.pack(side="left",padx=24)
+        # Dedicated clock strip prevents toolbar buttons from clipping the time.
         for text,fn in (("主選單",self.menu),("回報",self.report),("設定",self.settings),("存檔",self.save_game),("讀檔",self.load_game),("日誌",self.show_journal),("背包",self.show_bag)):
             self.button(top,text,fn).pack(side="right",padx=3)
-        body=tk.Frame(self.screen,bg=BG,padx=16,pady=14); body.pack(fill="both",expand=True)
+        clockbar=tk.Frame(self.screen,bg=BG,padx=20,pady=6); clockbar.pack(fill="x")
+        self.time_label=self.label(clockbar,"",15,GOLD,BG); self.time_label.pack(side="left")
+        self.clock_hint=self.label(clockbar,"",10,MUTED,BG); self.clock_hint.pack(side="right")
+        body=tk.Frame(self.screen,bg=BG,padx=16,pady=(4,14)); body.pack(fill="both",expand=True)
         side=tk.Frame(body,bg=PANEL,padx=16,pady=18,width=245)
         side.pack(side="right",fill="y",padx=(14,0)); side.pack_propagate(False)
         self.label(side,"我的人物",10,MUTED).pack(anchor="w")
@@ -226,7 +233,7 @@ class GameClient:
         self.bag_label=self.label(side,"",13,justify="left"); self.bag_label.pack(anchor="w",pady=8)
         self.label(side,"村落生活",10,MUTED).pack(anchor="w",pady=(18,5))
         self.farm_label=self.label(side,"",11,justify="left",wraplength=205); self.farm_label.pack(anchor="w")
-        self.ai_label=self.label(side,"",10,MUTED,wraplength=205); self.ai_label.pack(side="bottom",anchor="w")
+        self.ai_label=self.label(side,"",10,MUTED,wraplength=205,justify="left"); self.ai_label.pack(side="bottom",anchor="w")
         self.canvas=tk.Canvas(body,bg="#0d191d",highlightthickness=0)
         self.canvas.pack(side="left",fill="both",expand=True)
         self.canvas.bind("<Configure>",lambda e:self.draw())
@@ -261,7 +268,8 @@ class GameClient:
     def refresh(self):
         if not hasattr(self,"canvas") or not self.canvas.winfo_exists(): return
         c=self.hero
-        self.time_label.config(text=clock(self.world.minute)+"  ·  "+dl.phase(self.world.minute)+"  ·  "+PLACES[c.location])
+        self.time_label.config(text=dl.time_label(self.world.minute)+"  |  "+PLACES[c.location])
+        self.clock_hint.config(text=f"時間 ×{self.clock_speed.get()}  ·  一天約 {24/self.clock_speed.get():g} 分鐘")
         self.name_label.config(text=c.name)
         for key,value,cap in (("hp",c.hp,100),("stamina",c.stamina,c.max_stamina),("hunger",c.hunger,100),("mana",c.mana,c.attributes["MANA_CAP"]),("sleep",self.world.daily[self.actor]["sleep_pressure"],100)):
             val,bar,col=self.stats[key]
@@ -271,7 +279,9 @@ class GameClient:
         self.bag_label.config(text="\n".join(f"{ITEM_NAMES[k]}    × {c.inventory.get(k,0)}" for k in ITEM_NAMES))
         p=self.world.observe(self.actor).get("food_production")
         self.farm_label.config(text=f"成熟農田：{p['ready']} 塊\n已開墾：{p['planted']} / {p['capacity']}" if p else "探索村落，與居民交流")
-        self.ai_label.config(text=("居民自主生活中 · 思考中" if self.busy else "居民自主生活中") if self.running else "居民自主行動暫停")
+        count=sum(x.hp>0 and x.id!=self.actor and x.location==c.location for x in self.world.characters.values())
+        status=("思考中" if self.busy else self.model_state) if self.running else "暫停"
+        self.ai_label.config(text=f"本場景居民：{count} 人\nNPC：{status}")
         self.draw()
 
     def notice(self,text):
@@ -289,24 +299,24 @@ class GameClient:
         size=min((w-20)/WIDTH,(h-20)/HEIGHT)
         ox=(w-WIDTH*size)/2; oy=(h-HEIGHT*size)/2
         self.transform=(ox,oy,size)
+        outdoor=self.hero.location in (HOME,WILD)
+        def lit(col): return dl.tint(col,self.world.minute) if outdoor else col
         def rect(x,y,a,b,col,outline=""):
-            return cv.create_rectangle(ox+x*size,oy+y*size,ox+a*size,oy+b*size,fill=col,outline=outline)
+            return cv.create_rectangle(ox+x*size,oy+y*size,ox+a*size,oy+b*size,fill=lit(col),outline=outline)
         def poly(points,col):
-            cv.create_polygon(*[v for x,y in points for v in (ox+x*size,oy+y*size)],fill=col,outline="")
+            cv.create_polygon(*[v for x,y in points for v in (ox+x*size,oy+y*size)],fill=lit(col),outline="")
         def txt(x,y,t,col=INK,fs=.36):
             cv.create_text(ox+x*size,oy+y*size,text=t,fill=col,font=(FONT,max(9,int(size*fs)),"bold"))
-        outdoor=self.hero.location in (HOME,WILD)
-        night=dl.phase(self.world.minute)=="夜晚"
-        rect(0,0,WIDTH,HEIGHT,("#354e52" if night else "#64845c") if outdoor else "#a58b68")
+        rect(0,0,WIDTH,HEIGHT,"#64845c" if outdoor else "#a58b68")
         for y in range(HEIGHT):
             for x in range(WIDTH):
                 q=(x*17+y*31)%11
-                if outdoor and q<4: rect(x+.12,y+.18,x+.25,y+.31,"#456368" if night else "#759168")
+                if outdoor and q<4: rect(x+.12,y+.18,x+.25,y+.31,"#759168")
                 if not outdoor: rect(x,y+.92,x+1,y+.97,"#8c7558")
         # Decorative paths are traversable; collision remains the engine adapter's objects.
         if outdoor:
-            rect(0,15,WIDTH,17,"#727f78" if night else "#b4a27a")
-            rect(12,11.8,14,16,"#727f78" if night else "#b4a27a")
+            rect(0,15,WIDTH,17,"#b4a27a")
+            rect(12,11.8,14,16,"#b4a27a")
         for dest,(x,y) in s["doors"].items():
             rect(x-.1,y-.15,x+1.1,y+1,"#3a4b4c")
             rect(x+.12,y+.05,x+.88,y+.97,"#756044")
@@ -347,9 +357,12 @@ class GameClient:
             rect(x+.26,y+.03,x+.74,y+.15,"#514638")
             rect(x+.37,y+.22,x+.41,y+.27,"#343636"); rect(x+.59,y+.22,x+.63,y+.27,"#343636")
             txt(x+.5,y-.2,self.world.characters[cid].name,GOLD if cid==self.actor else INK,.34)
-            if cid!=self.actor:
-                activity="移動中" if cid in self.npc_plans else self.npc_activity.get(cid,"") if self.actor_ready.get(cid,0)>self.world.minute else ""
-                if activity: txt(x+.5,y+1.16,activity,MUTED,.29)
+            rest_state=self.world.current_activity(cid)
+            activity={"sleep":"睡眠中","relax":"休息中"}.get(rest_state,"")
+            if not activity and cid!=self.actor:
+                plan=self.npc_plans.get(cid)
+                activity=("前往"+PLACES.get(plan["action"].get("destination"),"目標") if plan and plan["action"]["action"]=="move" else "移動中") if plan else self.npc_activity.get(cid,"") if self.actor_ready.get(cid,0)>self.world.minute else ""
+            if activity: txt(x+.5,y+1.16,activity,MUTED,.29)
         opts=self.choices()
         rest=self.world.current_activity(self.actor)
         self.hint.config(text="R · 結束睡眠或休息" if rest!="awake" else "E  ·  "+opts[0]["label"] if opts else "靠近物件、門口或村民，即可互動")
@@ -607,6 +620,10 @@ class GameClient:
         self.label(win,"遊戲設定",20,GOLD).pack(pady=20)
         tk.Checkbutton(win,text="NPC 自主運行",variable=self.enable_ai,bg=PANEL,fg=INK,selectcolor=BG,activebackground=PANEL,
                        activeforeground=INK,font=(FONT,12)).pack(pady=10)
+        self.label(win,"遊戲時間速度",11,MUTED).pack(pady=4)
+        speeds=tk.Frame(win,bg=PANEL); speeds.pack(pady=4)
+        for n in (1,3,6):
+            tk.Radiobutton(speeds,text=f"×{n}（一天 {24//n} 分鐘）",variable=self.clock_speed,value=n,bg=PANEL,fg=INK,selectcolor=BG,activebackground=PANEL,activeforeground=INK,font=(FONT,10)).pack(side="left",padx=4)
         self.label(win,"本地 Ollama 模型",11,MUTED).pack(pady=6)
         tk.Entry(win,textvariable=self.model,bg=BG,fg=INK,insertbackground=GOLD,font=(FONT,12)).pack(padx=25,fill="x",ipady=5)
         def apply():
@@ -685,7 +702,7 @@ class GameClient:
         recent=list(conversation["history"]) if job else []
         self.busy=True
         if job and conversation["status"].winfo_exists(): conversation["status"].config(text="對方正在思考…")
-        self.diagnostics.log("request_start",actor=actor,dialogue=bool(job),model=model)
+        self.diagnostics.log("request_start",actor=actor,dialogue=bool(job),model=model,minute=self.world.minute,location=self.world.characters[actor].location,sleep_pressure=obs.get("daily",{}).get("sleep_pressure"),destinations=obs["destinations"])
         def worker():
             try:
                 player=OllamaPlayer(model)
@@ -709,8 +726,8 @@ class GameClient:
         elapsed=int(now-self.last_clock)
         if elapsed>0:
             # Do not jump hours after sleep or window suspension.
-            self.world.advance_time(min(elapsed,5))
-            self.last_clock=now
+            self.world.advance_time(dl.elapsed_minutes(elapsed,self.clock_speed.get()))
+            self.last_clock+=elapsed
             self.refresh()
         if not self.running or now-self.last_walk<.22: return
         self.last_walk=now
@@ -742,7 +759,9 @@ class GameClient:
                     del history[:-6]
                     continue
             self.npc_plans.pop(cid,None)
-            if not still_feasible(self.world,plan["snapshot"],cid,action,self.actor): continue
+            if not still_feasible(self.world,plan["snapshot"],cid,action,self.actor):
+                self.diagnostics.log("plan_invalidated",actor=cid,action=action,location=c.location,minute=self.world.minute)
+                continue
             before=c.location
             e=self.session.act(cid,action,"ai",plan["declaration"])
             self.actor_ready[cid]=self.world.minute+max(2,e["minutes"])
@@ -785,12 +804,16 @@ class GameClient:
                             if e["ok"]: self.journal.append(player_feedback(e))
                         else: self.finish_dialogue(conversation,None)
                     elif error:
+                        self.model_state="模型回應失敗，稍後重試"
                         self.notice("NPC 暫時無法思考，將稍後重試。")
                         self.actor_ready[actor]=self.world.minute+10
                     elif self.running and still_feasible(self.world,snapshot,actor,result["action"],self.actor):
+                        self.model_state="自主生活中"
                         reserved=self.conversation["target"] if self.conversation and self.conversation.get("waiting") else None
                         if actor!=reserved:
                             self.npc_plans[actor]={"action":result["action"],"declaration":result,"snapshot":snapshot}
+                    elif self.running:
+                        self.diagnostics.log("decision_invalidated",actor=actor,result=result,minute=self.world.minute)
                     self.refresh()
                 self.next_time=time.monotonic()+1.0
         if not self.busy and self.session is not None and (self.reply_job is not None or self.running) and time.monotonic()>=self.next_time:

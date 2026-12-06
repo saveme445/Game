@@ -30,3 +30,22 @@ def advance(c,state,start,end):
     c.stress=max(0,min(100,c.stress+(dt-slept)*max(0,state["sleep_pressure"]-80)/4800-relaxed/6-slept/24))
     if c.hunger<40: c.hp=min(100,c.hp+slept/240+relaxed/60)
     if state["until"]<=end: interrupt(state,end)
+
+
+def time_label(minute):
+    return f"第 {minute//DAY+1} 天  {minute//60%24:02}:{minute%60:02}  ·  {phase(minute)}"
+
+def lighting(minute):
+    """Smooth day/night color multipliers for the outdoor map."""
+    h=minute%DAY/60
+    # Full daylight 07:00–18:00; transition rather than instant palette change.
+    daylight=max(0,min(1,(h-5)/2,(20-h)/2))
+    return (.38+.62*daylight,.46+.54*daylight,.66+.34*daylight)
+
+def tint(color,minute):
+    if not color or not color.startswith("#") or len(color)!=7: return color
+    return "#"+"".join(f"{round(int(color[i:i+2],16)*f):02x}" for i,f in zip((1,3,5),lighting(minute)))
+
+def elapsed_minutes(seconds,speed):
+    if speed not in (1,3,6): raise ValueError("Invalid clock speed")
+    return min(5,max(0,int(seconds)))*speed
