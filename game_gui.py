@@ -4,6 +4,7 @@ import random
 import shlex
 import threading
 import queue
+import time
 import tkinter as tk
 from tkinter import ttk, messagebox, filedialog
 from pathlib import Path
@@ -160,24 +161,32 @@ class GameApp:
             return
         self.agent_busy = True
         self.agent_button.configure(state="disabled")
+        self.agent_started=time.perf_counter()
         self.agent_status.configure(text="Thinking...")
         def work():
             try:
                 action = player.decide(obs, history)
-                self.agent_queue.put((world, snapshot, actor, action, None))
+                self.agent_queue.put((world, snapshot, actor, action, None, player.metrics))
             except Exception as exc:
-                self.agent_queue.put((world, snapshot, actor, None, str(exc)))
+                self.agent_queue.put((world, snapshot, actor, None, str(exc), player.metrics))
         threading.Thread(target=work, daemon=True).start()
         self.root.after(100, self.poll_agent)
 
     def poll_agent(self):
         try:
-            world, snapshot, actor, action, error = self.agent_queue.get_nowait()
+            world, snapshot, actor, action, error, metrics = self.agent_queue.get_nowait()
         except queue.Empty:
+            self.agent_status.configure(text=f"Thinking {time.perf_counter()-self.agent_started:.1f}s")
             self.root.after(100, self.poll_agent)
             return
         self.agent_busy = False
         self.agent_button.configure(state="normal")
+        if metrics:
+            timing = ", ".join(f"{label}={metrics[key]:.2f}s" for label,key in
+                               (("load","load_duration"),("prompt","prompt_eval_duration"),
+                                ("generate","eval_duration"),("wall","wall_seconds")) if key in metrics)
+            self.write("Developer: " + timing + ", tokens=" + str(metrics.get("prompt_eval_count","?")) +
+                       "/" + str(metrics.get("eval_count","?")))
         if error:
             self.agent_status.configure(text="Unavailable")
             self.write("Developer: local model request failed: " + error)
