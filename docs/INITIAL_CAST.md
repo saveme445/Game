@@ -4,18 +4,20 @@ Current executable prototype has six adult-style test avatars (Alden through Fel
 
 | ID | Name | Nation | Approx age at year 0 | Initial occupation/status | Personal concern |
 |---|---|---|---:|---|---|
-| a | Alden | Asteria | 24 | demobilized transport worker | explore, find stable work |
-| b | Beren | Asteria | 27 | apprentice mason | stones, learn construction |
-| c | Celia | Asteria | 32 | displaced former textile worker | security, rest, independence |
-| d | Daren | Asteria | 35 | carpenter | materials, income, rebuilding |
-| e | Elina | Asteria | 29 | community food distribution worker | help others, fair distribution |
-| f | Felix | Asteria | 21 | unemployed returning civilian | food, exploration, new opportunities |
-| g | Mira | Veyr | 30 | teacher | reopen school, preserve books |
-| h | Rowan | Veyr | 34 | demobilized guard | civilian life, family |
-| i | Neris | Veyr | 28 | farmer | reclaim land, food security |
-| j | Soren | Veyr | 26 | apprentice archivist | knowledge, history |
-| k | Liora | Veyr | 33 | carpenter | reconstruction, craft |
-| l | Tavin | Veyr | 23 | unemployed | autonomy, uncertain future |
+| a | Alden | STATE_A | 24 | demobilized transport worker | explore, find stable work |
+| b | Beren | STATE_A | 27 | apprentice mason | stones, learn construction |
+| c | Celia | STATE_A | 32 | displaced former textile worker | security, rest, independence |
+| d | Daren | STATE_A | 35 | carpenter | materials, income, rebuilding |
+| e | Elina | STATE_A | 29 | community food distribution worker | help others, fair distribution |
+| f | Felix | STATE_A | 21 | unemployed returning civilian | food, exploration, new opportunities |
+| g | Mira | STATE_B | 30 | teacher | reopen school, preserve books |
+| h | Rowan | STATE_B | 34 | demobilized guard | civilian life, family |
+| i | Neris | STATE_B | 28 | farmer | reclaim land, food security |
+| j | Soren | STATE_B | 26 | apprentice archivist | knowledge, history |
+| k | Liora | STATE_B | 33 | carpenter | reconstruction, craft |
+| l | Tavin | STATE_B | 23 | unemployed | autonomy, uncertain future |
+
+Both states publicly use the same Kingdom of Asteria name, flag and emblem; STATE_A and STATE_B are private developer IDs, not character-visible national names. See WORLD_SETTING.md v0.3.
 
 ## Sparse objective relationships (proposed)
 - Daren -> Beren: craft mentor; reciprocal apprentice role.
