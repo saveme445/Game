@@ -1,7 +1,7 @@
 import json
 import random
 import unittest
-from agent import available_actions, choose_action
+from agent import available_actions, choose_action, compact_observation
 from game import Character, World, WILD
 
 
@@ -35,6 +35,18 @@ class AgentTests(unittest.TestCase):
         for action in available_actions(obs):
             clone = World.loads(self.world.dumps())
             self.assertTrue(clone.act("a",action)["ok"], action)
+
+    def test_compact_observation_preserves_values(self):
+        obs = self.world.observe("a")
+        obs["self"]["attributes"]["STR"] = 90
+        compressed = compact_observation(obs)
+        for field, spec in compressed["default_fields"].items():
+            restored = dict.fromkeys(spec["keys"], spec["value"])
+            restored.update(compressed["self"][field])
+            self.assertEqual(restored, obs["self"][field])
+        self.assertNotIn("luck", compressed["self"])
+        self.assertEqual(compressed["self"]["attributes"], {"STR": 90})
+        self.assertEqual(obs["self"]["attributes"]["END"], 50)
 
     def test_feedback(self):
         obs = self.world.observe("b")
