@@ -2,6 +2,7 @@
 from dataclasses import asdict
 from copy import deepcopy
 import json
+from thought_network import new_mind, attention, remember, validate_mind
 from game import Character, World, HOME, WILD, ROOMS, ITEMS
 
 LIVING, KITCHEN, BATH, BED = ROOMS
@@ -22,6 +23,7 @@ class MapWorld(World):
         self.serial = 0
         self.bonds = {}
         self.life_events = []
+        self.minds = {cid:new_mind() for cid in self.characters}
         for kind, count in (("stone",2),("food",12),("wood",12)):
             for i in range(count):
                 self.add(kind,WILD,"natural",size=(.65,1.4)[i%2] if kind=="stone" else 1)
@@ -57,12 +59,14 @@ class MapWorld(World):
     def observe(self,actor):
         c=self.characters[actor]
         own={k:v for k,v in asdict(c).items() if k!="luck"}
-        return {"minute":self.minute,"location":c.location,"self":own,
+        obs = {"minute":self.minute,"location":c.location,"self":own,
                 "nearby":[{"id":x.id,"name":x.name} for x in self.characters.values() if x.id!=actor and x.location==c.location],
                 "ground":dict(self.ground[c.location]),"objects":[deepcopy(o) for o in self.objects.values() if o["location"]==c.location],
                 "carried_objects":[deepcopy(o) for o in self.objects.values() if o["owner"]==actor],
                 "relationships":deepcopy(self.bonds.get(actor,{})),
-                "destinations":list(LINKS[c.location]),"actions":["observe","move","gather","pick_up","drop","give","eat","rest","wait","inspect","use"] if c.hp>0 else ["observe"]}
+                "destinations":list(LINKS[c.location]),"actions":["observe","move","gather","pick_up","drop","give","eat","rest","wait","inspect","use","talk"] if c.hp>0 else ["observe"]}
+        obs["thought_context"]=attention(self.minds[actor],obs)
+        return obs
 
     def gift_impression(self,giver,receiver,item):
         """Initial subjective appraisal only; never creates romance automatically."""
@@ -78,6 +82,16 @@ class MapWorld(World):
         self.life_events.append({"type":"gift","minute":self.minute,"giver":giver,"receiver":receiver,"item":item,"affinity_delta":delta})
 
     def act(self,actor,action):
+        outcome=self._act(actor,action)
+        if outcome["ok"] and isinstance(action,dict) and actor in self.minds:
+            target=action.get("target")
+            other=self.characters[target].name if isinstance(target,str) and target in self.characters else ""
+            remember(self.minds[actor],self.minute,action,outcome,other)
+            if action.get("action") in ("talk","give") and isinstance(target,str) and target in self.minds:
+                remember(self.minds[target],self.minute,action,outcome,self.characters[actor].name,"received")
+        return outcome
+
+    def _act(self,actor,action):
         def result(ok,msg,minutes=0,**kwargs):
             return {"ok":ok,"message":msg,"minutes":minutes,**kwargs}
         if not isinstance(actor,str) or actor not in self.characters or not isinstance(action,dict):
@@ -117,6 +131,13 @@ class MapWorld(World):
             if verb=="give" and (not isinstance(target,str) or target not in self.characters or target==actor or self.characters[target].location!=c.location):
                 return result(False,"Recipient unavailable")
             mins=15 if verb=="eat" else 10
+        elif verb=="talk":
+            speech=action.get("text")
+            if not isinstance(target,str) or target not in self.characters or target==actor or self.characters[target].location!=c.location or self.characters[target].hp<=0:
+                return result(False,"Recipient unavailable")
+            if not isinstance(speech,str) or not speech.strip() or len(speech)>240:
+                return result(False,"Speech must be 1-240 characters")
+            mins=5
         elif verb in ("rest","wait"):
             mins=60 if verb=="rest" else 30
         else: return result(False,"Unknown action")
@@ -141,7 +162,7 @@ class MapWorld(World):
     def dumps(self):
         return json.dumps({"version":2,"minute":self.minute,"serial":self.serial,"objects":self.objects,
                            "characters":[asdict(c) for c in self.characters.values()],
-                           "bonds":self.bonds,"life_events":self.life_events},allow_nan=False)
+                           "bonds":self.bonds,"life_events":self.life_events,"minds":self.minds},allow_nan=False)
 
     @classmethod
     def loads(cls,data):
@@ -161,5 +182,8 @@ class MapWorld(World):
             elif o["owner"] is not None or o["location"] not in LINKS or (state!="furniture" and o["kind"] not in ITEMS):
                 raise ValueError("Invalid scene object")
         w.minute=s["minute"]; w.bonds=s["bonds"]; w.life_events=s["life_events"]
+        if "minds" in s:
+            if not isinstance(s["minds"],dict) or set(s["minds"])!=set(w.characters): raise ValueError("Invalid mind owners")
+            w.minds={cid:validate_mind(m) for cid,m in s["minds"].items()}
         w.sync()
         return w
