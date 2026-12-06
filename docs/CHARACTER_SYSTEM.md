@@ -43,3 +43,6 @@ Short/long term goals, values, personal memories, relationship-specific trust/af
 
 ## Acceptance
 Create/save/load human- or AI-controlled characters with identical schema, validate ranges, persist hidden luck, assert interest invariant and pruning, compare conditioning after activity/inactivity, and distinguish public vs private observations. Initial mechanics can be small even with complete schema. All numerical formulas above are proposals pending tests.
+
+## Faith and adversity history (design extension)
+Fictional devotion and adversity-tested faith are separate from personality, interests, and current resolve. Preserve verified world-event history and meaningful commitment decisions; sustained faith through serious adversity, not repeated prayers or manufactured setbacks, qualifies for miracle probability bonuses. Store belief-specific obligations and changes privately. See [magic system](MAGIC_SYSTEM.md). These fields and event mechanics are not yet implemented.
