@@ -1,13 +1,14 @@
 """Local developer session: scheduling, factual event history and story export."""
 import random
 from game import Character, World, HOME, WILD
+from map_world import MapWorld, PLACES as MAP_PLACES
 
-PLACES = {HOME: "家中", WILD: "荒野"}
+PLACES = {**MAP_PLACES, HOME: "家門口"}
 ITEM_NAMES = {"food": "食物", "stone": "石頭", "wood": "木材"}
 SOURCES = {"human": "玩家", "ai": "AI", "replay": "AI重播", "test": "測試指令"}
 
 
-def starter_world(seed=None):
+def starter_world(seed=None, mapped=False):
     rng = random.Random(seed)
     profiles = [
         ("a", "Alden", {"exploration": 70, "walking": 30}, "Explore the wilderness"),
@@ -17,7 +18,7 @@ def starter_world(seed=None):
         ("e", "Elina", {"helping others": 80, "walking": 20}, "Share supplies when possible"),
         ("f", "Felix", {"exploration": 80, "food gathering": 20}, "Explore and find food"),
     ]
-    return World([Character.create(cid, name, rng, interests=interests, goals=[goal])
+    return (MapWorld if mapped else World)([Character.create(cid, name, rng, interests=interests, goals=[goal])
                   for cid, name, interests, goal in profiles])
 
 
@@ -28,7 +29,7 @@ def clock(minute):
 def event_sentence(event):
     a = event["action"]
     verb = a.get("action")
-    item = ITEM_NAMES.get(a.get("item"), str(a.get("item", "")))
+    item = event.get("object_label") or ITEM_NAMES.get(a.get("item"), str(a.get("item", "")))
     name = event["name"]
     if not event["ok"]:
         return f"{name} 的行動未成功（{event['message']}）。"
@@ -42,6 +43,10 @@ def event_sentence(event):
         return f"{name} 放下了一份{item}。"
     if verb == "give":
         return f"{name} 將一份{item}送給 {event['target_name']}。"
+    if verb == "inspect":
+        return f"{name} 查看了{item}。"
+    if verb == "use":
+        return f"{name} 使用{item}休息。"
     if verb == "eat":
         return f"{name} 吃了一份食物。"
     if verb == "rest":
@@ -74,12 +79,12 @@ class ObserverSession:
         event = {"minute": self.world.minute, "actor": actor,
                  "name": self.world.characters[actor].name, "source": source,
                  "action": dict(action), "ok": result["ok"], "message": result["message"],
-                 "minutes": result["minutes"],
+                 "minutes": result["minutes"], "object_label": result.get("object_label",""),
                  "target_name": self.world.characters[action["target"]].name
                  if isinstance(action.get("target"), str) and action["target"] in self.world.characters else ""}
         self.events.append(event)
         history = self.history.setdefault(actor, [])
-        history.append({"action": dict(action), "ok": result["ok"], "message": result["message"]})
+        history.append({"action": dict(action), "ok": result["ok"], "message": result["message"], "object_label":result.get("object_label","")})
         del history[:-6]
         return event
 
