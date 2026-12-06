@@ -109,6 +109,8 @@ class PixelGame:
             self.pause()
         if not self.busy:
             self.request()
+        else:
+            self.status.set("上一回合尚未返回，請稍後單步")
 
     def request(self):
         human=None if self.human.get()=="Observer" else self.human.get()
@@ -126,6 +128,7 @@ class PixelGame:
         session=self.session
         snapshot=session.world.dumps()
         epoch=self.epoch
+        self.request_epoch=epoch
         observation=session.world.observe(actor)
         history=list(session.history.get(actor,[]))
         self.busy=True
