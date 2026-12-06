@@ -39,7 +39,7 @@ def report(*args):
     traceback.print_exception(*args)
 try:
     with tempfile.TemporaryDirectory() as tmp,patch("main.Diagnostics",lambda:Diagnostics(tmp)),patch("main.OllamaPlayer",MockPlayer):
-        client=GameClient(root,autostart=False)
+        client=GameClient(root,autostart=False,economy=False)
         root.report_callback_exception=report
         root.update()
         button(client.screen,"開始新人生").invoke()
@@ -193,6 +193,45 @@ try:
         client.settings()
         root.update()
         assert not errors,errors
+        # Default player mode: new authoritative settlement, not the legacy fixture.
+        client.economy=True
+        client.new_game(); root.update()
+        assert client.world.settlement is not None
+        client.position=(FIELD_GATE[0],FIELD_GATE[1]+1)
+        client.farm_panel(initial=(7,6)); root.update()
+        assert button(client.overlay,"採收").cget("state")=="normal"
+        old=client.hero.inventory["food"]
+        button(client.overlay,"採收").invoke()
+        assert client.hero.inventory["food"]==old+4
+        assert client.world.settlement["accounts"]["a"]["tax"]==1
+        assert button(client.overlay,"播種") is not None
+        seed=client.world.settlement["accounts"]["a"]["seed"]
+        button(client.overlay,"播種").invoke()
+        assert client.world.settlement["accounts"]["a"]["seed"]==seed-1
+        client.close_panel()
+        client.farm_panel(initial=(7,7)); root.update()
+        assert button(client.overlay,"他人所有").cget("state")=="disabled"
+        client.close_panel()
+        for kind,caption in (("market","買 種子"),("tax_office","繳納糧稅")):
+            obj=next(o for o in client.world.objects.values() if o["kind"]==kind)
+            x,y=obj["tile"]; client.position=(x,y+1)
+            client.office_panel(obj["id"]); root.update()
+            button(client.overlay,caption).invoke()
+            client.close_panel()
+        assert client.world.settlement["accounts"]["a"]["tax"]==0
+        assert client.world.settlement["treasury"]==1
+        p=client.scene()["people"]["d"]; client.position=(p[0],p[1]+1)
+        client.person_panel("d"); root.update()
+        button(client.overlay,"戰鬥").invoke(); root.update()
+        hp=client.world.characters["d"].hp
+        button(client.overlay,"攻擊").invoke()
+        assert client.world.characters["d"].hp<hp
+        assert "d" in client.reactions
+        assert button(client.overlay,"攻擊").cget("state")=="disabled"
+        client.close_panel()
+        client.menu(); root.update()
+        assert not errors,errors
+        print("SETTLEMENT_GUI_OK: own crop harvest, re-sow, foreign plot rejection, seed trade, tax payment, combat")
         print("GUI_SMOKE_OK: menu, crop preview/harvest, Chinese dialogue and chat restore, rest cancellation, tutorial, two worker requests, farm board, Esc overlay, crowded farm path, NPC path, menu return")
 finally:
     root.destroy()

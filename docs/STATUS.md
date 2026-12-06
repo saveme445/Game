@@ -7,3 +7,5 @@ Latest local report: 40 completed model decisions all chose farm, 29 Daren paths
 Daily life now integrated in player client: five-day crop growth, day/night, sleep/rest, visible clock speed, known-place routes and goal-sensitive ordering (not forced NPC movement). Private opt-in reports through GitHub CLI. Actual player feedback indicates model remains in one scene; tests verify legal route execution, not model spontaneity. Full interrupt/event queue remains outstanding.
 
 Player v0.5 adds personal chat history, optional introductory quest, direct time controls, rest cancellation, exact field board and bounded model-request concurrency. Live-model reaction quality, general interaction inbox, farm seed/water/ownership, and adult NPC prehistory remain outstanding.
+
+Village settlement v0.6: player mode economy, fixed owned plots, explicit sowing, shop, in-kind crop tax, private player house/resident lodging, three-meal hunger, abstract attack/guard and priority replan. Full household economy, weather, law and real AI response validation remain incomplete.

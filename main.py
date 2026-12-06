@@ -213,7 +213,7 @@ class GameClient:
         self.running=self.enable_ai.get() and self.autostart
         self.clear()
         self.build_game()
-        self.notice("歡迎來到村落。試著走到成熟農田或與村民交談。")
+        self.notice("自由探索：可交談、戰鬥、耕種或交易，不必解主線。")
 
     @property
     def world(self): return self.session.world
@@ -630,7 +630,7 @@ class GameClient:
             self.notice("請先走到農田旁。"); return
         win=self.popup("村落農場")
         self.label(win,"村落農場",19,GOLD).pack(pady=4)
-        self.label(win,"金色：成熟　綠色：生長中　棕色：空地",10,MUTED).pack(pady=3)
+        self.label(win,"金色：成熟　綠色：生長中　棕色：空地／待播種　灰色：他人土地",10,MUTED).pack(pady=3)
         feedback=self.label(win,"請選擇地塊",11,GOLD,wraplength=520); feedback.pack(side="bottom",pady=5)
         self.button(win,"返回",self.close_panel).pack(side="bottom",pady=4)
         actionbar=tk.Frame(win,bg=PANEL); actionbar.pack(side="bottom",pady=5)
@@ -1059,7 +1059,7 @@ class GameClient:
                         self.model_state="模型回應失敗，稍後重試"
                         self.notice("NPC 暫時無法思考，將稍後重試。")
                         self.actor_ready[actor]=self.world.minute+10
-                    elif self.running and still_feasible(self.world,snapshot,actor,result["action"],self.actor):
+                    elif self.running and actor not in self.reactions and still_feasible(self.world,snapshot,actor,result["action"],self.actor):
                         self.model_state="自主生活中"
                         reserved=self.conversation["target"] if self.conversation and self.conversation.get("waiting") else None
                         if actor!=reserved:
