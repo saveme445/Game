@@ -133,7 +133,7 @@ These sections need not be learned in sequence. Later understanding without nece
 ### Outcome distribution
 ![Low/high luck distributions, including rare miracles](assets/luck-distributions.svg)
 
-Gaussian center shifts toward good outcomes; FWHM = 2 sqrt(2 ln 2) sigma can grow with luck. A low-luck exponential typically produces poor outcomes but retains rare high output. The illustrated faith/item mixture adds a small slower exponential tail. Graph uses a log scale, clips outside the plotting range and shows illustrative component densities (not a calibrated, fully truncated/normalized game distribution). Exact probabilities and caps require tests. Hidden luck is initially random and can change through events.
+Very low luck excludes all normal casts: failure R<0.5, lesser miracle R>2 through 50, and extreme miracle R>50. The first panel shows the proposed probability masses: base 0.1% extreme, maximum faith 35%, maximum combined item bonus 60%. The second shows normalized conditional Gamma densities with different peaks; shifting a peak is separate from changing the probability area. The upper tail continues beyond the plotting range. Ordinary Gaussian casting belongs to the higher-luck branch only; its center and FWHM can increase with luck. Hidden luck is initially random and can change through events. These are provisional design values, not measured results; see MAGIC_SYSTEM.md for the precise mixture and feasibility constraints.
 
 ```mermaid
 flowchart LR
