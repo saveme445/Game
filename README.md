@@ -1,6 +1,6 @@
 # Game — Autonomous Fantasy RPG
 
-Status: pre-alpha / design baseline (v0.1). Not yet playable.
+Status: pre-alpha / phase 2 local text interaction prototype (v0.1). No real AI or magic runtime yet.
 
 ## Vision
 An open-ended medieval fantasy RPG where humans and autonomous AI agents play under the same world rules. AI is a player using the same action and observation interface, not a scripted NPC or a narrator that can edit the world. Character controller type must not be exposed in gameplay; players are informed that the world contains AI. No guarantee of behavioral indistinguishability.
@@ -30,4 +30,14 @@ An open-ended medieval fantasy RPG where humans and autonomous AI agents play un
 ## Development
 Use GitHub Issues to track work, branches and pull requests for review, and keep design documents current. License is undecided; public visibility alone does not grant an open-source license.
 
-Current milestone: design baseline and minimal text interaction prototype. See the roadmap for the next implementation task.
+## Run the local prototype
+Python 3.10+; standard library only.
+
+```sh
+python game.py
+python -m unittest -v
+```
+
+Choose character a/b and submit a JSON action, e.g. `{"action":"move","destination":"World/Wilderness"}` or `{"action":"gather","item":"stone"}`. The local console is a developer test interface, not a multiplayer security boundary. No external API key needed.
+
+See [visual design notes](docs/DESIGN_VISUALS.md) for the reconstructed diagrams and worked examples. Current milestone: phase 2 prototype and design revisions; review the roadmap for remaining work.
