@@ -59,3 +59,12 @@ No cloud API key is needed. The model requires local RAM/disk and may be slow on
 
 ### Slow AI turns
 While the game is open, run `ollama ps` in another PowerShell to inspect processor placement. The developer log now shows load/prompt/generate/wall seconds and prompt/output token counts. First turns may load weights. Try `ollama pull qwen2.5:1.5b-instruct`, then enter that exact model tag in the GUI. This is an optional smaller-model experiment, not a guaranteed speed improvement. Uncheck After my action to test manual actions separately. No live benchmark has been performed in the development environment.
+
+
+## Phase 4.5 — Living World (pixel client)
+
+Run `python pixel_game.py` for the new Chinese-language two-scene pixel-style client. The original `python game_gui.py` retains the developer text and Magic Lab tabs. The pixel client starts paused, with six provisional characters and Observer control. Click 開始 to let all six characters use the installed Ollama model; 暫停 stops new turns and discards any in-flight result; 單步 requests one AI decision. Choose a–f in the control selector to take over that character, then start the remaining AI characters again if desired. Click a sprite to inspect its own state, and use action buttons and item/recipient selectors to play. Speed changes the delay between turns, not the engine's game-time rules or inference speed. Scenes show location membership, not authoritative coordinates. No real pathfinding, dialogue, combat, spellcasting, or continuous concurrent game clock yet.
+
+World chronicle records actual applied/failed actions, time and developer-only control source. 匯出故事 exports a local Markdown chronicle with source tags, not invented dialogue or thoughts. Save/load uses the existing private world JSON; controller history and chronicle are session-only and must be exported separately. All AI activity requires the app and Ollama to remain running. No server or offline simulation is implemented. This is a developer observer, not a player-facing hidden-information boundary. If a model fails, the observer pauses without replacing its choice with scripted behavior.
+
+Validation: user confirmed 17 existing tests and ten real Ollama turns with Qwen3 4B fully on RTX 4060; first turn 3.306 s, subsequent nine average 0.378 s. An engine replay mixed the ten actual logged AI actions with five explicitly selected player test commands, all successful. See docs/PLAYTEST_01.md. New observer tests and Windows GUI still require local verification.
