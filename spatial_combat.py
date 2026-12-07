@@ -244,6 +244,7 @@ def move(w,cid,dx,dy,sprint=False):
         speed_ticks=-1 if c.effective("SPD")>=75 else 1 if c.effective("SPD")<35 else 0
         if c.effective("BAL")>=75:burden_ticks=max(0,burden_ticks-1)
     extra=burden_ticks+speed_ticks+(2 if fusion.active(s,n,"ice") else 0)
+    s.setdefault("moved_at",{})[cid]=t
     s["positions"][cid]=list(n);s["move_ready"][cid]=t+max(1,(1 if sprint else 2)+extra-(1 if magic.active_effect(s,cid,"stride") else 0))
     cost=(1+load if sprint else load*.5)
     if cost:c.stamina=max(0,c.stamina-cost);s["last_action"][cid]=t
@@ -296,6 +297,7 @@ def execute(w,cid,verb,direction=None):
     c=w.characters[cid];t=s["tick"]
     if c.hp<=0 or w.current_activity(cid)!="awake" or not magic.allow_physical(w,s,cid,verb):return False
     if verb in WEAPON_TECHNIQUES and not weapon_technique_allowed(w,s,cid,verb):return False
+    if verb=="sniper_shot" and cid not in s.get("sniper_actors",[]):return False
     if verb in ATTACKS:
         if ranged.equipped(w,s,cid) and verb not in ranged.SPECS:return False
         if verb in ranged.SPECS and not ranged.ammo(w,cid):flash(s,cid,"箭矢不足");return False
@@ -308,7 +310,7 @@ def execute(w,cid,verb,direction=None):
         if s.get("lab_flow"):
             cost=tech.price(verb,cost)
             if verb in tech.TECHNIQUES:reach=tech.TECHNIQUES[verb][5];wide=tech.TECHNIQUES[verb][7]=="wide"
-            if verb in ranged.SPECS:cost=ranged.SPECS[verb][0];reach=ranged.SPECS[verb][3];wide=False
+            if verb in ranged.SPECS:cost=ranged.SPECS[verb][0];reach=ranged.reach(s,verb);wide=False
         if c.stamina<cost:flash(s,cid,"體力不足");return False
         if direction is not None:set_facing(w,cid,direction)
         if s["locks"].get(cid):s["facing"][cid]=list(direction_to(s["positions"][cid],s["beast"]))

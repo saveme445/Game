@@ -5,9 +5,10 @@ PRESETS={
  "vanguard":{"STR":85,"END":85,"CON":80,"DEX":45,"AGI":40,"SPD":40,"FOC":35,"MANA_CAP":35,"MANA_OUT":30,"MANA_CTL":35},
  "skirmisher":{"STR":50,"END":65,"CON":45,"DEX":85,"AGI":85,"SPD":85,"FOC":50,"MANA_CAP":45,"MANA_OUT":45,"MANA_CTL":50},
  "arcanist":{"STR":30,"END":40,"CON":35,"DEX":45,"AGI":55,"SPD":55,"FOC":90,"MANA_CAP":100,"MANA_OUT":90,"MANA_CTL":90},
+ "sniper":{"STR":30,"END":55,"CON":35,"DEX":95,"AGI":60,"SPD":65,"FOC":70,"MANA_CAP":20,"MANA_OUT":20,"MANA_CTL":25},
  "archer":{"STR":35,"END":65,"CON":40,"DEX":90,"AGI":75,"SPD":80,"FOC":45,"MANA_CAP":25,"MANA_OUT":25,"MANA_CTL":30},
  "spellblade":{"STR":65,"END":65,"CON":60,"DEX":65,"AGI":65,"SPD":65,"FOC":75,"MANA_CAP":70,"MANA_OUT":65,"MANA_CTL":75}}
-LABELS={"vanguard":"重裝戰士","skirmisher":"敏捷游擊","arcanist":"純魔術師","spellblade":"魔武均衡","archer":"純遠程弓手"}
+LABELS={"vanguard":"重裝戰士","skirmisher":"敏捷游擊","arcanist":"純魔術師","spellblade":"魔武均衡","archer":"純遠程弓手","sniper":"狙擊手（精密弓）"}
 KITS={"unarmed":"徒手","short_sword":"短劍","spear":"長槍","greatsword":"大劍","dagger":"匕首","staff":"法杖","bow":"弓"}
 TALENTS={"none":"不配置","footwork":"步法：移動負重附加間隔減1","economy":"節制：物理出招體力成本約減15%","concentration":"專注：魔法專注容量+8"}
 def apply(c,values):

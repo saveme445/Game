@@ -37,6 +37,7 @@ SKILLS.extend({"id":key,"type":"主動","name":spec["name"],"detail":f'{spec["ma
 SKILLS.extend([{"name":"負重影響（基礎規則）","type":"被動","detail":"總負重包含穿戴與內容物，超過承載力35%後逐步減速、增加移動體力消耗。"}])
 from physical_techniques import describe
 SKILLS.extend(describe())
+SKILLS.append({"id":"sniper_shot","type":"主動","name":"精密弓・決勝射擊","detail":"狙擊手限定；基礎前搖1.8秒；大型場射程140格，威力高但收招長。"})
 SKILLS.extend([{"id":"bow_shot","type":"主動","name":"弓・瞄準射擊","detail":"9格，前搖0.4秒；每箭消耗1支實體箭矢。"},{"id":"bow_power","type":"主動","name":"弓・蓄力射擊","detail":"12格，前搖0.9秒，高傷害。"},{"id":"bow_quick","type":"主動","name":"弓・迅射","detail":"6格，前搖0.2秒，低傷害。"}])
 for item in SKILLS:
     key=item.get("id")

@@ -1,5 +1,8 @@
 """Lab arrows: finite carried objects, fixed heading, travel and first collision."""
 SPECS={"bow_shot":(2,4,9,9,.95),"bow_power":(6,9,17,12,1.55),"bow_quick":(3,2,7,6,.7)}
+LONG={"bow_shot":60,"bow_power":100,"bow_quick":25,"sniper_shot":140}
+SPECS["sniper_shot"]=(12,18,32,16,3.8)
+def reach(s,verb):return LONG[verb] if s.get("range_v2") else SPECS[verb][3]
 def equipped(w,s,cid):
     import equipment_model as gear
     o=gear.object_for(w,s,cid,"weapon")
@@ -22,6 +25,7 @@ def release(w,s,cid,p):
     if not arrows:return False
     oid=arrows[0];del w.objects[oid];s.get("packed",{}).pop(oid,None);w.sync()
     c=w.characters[cid]
+    s.setdefault("revealed_until",{})[cid]=s["tick"]+30
     power=max(1,round((.16*c.effective("DEX")+.035*c.effective("STR")+.04*c.skills.get("archery",0))*p["power"]*magic.on_hit(s,cid)))
     row={"id":oid,"actor":cid,"tile":list(s["positions"][cid]),"facing":list(p["facing"]),"left":p["reach"],"damage":power,"verb":p["verb"]}
     s.setdefault("projectiles",[]).append(row)
@@ -36,7 +40,7 @@ def tick(w,s):
         cid=row["actor"];hit=False
         # The existing damage API needs the shooter's position; discard if absent.
         if cid not in s["positions"]:continue
-        for _ in range(2):
+        for _ in range(8 if s.get("range_v2") else 2):
             if row["left"]<=0:break
             q=tuple(a+b for a,b in zip(row["tile"],row["facing"]))
             if not sc.legal(q,blocked,sc.dimensions(s)):row["left"]=0;break

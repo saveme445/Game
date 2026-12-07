@@ -4,7 +4,7 @@ from collections import Counter
 import spatial_combat as sc,parallel_magic as magic,lab_builds,lab_observer,lab_tactical,role_tactics
 import equipment_model as gear
 from game import WILD
-BUILDS={"vanguard":"greatsword","skirmisher":"dagger","arcanist":"staff","spellblade":"short_sword","archer":"bow"}
+BUILDS={"vanguard":"greatsword","skirmisher":"dagger","arcanist":"staff","spellblade":"short_sword","archer":"bow","sniper":"bow"}
 def configure(lab,build_a="spellblade",build_b="archer",policy_a="baseline",policy_b="utility",opening="near",swap=False):
     w=lab.w;s=sc.state(w);s["duel"]=True;s["lab_custom_stats"]=True;s["lab_talent"]="none"
     # Same initial attributes/conditioning/skills/resources except declared preset.
@@ -20,8 +20,13 @@ def configure(lab,build_a="spellblade",build_b="archer",policy_a="baseline",poli
                 del w.objects[oid];s.get("packed",{}).pop(oid,None)
         s.get("equipment",{}).pop(cid,None);gear.slots(s,cid).clear()
         lab_builds.kit(w,s,cid,BUILDS[preset])
-        magic.init(s)["known"][cid]=[] if preset=="archer" else list(magic.SPELLS)
-    pos={"near":([11,9],[16,9]),"far":([5,9],[22,9]),"offset":([8,6],[21,11])}[opening]
+        magic.init(s)["known"][cid]=[] if preset in ("archer","sniper") else list(magic.SPELLS)
+    s["sniper_actors"]=[cid for cid,preset in (("a",build_a),("b",build_b)) if preset=="sniper"]
+    long=opening in ("long","long_offset")
+    if long:
+        import arena_grid
+        s["arena_size"]=list(arena_grid.LARGE);s["range_v2"]=True;s["arena_terrain"]=arena_grid.obstacles()
+    pos={"near":([11,9],[16,9]),"far":([5,9],[22,9]),"offset":([8,6],[21,11]),"long":([185,125],[305,125]),"long_offset":([185,112],[305,135])}[opening]
     if swap:pos=pos[::-1]
     s["positions"]={"a":list(pos[0]),"b":list(pos[1])};s["hostile"]={"a":"b","b":"a"}
     s["facing"]={"a":list(sc.direction_to(*pos)),"b":list(sc.direction_to(*pos[::-1]))}
@@ -48,7 +53,7 @@ def step(lab):
     if any(w.characters[cid].hp<=0 for cid in ("a","b")):return
     plans={}
     for cid in ("a","b"):
-        v=view(lab,cid);style="blade" if duel["builds"][cid] in ("vanguard","archer") else "mixed"
+        v=view(lab,cid);style="blade" if duel["builds"][cid] in ("vanguard","archer","sniper") else "mixed"
         lanes,note=lab_observer.plan(v,style)
         if duel["policies"][cid]=="utility":
             lanes,note,_=lab_tactical.select(v,style,lanes,note);lanes,note=role_tactics.apply(v,lanes,note,style)

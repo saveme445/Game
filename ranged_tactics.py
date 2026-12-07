@@ -32,21 +32,31 @@ def plan(v,advanced=False):
             if advanced and ready and p in danger and v["stamina"]>=4:lanes["combat"]=[{"action":"hunt_evade","direction":list(step)}]
         elif ready and v["stamina"]>=2:lanes["combat"]=[{"action":"guard"}]
         return lanes,"箭矢不足：撤離" if not v.get("ammo") else "維持安全距離"
+    long=v.get("range_v2",False);sniper=v.get("sniper",False)
+    normal=60 if long else 9;power=100 if long else 12;quick=25 if long else 6;precision=140 if long else 16
     ray=clear_ray(p,q,blocked)
     if ready and ray:
-        verb="bow_shot" if d<=9 else None
-        if advanced:
-            if 4<=d<=6 and v["stamina"]>=3:verb="bow_quick"
-            if 10<=d<=12 and v["stamina"]>=6:verb="bow_power"
+        verb="bow_shot" if d<=normal else None
+        if sniper and 4<=d<=precision and v["stamina"]>=12:verb="sniper_shot"
+        if advanced and not sniper:
+            if 4<=d<=quick and v["stamina"]>=3:verb="bow_quick"
+            if normal<d<=power and v["stamina"]>=6:verb="bow_power"
         if verb and v["stamina"]>=2:lanes["combat"]=[{"action":verb}];return lanes,"遠程："+verb
     if not ready:
         if d<=5 and safe:motion(max(safe,key=lambda o:distance(o[0],q))[1])
         return lanes,"射擊收招"
     # Seek a clear firing lane instead of approaching melee.
-    todo=deque([(p,None)]);seen={p};reach=12 if advanced else 9
+    todo=deque([(p,None)]);seen={p};reach=precision if sniper else power if advanced else normal
+    if long:
+        # Straight local alignment candidates instead of searching the entire map.
+        target=(p[0],q[1]) if abs(p[1]-q[1])<=abs(p[0]-q[0]) else (q[0],p[1])
+        if d>reach:target=q
+        import arena_grid
+        step=arena_grid.step(p,target,blocked|danger,(width,height),limit=512)
+        if step!=p:motion((step[0]-p[0],step[1]-p[1]));return lanes,"遠程尋找射線"
     while todo and len(seen)<2048:
         n,first=todo.popleft()
-        if first and 5<=distance(n,q)<=reach and clear_ray(n,q,blocked):motion(first);return lanes,"尋找射線"
+        if first and (10 if long else 5)<=distance(n,q)<=reach and clear_ray(n,q,blocked):motion(first);return lanes,"尋找射線"
         for dx,dy in DIRS:
             k=(n[0]+dx,n[1]+dy)
             if k not in seen and legal(k) and k not in danger:seen.add(k);todo.append((k,first or (dx,dy)))
