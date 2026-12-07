@@ -518,6 +518,11 @@ def tick(w,player_id):
         s["beast"]=list(step_toward(s["beast"],route[idx],blocked));s["move_ready"]["beast"]=t+4
     if not s["swing"] and t>=s["ready"].get("beast",0) and candidates:
         target=min(candidates,key=lambda cid:(distance(s["positions"][cid],s["beast"]),cid)) if s.get("arena_monster")=="stalker" else beast_species.choose_target(w,h["beast_species"],candidates)
+        if s.get("arena_monster")=="spell_hunter" and s.get("lab_training"):
+            # A nearby active emission, not hidden mana capacity or learned skill.
+            casting=magic.init(s)["casting"]
+            emitters=[cid for cid in candidates if cid in casting and distance(s["positions"][cid],s["beast"])<=8]
+            target=min(emitters or candidates,key=lambda cid:(distance(s["positions"][cid],s["beast"]),cid))
         s["target"]=target;h["beast_target"]=target
         p=s["positions"][target];b=s["beast"]
         dist=distance(p,b);traits=arena_monsters.profile(s)

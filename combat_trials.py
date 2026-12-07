@@ -4,8 +4,8 @@ from pathlib import Path
 from collections import Counter
 from godot_bridge import Lab
 import spatial_combat as sc,parallel_magic as m,hunt
-def run(out,preset,kit,talent,monster,limit=1200,opening="standard",style="mixed"):
-    lab=Lab(lobby=True)
+def run(out,preset,kit,talent,monster,limit=1200,opening="standard",style="mixed",seed=42,policy="utility"):
+    lab=Lab(lobby=True,seed=seed);lab.tactical_policy=policy
     for key,value in (("lab_preset",preset),("lab_kit",kit),("lab_talent",talent),("lab_monster",monster)):
         assert lab.command({"action":key,"id":value})
     assert lab.enter("observe")
@@ -14,23 +14,38 @@ def run(out,preset,kit,talent,monster,limit=1200,opening="standard",style="mixed
     if opening=="offset":s["positions"]["a"]=[8,11];s["beast"]=[13,9]
     lab.observer=style
     cursor=len(lab.w.life_events);counts=Counter();patterns=Counter();start=time.perf_counter();prior_hp=c.hp;prior_beast=h["beast_hp"]
-    with out.open("w",encoding="utf-8") as log:
+    releases=Counter();rejections=Counter();decision_ns=[]
+    with out.open("x",encoding="utf-8") as log:
         for i in range(limit):
             if c.hp<=0 or h["beast_hp"]<=0:break
-            lab.step();v=lab.snapshot()
+            before=time.perf_counter_ns();lab.step();decision_ns.append(time.perf_counter_ns()-before);v=lab.snapshot()
+            for e in v["visual_events"]:
+                if e.get("tick")==v["tick"] and e.get("kind")=="magic":releases[str(e.get("spell"))+":"+str(e.get("ok"))]+=1
             events=lab.w.life_events[cursor:];cursor=len(lab.w.life_events)
             for a in lab.decision_log:
                 if a["accepted"]:counts[a["command"]["action"]+":"+str(a["command"].get("spell",""))]+=1
+                else:rejections[a["command"]["action"]+":"+str(a["command"].get("spell",""))]+=1
             if v["swing"] and v["swing"]["due"]-v["tick"] in (5,6,7,9,10,11):
                 if v["swing"]["due"]!=getattr(lab,"last_swing_due",None):
                     patterns[v["swing"]["kind"]]+=1;lab.last_swing_due=v["swing"]["due"]
-            log.write(json.dumps({"tick":v["tick"],"people":v["people"],"beast":v["beast"],"beast_facing":v["beast_facing"],"beast_hp":v["beast_hp"],"beast_armor":v["beast_armor"],"beast_open":v["beast_open"],"swing":v["swing"],"hp":v["hp"],"stamina":v["stamina"],"mana":v["mana"],"cast":v["cast"],"physical_queue":v["queue"],"magic_queue":v["magic_queue"],"operation":v["move_intent"],"intent":lab.observer_plan,"commands":lab.decision_log,"events":events,"effects":v["effects"],"previews":v["attack_preview"],"damage_taken":max(0,prior_hp-c.hp),"beast_damage":max(0,prior_beast-h["beast_hp"])},ensure_ascii=False)+"\n")
+            log.write(json.dumps({"tick":v["tick"],"people":v["people"],"beast":v["beast"],"beast_facing":v["beast_facing"],"beast_hp":v["beast_hp"],"beast_armor":v["beast_armor"],"beast_open":v["beast_open"],"swing":v["swing"],"hp":v["hp"],"stamina":v["stamina"],"mana":v["mana"],"cast":v["cast"],"physical_queue":v["queue"],"magic_queue":v["magic_queue"],"operation":v["move_intent"],"intent":lab.observer_plan,"commands":lab.decision_log,"candidate_scores":lab.tactical_audit,"events":events,"effects":v["effects"],"previews":v["attack_preview"],"damage_taken":max(0,prior_hp-c.hp),"beast_damage":max(0,prior_beast-h["beast_hp"])},ensure_ascii=False)+"\n")
             prior_hp=c.hp;prior_beast=h["beast_hp"]
-    return dict(opening=opening,style=style,preset=preset,kit=kit,talent=talent,monster=monster,ticks=s["tick"],result="player_win" if h["beast_hp"]<=0 else "monster_win" if c.hp<=0 else "timeout",hp=c.hp,beast_hp=h["beast_hp"],moves=lab.observer_moves,retreats=lab.observer_retreats,parallel=lab.parallel_ticks,actions=dict(counts),monster_patterns=dict(patterns),seconds=round(time.perf_counter()-start,3),trace=out.name)
+    return dict(seed=seed,policy=policy,releases=dict(releases),rejections=dict(rejections),step_p95_ms=round(sorted(decision_ns)[int(.95*(len(decision_ns)-1))]/1e6,4) if decision_ns else 0,opening=opening,style=style,preset=preset,kit=kit,talent=talent,monster=monster,ticks=s["tick"],result="player_win" if h["beast_hp"]<=0 else "monster_win" if c.hp<=0 else "timeout",hp=c.hp,beast_hp=h["beast_hp"],moves=lab.observer_moves,retreats=lab.observer_retreats,parallel=lab.parallel_ticks,actions=dict(counts),monster_patterns=dict(patterns),seconds=round(time.perf_counter()-start,3),trace=out.name)
 def main():
-    p=argparse.ArgumentParser();p.add_argument("--out",type=Path,required=True);a=p.parse_args();a.out.mkdir(parents=True,exist_ok=True)
+    p=argparse.ArgumentParser();p.add_argument("--out",type=Path,required=True);p.add_argument("--batch",action="store_true");a=p.parse_args();a.out.mkdir(parents=True,exist_ok=False)
     builds=[("arcanist","staff","concentration"),("spellblade","short_sword","concentration"),("skirmisher","dagger","footwork"),("vanguard","greatsword","economy")]
     rows=[]
+    if a.batch:
+        for seed in (42,123,2026):
+            for opening in ("standard","offset"):
+                for monster in ("ridgeback","elder","stalker","spell_hunter"):
+                    for preset,kit,talent in builds:
+                        for policy in ("baseline","utility"):
+                            name=f"{seed}-{opening}-{monster}-{preset}-{policy}.jsonl"
+                            row=run(a.out/name,preset,kit,talent,monster,limit=600,opening=opening,seed=seed,policy=policy)
+                            rows.append(row);print("COMBAT_TRIAL",json.dumps(row,ensure_ascii=True),flush=True)
+        (a.out/"summary.json").write_text(json.dumps(rows,ensure_ascii=False,indent=2),encoding="utf-8")
+        return
     for monster in ("ridgeback","elder","stalker"):
         for preset,kit,talent in builds:
             row=run(a.out/(monster+"-"+preset+".jsonl"),preset,kit,talent,monster);rows.append(row);print("COMBAT_TRIAL",json.dumps(row,ensure_ascii=True))
