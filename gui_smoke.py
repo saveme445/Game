@@ -280,6 +280,13 @@ try:
         client.menu(); root.update()
         assert not errors,errors
         print("MANOR_GUI_OK: opening order, refusal, actual punishment and visible health")
+        client.new_alpha_game(); root.update()
+        assert button(client.overlay,"開始我的人生") is not None
+        button(client.overlay,"開始我的人生").invoke()
+        assert "一塊麵包" in client.guide.cget("text")
+        client.menu(); root.update()
+        assert not errors,errors
+        print("ALPHA_STORY_GUI_OK: birth introduction and optional story guide")
         print("GUI_SMOKE_OK: menu, crop preview/harvest, Chinese dialogue and chat restore, rest cancellation, tutorial, two worker requests, farm board, Esc overlay, crowded farm path, NPC path, menu return")
 finally:
     root.destroy()

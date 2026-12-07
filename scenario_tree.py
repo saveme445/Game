@@ -6,11 +6,13 @@ from observer import starter_world
 from map_world import MapWorld
 from game import HOME,WILD
 import manor
+import alpha_story
 
 def start(seed,minute):
     w=starter_world(seed,mapped=True,survival=True)
     w.realtime=True; w.enable_living(new=True); w.enable_settlement("a",new=True)
     manor.enable(w,"a")
+    alpha_story.enable(w)
     if minute>w.minute: w.advance_time(minute-w.minute)
     return w
 
@@ -89,7 +91,7 @@ def transition(w,edge):
     return child,ok
 
 def explore(seeds=(42,123,2026),times=(480,960,1080),depth=3,width=5):
-    counts=Counter(); outcomes=Counter(); leaves=0; transitions=0
+    counts=Counter(); outcomes=Counter(); endings=Counter(); leaves=0; transitions=0
     for seed in seeds:
         for minute in times:
             w=start(seed,minute)
@@ -101,6 +103,7 @@ def explore(seeds=(42,123,2026),times=(480,960,1080),depth=3,width=5):
                 if len(path)>=depth:
                     leaves+=1
                     outcomes[manor.state(parent)["status"]]+=1
+                    endings[alpha_story.state(parent)["ending"] or "ongoing"]+=1
                     restored=MapWorld.loads(parent.dumps())
                     assert restored.dumps()==parent.dumps(),"save round trip"
                     return
@@ -119,7 +122,7 @@ def explore(seeds=(42,123,2026),times=(480,960,1080),depth=3,width=5):
                         raise AssertionError(f"seed={seed}, minute={minute}, path={path+[edge[0]]}: {exc}") from exc
                 assert parent.dumps()==snapshot,"sibling state contamination"
             visit(w,[])
-    return {"seeds":list(seeds),"start_minutes":list(times),"depth":depth,"descendant_width":width,"transitions":transitions,"leaves":leaves,"actions":dict(sorted(counts.items())),"leaf_estate_status":dict(outcomes)}
+    return {"seeds":list(seeds),"start_minutes":list(times),"depth":depth,"descendant_width":width,"transitions":transitions,"leaves":leaves,"actions":dict(sorted(counts.items())),"leaf_estate_status":dict(outcomes),"leaf_story_endings":dict(endings)}
 
 if __name__=="__main__":
     p=argparse.ArgumentParser(); p.add_argument("--depth",type=int,default=3); p.add_argument("--width",type=int,default=5); p.add_argument("--output",default="scenario_results.json"); args=p.parse_args()
