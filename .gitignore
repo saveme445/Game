@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*
+saves/
+*.save.json
+
+playtest_reports/
+playtest_report*.zip
+
+saves/
