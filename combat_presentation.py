@@ -33,7 +33,7 @@ def spell_cells(w,s,cid,spell):
         v=m.variant(s,cid,spell);r=v["metrics"]["range"] if v and v["valid"] else 0
         import spatial_combat as sc
         x,y=s["positions"][cid]
-        cells=[(x+dx,y+dy) for dx in range(-r,r+1) for dy in range(-r,r+1) if abs(dx)+abs(dy)<=r and sc.legal((x+dx,y+dy),set())]
+        cells=[(x+dx,y+dy) for dx in range(-r,r+1) for dy in range(-r,r+1) if abs(dx)+abs(dy)<=r and sc.legal((x+dx,y+dy),set(),sc.dimensions(s))]
     else:cells=[]
     return [list(p) for p in sorted(cells)]
 def previews(w,s):

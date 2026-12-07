@@ -96,7 +96,7 @@ def graph(spell,known,layer_map=None):
 def cast_node(w,s,cid,op):
     import spatial_combat as sc
     x,y=s["positions"][cid];dx,dy=s["facing"].get(cid,[1,0]);tile=(x+dx,y+dy)
-    if not sc.legal(tile,sc.terrain(w)):return False
+    if not sc.legal(tile,sc.terrain(w),sc.dimensions(s)):return False
     # Selected standalone nodes have bounded concrete effects on existing world state.
     # Others still only create typed markers, pending domain simulation.
     import parallel_magic as m
@@ -130,5 +130,5 @@ def validate(s):
     for k,v in fields.items():
         if not isinstance(k,str) or not isinstance(v,dict) or set(v)!={"tile","node","kind","value","until"} or v["node"] not in NODES:raise ValueError("invalid typed field")
         t=v["tile"]
-        if not isinstance(t,list) or len(t)!=2 or any(type(i) is not int for i in t) or not (0<=t[0]<30 and 0<=t[1]<18) or type(v["until"]) is not int or v["until"]<0:raise ValueError("invalid field position")
+        if not isinstance(t,list) or len(t)!=2 or any(type(i) is not int for i in t) or not __import__("arena_grid").legal(t,set(),__import__("arena_grid").dimensions(s)) or type(v["until"]) is not int or v["until"]<0:raise ValueError("invalid field position")
         if (v["kind"],v["value"])!=NODES[v["node"]][1:]:raise ValueError("invalid field type")

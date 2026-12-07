@@ -26,16 +26,17 @@ def decide(v,style="mixed"):
     danger={tuple(x) for x in (v.get("swing") or {}).get("cells",[])}
     for row in v.get("attack_preview",[]):
         if row["actor"]!=actor:danger.update(tuple(x) for x in row["cells"])
-    def legal(q):return 0<=q[0]<30 and 0<=q[1]<18 and q not in blocked
+    width,height=v.get("arena_size",(30,18))
+    def legal(q):return 0<=q[0]<width and 0<=q[1]<height and q not in blocked
     opts=[((p[0]+dx,p[1]+dy),(dx,dy)) for dx,dy in DIRS if legal((p[0]+dx,p[1]+dy))]
     safe=[x for x in opts if x[0] not in danger]
     def retreat(note):
         if not safe:return [stop,aim,{"action":"guard"}],note+"；無退路，防禦"
-        q,step=max(safe,key=lambda x:(distance(x[0],target),aligned(x[0],target),min(x[0][0],29-x[0][0],x[0][1],17-x[0][1])))
+        q,step=max(safe,key=lambda x:(distance(x[0],target),aligned(x[0],target),min(x[0][0],width-1-x[0][0],x[0][1],height-1-x[0][1])))
         return [aim,move(step)],note
     def path(goal):
         todo=deque([(p,None)]);seen={p}
-        while todo:
+        while todo and len(seen)<=4096:
             q,first=todo.popleft()
             if first is not None and goal(q):return first
             for dx,dy in DIRS:
@@ -130,6 +131,7 @@ def plan(v,style="mixed"):
         verb={"short_sword":"hunt_strike","spear":"long_thrust","greatsword":"great_cleave","dagger":"close_slash"}[weapon]
         lanes["combat"]=[{"action":verb}]
     elif d>reach:
-        opts=[((p[0]+dx,p[1]+dy),(dx,dy)) for dx,dy in DIRS if 0<=p[0]+dx<30 and 0<=p[1]+dy<18 and (p[0]+dx,p[1]+dy) not in blocked|danger]
+        width,height=v.get("arena_size",(30,18))
+        opts=[((p[0]+dx,p[1]+dy),(dx,dy)) for dx,dy in DIRS if 0<=p[0]+dx<width and 0<=p[1]+dy<height and (p[0]+dx,p[1]+dy) not in blocked|danger]
         if opts:lanes["operation"][-1]["direction"]=list(min(opts,key=lambda a:distance(a[0],q))[1])
     return lanes,"魔武協調：移動／攻擊／詠唱"

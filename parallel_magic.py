@@ -131,7 +131,7 @@ def ray_cells(w,s,cid,reach):
     cells=[]
     for i in range(1,reach+1):
         p=(x+i*dx,y+i*dy)
-        if not sc.legal(p,blocked) or fusion.active(s,p,"mist"):break
+        if not sc.legal(p,blocked,sc.dimensions(s)) or fusion.active(s,p,"mist"):break
         cells.append(p)
     return cells
 def resolve_ray(w,s,cid,spell):

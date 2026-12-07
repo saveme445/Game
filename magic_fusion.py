@@ -30,11 +30,11 @@ def zone_cells(w,s,cid):
     cells=set()
     for dist in (1,2):
         center=(x+dx*dist,y+dy*dist)
-        if not sc.legal(center,blocked):break
+        if not sc.legal(center,blocked,sc.dimensions(s)):break
         cells.add(center)
         for sign in (-1,1):
             p=(center[0]+sign*dy,center[1]-sign*dx)
-            if sc.legal(p,blocked):cells.add(p)
+            if sc.legal(p,blocked,sc.dimensions(s)):cells.add(p)
     return cells
 def zone(w,s,cid,kind,extension=0):
     cells=zone_cells(w,s,cid)
@@ -95,6 +95,6 @@ def validate(s):
     for k,r in data.items():
         if not isinstance(k,str) or not isinstance(r,dict) or set(r)!={"tile","kind","until"} or r["kind"] not in ("ice","mist") or type(r["until"]) is not int or r["until"]<0:raise ValueError("invalid fusion field")
         p=r["tile"]
-        if not isinstance(p,list) or len(p)!=2 or any(type(v) is not int for v in p) or not (0<=p[0]<30 and 0<=p[1]<18) or not k.endswith(":"+str(p[0])+","+str(p[1])+":"+r["kind"]):raise ValueError("invalid field tile")
+        if not isinstance(p,list) or len(p)!=2 or any(type(v) is not int for v in p) or not __import__("arena_grid").legal(p,set(),__import__("arena_grid").dimensions(s)) or not k.endswith(":"+str(p[0])+","+str(p[1])+":"+r["kind"]):raise ValueError("invalid field tile")
     timers=s.get("frozen_until",{})
     if not isinstance(timers,dict) or any(not isinstance(k,str) or type(v) is not int or v<0 for k,v in timers.items()):raise ValueError("invalid freeze timer")

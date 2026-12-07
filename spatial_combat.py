@@ -14,6 +14,8 @@ import carry_combat as carry
 import equipment_model as gear
 import arena_monsters
 import physical_techniques as tech
+import arena_grid as grid
+dimensions=grid.dimensions
 
 TICK_SECONDS=.1
 WIDTH,HEIGHT=30,18
@@ -126,25 +128,25 @@ def profile(s,cid,verb):
     chain=s["chain"].get(cid,{})
     n=chain.get("next",0) if s["tick"]<=chain.get("until",-1) else 0
     return (CHAIN[n],n) if verb=="hunt_strike" else (ATTACKS[verb],0)
-def attack_cells(origin,facing,reach,wide=False):
+def attack_cells(origin,facing,reach,wide=False,size=(WIDTH,HEIGHT)):
     x,y=origin;dx,dy=facing
     cells={(x+dx*i,y+dy*i) for i in range(1,reach+1)}
     if wide:
         cells.update((x+dx-dy*j,y+dy+dx*j) for j in (-1,1))
-    return {p for p in cells if legal(p,set())}
+    return {p for p in cells if legal(p,set(),size)}
 def pending_cells(w,s,cid,p):
     origin=s["positions"][cid] if s.get("responsive") else p["origin"]
-    cells=attack_cells(origin,p.get("facing",[1,0]),p.get("reach",1),p.get("wide",False))
+    cells=attack_cells(origin,p.get("facing",[1,0]),p.get("reach",1),p.get("wide",False),dimensions(s))
     if p.get("special"):
-        cells={(origin[0]+dx,origin[1]+dy) for dx in range(-2,3) for dy in range(-2,3) if 0<abs(dx)+abs(dy)<=2 and legal((origin[0]+dx,origin[1]+dy),set())}
+        cells={(origin[0]+dx,origin[1]+dy) for dx in range(-2,3) for dy in range(-2,3) if 0<abs(dx)+abs(dy)<=2 and legal((origin[0]+dx,origin[1]+dy),set(),dimensions(s))}
     if p.get("verb") in tech.TECHNIQUES:
-        r=tech.TECHNIQUES[p["verb"]];cells=attack_cells(origin,p["facing"],p["reach"],r[7]=="wide")
+        r=tech.TECHNIQUES[p["verb"]];cells=attack_cells(origin,p["facing"],p["reach"],r[7]=="wide",dimensions(s))
     if p.get("verb")=="great_cleave":
         x,y=origin;dx,dy=p["facing"]
         cells={(x+dx*i-dy*j,y+dy*i+dx*j) for i in (1,2) for j in (-1,0,1)}
     elif p.get("verb")=="staff_circle":
         cells={(origin[0]+dx,origin[1]+dy) for dx,dy in DIRS}
-    return {q for q in cells if legal(q,terrain(w))}
+    return {q for q in cells if legal(q,terrain(w),dimensions(s))}
 def beast_cells(s):
     swing=s["swing"]
     if not swing:return set()
@@ -165,17 +167,15 @@ def terrain(w):
     blocked.update(tuple(o["tile"]) for o in w.objects.values() if o["location"]==WILD and "tile" in o and o["state"] not in ("dropped","natural"))
     blocked.add((3,17))
     return blocked
-def legal(p,blocked):return 0<=p[0]<WIDTH and 0<=p[1]<HEIGHT and tuple(p) not in blocked
-def near_open(p,blocked):
-    candidates=[(x,y) for y in range(HEIGHT) for x in range(WIDTH) if legal((x,y),blocked)]
-    return min(candidates,key=lambda q:(distance(p,q),q)) if candidates else tuple(p)
+def legal(p,blocked,size=(WIDTH,HEIGHT)):return grid.legal(p,blocked,size)
+def near_open(p,blocked,size=(WIDTH,HEIGHT)):return grid.near(p,blocked,size)
 def ensure(w,positions=None):
     s=state(w)
     if s is None:return
     positions=positions or {}
     blocked=terrain(w)
     if active(w) and beast_present(w) and s["beast"] is None:
-        s["beast"]=list(near_open((15,10),blocked))
+        s["beast"]=list(near_open((15,10),blocked,dimensions(s)))
     loc=s.get("scene_location",WILD)
     occupied={tuple(s["beast"])} if beast_present(w) and s["beast"] is not None and w.settlement["hunt"]["beast_hp"]>0 else set()
     for cid,c in w.characters.items():
@@ -186,7 +186,7 @@ def ensure(w,positions=None):
     for i,(cid,c) in enumerate(w.characters.items()):
         if c.location!=loc or c.hp<=0:continue
         p=s["positions"].get(cid,positions.get(cid,(3+4*i,15)))
-        if not legal(p,blocked) or tuple(p) in occupied:p=near_open(p,blocked|occupied)
+        if not legal(p,blocked,dimensions(s)) or tuple(p) in occupied:p=near_open(p,blocked|occupied,dimensions(s))
         s["positions"][cid]=list(p);occupied.add(tuple(p))
         if beast_present(w) and s["beast"] is not None:
             s["facing"].setdefault(cid,list(direction_to(p,s["beast"])))
@@ -194,7 +194,8 @@ def ensure(w,positions=None):
                 if distance(p,s["beast"])>14:s["locks"].pop(cid,None)
                 elif s.get("responsive") or cid not in s["pending"]:set_facing(w,cid,direction_to(p,s["beast"]))
         else:s["facing"].setdefault(cid,[1,0])
-def step_toward(start,target,blocked):
+def step_toward(start,target,blocked,size=(WIDTH,HEIGHT)):
+    if size!=grid.SMALL:return grid.step(start,target,blocked,size)
     start=tuple(start);target=tuple(target)
     if distance(start,target)<=1:return start
     q=deque([(start,None)]);seen={start}
@@ -221,7 +222,7 @@ def move(w,cid,dx,dy,sprint=False):
     p=s["positions"][cid];n=(p[0]+dx,p[1]+dy)
     blocked=terrain(w)|{tuple(v) for k,v in s["positions"].items() if k!=cid}
     if beast_present(w) and w.settlement["hunt"]["beast_hp"]>0 and s["beast"] is not None:blocked.add(tuple(s["beast"]))
-    if not legal(n,blocked):
+    if not legal(n,blocked,dimensions(s)):
         # Peaceful residents may yield; enemies and mid-action bodies remain solid.
         other=next((k for k,v in s["positions"].items() if k!=cid and tuple(v)==n),None)
         if not (s.get("chapter_scene") and not beast_present(w) and other and n not in terrain(w) and not busy(s,cid) and not busy(s,other) and s.get("hostile",{}).get(other)!=cid and s.get("hostile",{}).get(cid)!=other):return False
@@ -325,7 +326,7 @@ def execute(w,cid,verb,direction=None):
     options=[]
     for dx,dy in DIRS:
         n=(p[0]+dx,p[1]+dy);m=(n[0]+dx,n[1]+dy)
-        if legal(n,blocked):options.append((dx,dy,m if legal(m,blocked) else n))
+        if legal(n,blocked,dimensions(s)):options.append((dx,dy,m if legal(m,blocked,dimensions(s)) else n))
     if not options:return False
     choice=next((o for o in options if direction and o[:2]==tuple(direction)),None)
     if direction and choice is None:return False
@@ -343,7 +344,7 @@ def shadow_destination(w,s,cid):
     if not weapon_technique_allowed(w,s,cid,"close_slash") or distance(s["positions"][cid],s["beast"])>3:return None
     b=s["beast"];dx,dy=s.get("beast_facing",[-1,0]);dest=(b[0]-dx,b[1]-dy)
     blocked=terrain(w)|{tuple(q) for k,q in s["positions"].items() if k!=cid}
-    if not legal(dest,blocked) or dest==tuple(s["positions"][cid]) or dest in beast_cells(s):return None
+    if not legal(dest,blocked,dimensions(s)) or dest==tuple(s["positions"][cid]) or dest in beast_cells(s):return None
     return dest
 def shadow_step(w,s,cid):
     # Experimental short-range movement technique, not yet a canonical spell.
@@ -363,7 +364,7 @@ def knockback(w,s,cid,target):
     dx,dy=direction_to(origin,p);dest=(p[0]+dx,p[1]+dy)
     blocked=terrain(w)|{tuple(q) for k,q in s["positions"].items() if k!=target}
     if target!="beast" and s.get("beast") is not None and w.settlement["hunt"]["beast_hp"]>0:blocked.add(tuple(s["beast"]))
-    if not legal(dest,blocked):return False
+    if not legal(dest,blocked,dimensions(s)):return False
     if target=="beast":s["beast"]=list(dest);s["swing"]=None;s["ready"]["beast"]=max(s["ready"].get("beast",0),s["tick"]+5)
     else:s["positions"][target]=list(dest)
     return True
@@ -528,18 +529,18 @@ def tick(w,player_id):
                 pos=s["positions"][cid]
                 blocked=terrain(w)|{tuple(v) for k,v in s["positions"].items() if k!=cid}
                 if beast_present(w) and h["beast_hp"]>0 and s["beast"] is not None:blocked.add(tuple(s["beast"]))
-                n=step_toward(pos,s["positions"][other],blocked)
+                n=step_toward(pos,s["positions"][other],blocked,dimensions(s))
                 if tuple(pos)!=n:move(w,cid,n[0]-pos[0],n[1]-pos[1])
     if not beast_present(w) or h["beast_hp"]<=0:return
     # Species sensing is direct and only considers residents within perception radius.
     candidates=[cid for cid,p in s["positions"].items() if distance(p,s["beast"])<=12]
     if not candidates and s.get("arena_terrain") is not None and not s["swing"] and t>=s["move_ready"].get("beast",0):
-        route=((13,9),(23,9),(23,4),(6,4),(6,14),(23,14))
+        route=((250,125),(270,125),(270,105),(230,105),(230,145),(270,145)) if dimensions(s)==grid.LARGE else ((13,9),(23,9),(23,4),(6,4),(6,14),(23,14))
         idx=s.get("patrol_index",0)
         if distance(s["beast"],route[idx])<=1:idx=(idx+1)%len(route)
         s["patrol_index"]=idx;s["target"]=None
         blocked=terrain(w)|{tuple(v) for v in s["positions"].values()}
-        s["beast"]=list(step_toward(s["beast"],route[idx],blocked));s["move_ready"]["beast"]=t+4
+        s["beast"]=list(step_toward(s["beast"],route[idx],blocked,dimensions(s)));s["move_ready"]["beast"]=t+4
     if not s["swing"] and t>=s["ready"].get("beast",0) and candidates:
         target=min(candidates,key=lambda cid:(distance(s["positions"][cid],s["beast"]),cid)) if s.get("arena_monster")=="stalker" else beast_species.choose_target(w,h["beast_species"],candidates)
         if s.get("arena_monster")=="spell_hunter" and s.get("lab_training"):
@@ -554,13 +555,13 @@ def tick(w,player_id):
             s["beast_moves"]+=1
             reach,wide,windup,recovery,kind,mult=arena_monsters.attack(s,dist)
             facing=direction_to(b,p);s["beast_facing"]=list(facing)
-            cells=attack_cells(b,facing,reach,wide)-terrain(w)
+            cells=attack_cells(b,facing,reach,wide,dimensions(s))-terrain(w)
             s["swing"]={"target":target,"tile":list(p),"due":t+windup,"cells":[list(q) for q in sorted(cells)],"kind":kind}
             if s.get("lab_training"):s["swing"]["damage"]=mult
             s["ready"]["beast"]=t+recovery
         elif t>=s["move_ready"].get("beast",0):
             blocked=terrain(w)|{tuple(v) for v in s["positions"].values()}
-            next_tile=step_toward(b,p,blocked)
+            next_tile=step_toward(b,p,blocked,dimensions(s))
             if tuple(b)!=next_tile:s["beast_facing"]=list(direction_to(b,next_tile))
             s["beast"]=list(next_tile)
             s["move_ready"]["beast"]=t+traits["speed"]+(2 if fusion.active(s,next_tile,"ice") else 0)
@@ -577,14 +578,14 @@ def tick(w,player_id):
                 else:action(w,cid,"hunt_strike",direction_to(p,s["beast"]))
             elif t>=max(s["move_ready"].get(cid,0),s["ready"].get(cid,0),s["stagger"].get(cid,0)) and cid not in s["pending"]:
                 blocked=terrain(w)|{tuple(v) for k,v in s["positions"].items() if k!=cid}|{tuple(s["beast"])}
-                s["positions"][cid]=list(step_toward(p,s["beast"],blocked));s["move_ready"][cid]=t+3
+                s["positions"][cid]=list(step_toward(p,s["beast"],blocked,dimensions(s)));s["move_ready"][cid]=t+3
         elif t>=s["move_ready"].get(cid,0):
             # In the laboratory group, flee toward a real shelter destination.
             if "arena_terrain" in s:
                 shelter=(2,16)
                 if distance(p,shelter)<=1:continue
                 blocked=terrain(w)|{tuple(v) for k,v in s["positions"].items() if k!=cid}|{tuple(s["beast"])}
-                n=step_toward(p,shelter,blocked)
+                n=step_toward(p,shelter,blocked,dimensions(s))
                 if n!=tuple(p):move(w,cid,n[0]-p[0],n[1]-p[1])
                 s["move_ready"][cid]=t+4
                 continue
@@ -592,7 +593,7 @@ def tick(w,player_id):
             opts=[]
             for dx,dy in DIRS:
                 n=(p[0]+dx,p[1]+dy)
-                if legal(n,terrain(w)|{tuple(v) for k,v in s["positions"].items() if k!=cid}|{tuple(s["beast"])}):
+                if legal(n,terrain(w)|{tuple(v) for k,v in s["positions"].items() if k!=cid}|{tuple(s["beast"])},dimensions(s)):
                     opts.append((distance(n,s["beast"]),dx,dy))
             if opts:
                 _,dx,dy=max(opts);move(w,cid,dx,dy)
@@ -615,7 +616,7 @@ def validate(w,s):
     for key in ("positions","pending","ready","move_ready","guard","flash","corpses"):
         if not isinstance(s.get(key),dict):raise ValueError("Invalid spatial "+key)
     for p in list(s["positions"].values())+list(s["corpses"].values())+([s["beast"]] if s.get("beast") is not None else []):
-        if not isinstance(p,list) or len(p)!=2 or any(type(x) is not int for x in p) or not legal(p,set()):raise ValueError("Invalid spatial position")
+        if not isinstance(p,list) or len(p)!=2 or any(type(x) is not int for x in p) or not legal(p,set(),dimensions(s)):raise ValueError("Invalid spatial position")
     if not set(s["positions"])<=set(w.characters):raise ValueError("Invalid spatial character")
     for key in EXTRA:
         if not isinstance(s[key],dict) or not set(s[key])<=set(w.characters):raise ValueError("Invalid spatial "+key)

@@ -63,7 +63,7 @@ def cast_primitive(w,s,cid,op):
     import spatial_combat as sc
     if cid not in s["positions"] or op not in PRIMITIVES:return False
     x,y=s["positions"][cid];dx,dy=s["facing"].get(cid,[1,0]);p=(x+dx,y+dy)
-    if not sc.legal(p,sc.terrain(w)):return False
+    if not sc.legal(p,sc.terrain(w),sc.dimensions(s)):return False
     tick_fields(s)
     data=fields(s);key=tile_key(s,p);row=data.get(key)
     old=row["field"] if row else blank()
@@ -71,7 +71,7 @@ def cast_primitive(w,s,cid,op):
     except ValueError:return False
     if op=="energy_transfer":
         target=(p[0]+dx,p[1]+dy)
-        if not sc.legal(target,sc.terrain(w)):return False
+        if not sc.legal(target,sc.terrain(w),sc.dimensions(s)):return False
         dest_key=tile_key(s,target)
         dest=dict(data.get(dest_key,{"field":blank()})["field"])
         if dest["heat"]+new["heat"]>MAX_HEAT:return False
@@ -83,7 +83,7 @@ def cast_primitive(w,s,cid,op):
 def place_composite_field(w,s,cid,field):
     import spatial_combat as sc
     x,y=s["positions"][cid];dx,dy=s["facing"].get(cid,[1,0]);pos=(x+dx,y+dy)
-    if not sc.legal(pos,sc.terrain(w)):return False
+    if not sc.legal(pos,sc.terrain(w),sc.dimensions(s)):return False
     q=dict(field,flow=[dx,dy] if field["flow"]!=[0,0] else [0,0])
     validate_field(q);tick_fields(s)
     # Refuse to overwrite another existing thermal field; no energy duplication.
@@ -97,6 +97,6 @@ def validate(s):
     for key,row in data.items():
         if not isinstance(key,str) or not isinstance(row,dict) or set(row)!={"tile","field","until"}:raise ValueError("invalid field row")
         p=row["tile"]
-        if not isinstance(p,list) or len(p)!=2 or any(type(v) is not int for v in p) or not (0<=p[0]<30 and 0<=p[1]<18) or type(row["until"]) is not int or row["until"]<0:raise ValueError("invalid field position")
+        if not isinstance(p,list) or len(p)!=2 or any(type(v) is not int for v in p) or not __import__("arena_grid").legal(p,set(),__import__("arena_grid").dimensions(s)) or type(row["until"]) is not int or row["until"]<0:raise ValueError("invalid field position")
         if not key.endswith(":"+str(p[0])+","+str(p[1])):raise ValueError("invalid field key")
         validate_field(row["field"])
