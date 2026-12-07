@@ -1,0 +1,21 @@
+name: Windows alpha acceptance
+on:
+  push:
+    branches: [qa/windows-alpha09]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  gui:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          architecture: x64
+      - name: Complete Windows Tk GUI scenarios
+        run: python gui_smoke.py
+      - name: Windows capability profiles and all chapter endings
+        run: python -m unittest -v test_windows_runtime test_alpha_story
