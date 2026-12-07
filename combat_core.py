@@ -26,10 +26,8 @@ def hit(w,s,cid,multiplier=1.0):
 def attack_damage(c,style="normal",multiplier=1.0):
     return max(1,round(multiplier*ATTACKS[style]["power"]*(.08*c.effective("STR")+.04*c.effective("DEX")+.18*c.skills.get("blade",0))))
 
-def strike(w,s,cid,style="normal",multiplier=1.0):
-    c=w.characters[cid]
-    damage=attack_damage(c,style,multiplier)
-    if s["beast_hp"]<=0: return 0
+def beast_damage(w,s,cid,damage,kind="beast_strike"):
+    if s["beast_hp"]<=0:return 0
     damage=min(s["beast_hp"],damage)
     s["beast_hp"]-=damage
     if s["beast_hp"]==0 and not s.setdefault("beast_drops",[]):
@@ -37,7 +35,13 @@ def strike(w,s,cid,style="normal",multiplier=1.0):
             s["beast_drops"].append(w.add(kind,WILD,"dropped"))
         w.sync()
         w.life_events.append({"type":"beast_defeated","minute":w.minute,"actor":cid,"drops":list(s["beast_drops"])})
+    w.life_events.append({"type":kind,"minute":w.minute,"actor":cid,"damage":damage})
+    return damage
+
+def strike(w,s,cid,style="normal",multiplier=1.0):
+    c=w.characters[cid]
+    damage=beast_damage(w,s,cid,attack_damage(c,style,multiplier))
+    if not damage:return 0
     seed=w.settlement["night_world"]["seed"]+w.minute+sum(map(ord,cid))
     c.skills["blade"]=min(100,c.skills.get("blade",0)+practice_gain(c,"blade",5,outcome_draw=random.Random(seed).random()))
-    w.life_events.append({"type":"beast_strike","minute":w.minute,"actor":cid,"damage":damage})
     return damage

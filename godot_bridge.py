@@ -112,7 +112,7 @@ class Lab:
         if v=="special" and self.scenario!="none" and isinstance(a.get("mode"),str):return special.begin(self.w,s,self.actor,a["mode"])
         if v in sc.COMMANDS:
             if self.actor in s.get("special_attempt",{}):
-                key={"hunt_strike":"J","hunt_heavy":"K","guard":"L","hunt_evade":"Space"}[v]
+                key={"hunt_strike":"J","hunt_heavy":"K","guard":"L","hunt_evade":"Space"}.get(v,"invalid")
                 return special.press(self.w,s,self.actor,key)
             face=None if s["locks"].get(self.actor) else s["facing"].get(self.actor)
             return sc.submit(self.w,self.actor,v,face)

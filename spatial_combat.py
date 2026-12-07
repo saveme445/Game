@@ -17,8 +17,8 @@ DIRS=((1,0),(-1,0),(0,1),(0,-1))
 # Cost, preparation ticks, total commitment ticks, range, power multiplier.
 CHAIN=((8,4,10,1,1.0),(7,3,8,1,1.15),(10,5,13,2,1.4))
 HEAVY=(14,8,18,2,1.0)
-ATTACKS={"hunt_strike":CHAIN[0],"hunt_heavy":HEAVY}
-COMMANDS=("hunt_strike","hunt_heavy","guard","hunt_evade")
+ATTACKS={"hunt_strike":CHAIN[0],"hunt_heavy":HEAVY,"quick_cut":(5,2,7,1,.65),"thrust":(10,5,12,2,1.1),"sweep":(13,6,15,1,.9)}
+COMMANDS=(*ATTACKS,"guard","hunt_evade")
 QUEUE_MAX=4  # legacy Tk client only
 BUFFER_TICKS=3  # responsive Godot: final 300ms, one pending command
 COMMAND_LABEL={"hunt_strike":"J 普攻","hunt_heavy":"K 重擊","guard":"L 防禦","hunt_evade":"空白 閃避"}
@@ -117,7 +117,7 @@ def stage(w,cid):
 def profile(s,cid,verb):
     chain=s["chain"].get(cid,{})
     n=chain.get("next",0) if s["tick"]<=chain.get("until",-1) else 0
-    return (HEAVY,0) if verb=="hunt_heavy" else (CHAIN[n],n)
+    return (CHAIN[n],n) if verb=="hunt_strike" else (ATTACKS[verb],0)
 def attack_cells(origin,facing,reach,wide=False):
     x,y=origin;dx,dy=facing
     cells={(x+dx*i,y+dy*i) for i in range(1,reach+1)}
@@ -210,7 +210,7 @@ def move(w,cid,dx,dy,sprint=False):
         magic.interrupted(s,cid)
     load=carry.burden(w,s,cid) if s.get("chapter_scene") or cid in s.get("equipment",{}) else 0
     extra=round(load*2)
-    s["positions"][cid]=list(n);s["move_ready"][cid]=t+(1 if sprint else 2)+extra
+    s["positions"][cid]=list(n);s["move_ready"][cid]=t+max(1,(1 if sprint else 2)+extra-(1 if magic.active_effect(s,cid,"stride") else 0))
     cost=(1+load if sprint else load*.5)
     if cost:c.stamina=max(0,c.stamina-cost);s["last_action"][cid]=t
     return True
@@ -254,7 +254,7 @@ def execute(w,cid,verb,direction=None):
         if s["locks"].get(cid):s["facing"][cid]=list(direction_to(s["positions"][cid],s["beast"]))
         facing=s["facing"].get(cid,[1,0])
         c.stamina-=cost
-        s["pending"][cid]={"due":t+windup,"style":"heavy" if verb=="hunt_heavy" else "normal","origin":list(s["positions"][cid]),"facing":list(facing),"reach":reach,"power":power,"wide":wide or verb=="hunt_heavy" or n==2,"chain":n+1 if verb=="hunt_strike" else 0,"spin":0,"weapon":weapon}
+        s["pending"][cid]={"due":t+windup,"style":"heavy" if verb=="hunt_heavy" else "normal","origin":list(s["positions"][cid]),"facing":list(facing),"reach":reach,"power":power,"wide":wide or verb in ("hunt_heavy","sweep") or n==2,"chain":n+1 if verb=="hunt_strike" else 0,"spin":0,"weapon":weapon}
         s["ready"][cid]=t+recovery
         s["chain"][cid]={"next":(n+1)%3,"until":t+recovery+5} if verb=="hunt_strike" else {}
         s["last_action"][cid]=t
@@ -281,10 +281,10 @@ def execute(w,cid,verb,direction=None):
     s["trail"][cid]={"from":list(p),"until":t+4}
     s["pending"].pop(cid,None);s["chain"].pop(cid,None)
     flash(s,cid,"閃避");return True
-def human_hit(w,s,attacker,victim,style,power):
+def human_hit(w,s,attacker,victim,style,power,direct_damage=None):
     c=w.characters[victim];t=s["tick"]
     guarded=s["guard"].get(victim,0)>t and forward(s["positions"][victim],s["positions"][attacker],s["facing"].get(victim,(1,0)))
-    damage=max(1,round(combat_core.attack_damage(w.characters[attacker],style,power)*(1-.004*c.effective("CON"))*(.5 if guarded else 1)*magic.ward(s,victim)*rotation_risk(s,victim)*gear.protection(w,s,victim)))
+    damage=max(1,round((combat_core.attack_damage(w.characters[attacker],style,power) if direct_damage is None else direct_damage)*(1-.004*c.effective("CON"))*(.5 if guarded else 1)*magic.ward(s,victim)*rotation_risk(s,victim)*gear.protection(w,s,victim)))
     damage=min(c.hp,damage);c.hp=max(0,c.hp-damage);c.stress=min(100,c.stress+3)
     s.setdefault("hostile",{})[victim]=attacker
     s["stagger"][victim]=t+(2 if guarded else 5)
@@ -387,6 +387,8 @@ def tick(w,player_id):
         c=w.characters[cid]
         if stage(w,cid)=="可行動" and t-s["last_action"].get(cid,-100)>=10:
             c.stamina=min(c.max_stamina,c.stamina+.3)
+            if s.get("chapter_scene") and cid not in magic.init(s)["casting"] and t%10==0:
+                c.mana=min(c.attributes["MANA_CAP"],c.mana+.01*c.effective("MANA_REC"))
     if not s["positions"]:return
     if s.get("responsive"):
         for cid,other in list(s.get("hostile",{}).items()):

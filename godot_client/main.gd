@@ -535,7 +535,7 @@ func _unhandled_key_input(event):
 	if code==KEY_TAB:send_command({"action":"lock"});return
 	var action=bindings.action_for(code)
 	if action in ["sequence","rhythm"]:send_command({"action":"special","mode":action})
-	elif action in ["enchant","ward","disrupt"]:send_command({"action":"magic","spell":action})
+	elif action in ["enchant","ward","disrupt","ember","frost","mend","vigor","stride","focus"]:send_command({"action":"magic","spell":action})
 	elif action!="":send_command({"action":action})
 
 func _process(delta):
@@ -818,7 +818,7 @@ func _draw():
 	text_at(Vector2(764,168),str(snapshot.get("stage","")).split("｜")[0],19)
 	draw_line(Vector2(764,184),Vector2(930,184),Color("#465760"))
 	text_at(Vector2(764,211),"下一個戰技",18,Color("#efd39b"))
-	var labels={"hunt_strike":"普攻","hunt_heavy":"重擊","guard":"防禦","hunt_evade":"閃避","enchant":"附魔","ward":"防護屏障","disrupt":"干擾"}
+	var labels={"hunt_strike":"普攻","hunt_heavy":"重擊","guard":"防禦","hunt_evade":"閃避","enchant":"附魔","ward":"防護屏障","disrupt":"干擾","ember":"火矢","frost":"霜縛","mend":"微光治癒","vigor":"回息","stride":"輕風步","focus":"凝神","quick_cut":"迅擊","thrust":"突刺","sweep":"橫掃"}
 	var y=238
 	if snapshot.get("queue",[]).is_empty():text_at(Vector2(764,y),"—",17,Color("#81969a"))
 	for v in snapshot.get("queue",[]):
