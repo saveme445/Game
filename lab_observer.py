@@ -61,7 +61,7 @@ def decide(v,style="mixed"):
     if not ready:
         if d<=reach+1 and not hero.get("pending"):return retreat("收招期間拉開距離")
         return [stop,aim],"等待出招結算"
-    if stamina<8 and d<=2:return retreat("體力偏低，拉開距離")
+    if not v.get("flow") and stamina<8 and d<=2:return retreat("體力偏低，拉開距離")
     if mixed and not v["magic_queue"]:
         if d<=2 and mana>=9:return retreat("避免貼身詠唱，拉開距離")
         if d>=3 and v["hp"]<65 and mana>=12:return [stop,{"action":"magic","spell":"mend"}],"安全距離治癒"
@@ -70,7 +70,7 @@ def decide(v,style="mixed"):
         if mana>=9:
             step=path(lambda q:3<=distance(q,target)<=5 and clear_ray(q,target,blocked))
             if step:return [aim,move(step)],"尋找安全射線"
-    if stamina<8:return [stop],"回復體力"
+    if not v.get("flow") and stamina<8:return [stop],"回復體力"
     if ray and d<=reach:
         verb="long_thrust" if weapon=="spear" else "close_slash" if weapon=="dagger" else "great_cleave" if weapon=="greatsword" and stamina>=24 else "staff_circle" if weapon=="staff" and d==1 else "quick_cut" if stats.get("DEX",50)>=75 else "hunt_strike"
         return [stop,aim,{"action":verb}],"武器射程內反擊"
@@ -126,7 +126,7 @@ def plan(v,style="mixed"):
     if not cast and not v["magic_queue"] and v["mana"]>=8 and v.get("focus_capacity",0)>=55 and not v["effects"].get("enchant") and d<=5:
         lanes["magic"]=[{"action":"magic","spell":"enchant"}]
     lanes["operation"]=[{"action":"aim","direction":list(face)},{"action":"move_intent","direction":[0,0]}]
-    if d<=reach and clear_ray(p,q,blocked) and ready and v["stamina"]>=16:
+    if d<=reach and clear_ray(p,q,blocked) and ready and (v.get("flow") or v["stamina"]>=16):
         verb={"short_sword":"hunt_strike","spear":"long_thrust","greatsword":"great_cleave","dagger":"close_slash"}[weapon]
         lanes["combat"]=[{"action":verb}]
     elif d>reach:
