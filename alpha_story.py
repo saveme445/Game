@@ -83,10 +83,11 @@ def objective(w):
     n=night.state(w); h=hunt.state(w)
     if n and h:
         day=min(14,1+(w.minute-n["started"])//1440)
+        if h.get("dawn_result")=="dead": return "黎明之前｜你未能活過第一夜。"
         if n["ending"]: return "十四天篇章結束｜"+("存活" if n["ending"]=="survived" else "死亡")
         if h["phase"]=="announced": return "第1天｜獵物名單已公布。18:00前準備，撐到黎明。"
         if h["phase"]=="active": return "第一夜｜活到05:00。留意異變、魔獸與體力。"
-        if manor.state(w)["tenant"] not in h["returned"]: return "狩獵結束｜返回村落，確認失去的身分與財產。"
+        if manor.state(w)["tenant"] not in h["returned"]: return "你已撐過黎明｜返回村落，確認失去的身分與財產。"
         return f"第{day}/14天｜以無籍農奴身分求生，取得糧食、知識與自保能力。"
     if s["ending"]: return "第一章結束｜"+ENDINGS[s["ending"]]
     if not s["food_found"] and not s["decision"]: return "找到額外糧食，並決定如何面對勞役。"

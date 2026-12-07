@@ -1,7 +1,10 @@
 """Species-specific fictional ecology and sensory policy.
 Only the rift-scent beast prioritizes detectable danger. No skill-table access."""
-RIFT_SCENT="rift_scent"
-SPECIES={RIFT_SCENT:{"name":"裂息獸","habitat":"night wilderness","policy":"sensed_threat",
+RIDGEBACK_HUNTER="ridgeback_hunter"
+RIFT_SCENT=RIDGEBACK_HUNTER
+NAME_ZH="棘脊獵獸"
+NAME_EN="Ridgeback Hunter"
+SPECIES={RIDGEBACK_HUNTER:{"name":NAME_ZH,"habitat":"night wilderness","policy":"sensed_threat",
                      "hp":75,"windup_minutes":5,"recovery_minutes":30}}
 def sensed_threat(c,observed_attack=0):
     # Direct bodily activity and emitted mana are fictional sensory proxies.

@@ -9,7 +9,7 @@ PERSONALITY = tuple('openness conscientiousness extraversion agreeableness neuro
 HOME, WILD = 'World/Home', 'World/Wilderness'
 ROOMS = tuple(HOME + '/' + x for x in ('LivingRoom', 'Kitchen', 'Bathroom', 'Bedroom'))
 LODGE = 'World/Residents/Lodging'
-ITEMS = ('food', 'stone', 'wood')
+ITEMS = ('food', 'stone', 'wood', 'ridgeback_scale', 'ridgeback_hide')
 
 
 def scores(keys):

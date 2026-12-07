@@ -10,6 +10,7 @@ import opportunities as opp
 import night_world as night
 import hunt
 import storage
+import world_drops
 import manor
 from spatial_slots import assign_slots
 import daily_life as dl
@@ -22,7 +23,7 @@ FURNITURE = [(LIVING,"sofa","沙發","rest"),(LIVING,"table","桌子",None),
              (KITCHEN,"stove","爐灶",None),(KITCHEN,"counter","料理台",None),
              (BATH,"toilet","馬桶",None),(BATH,"sink","洗手台",None),
              (BED,"bed","床","rest"),(BED,"wardrobe","衣櫃",None)]
-ITEM_NAMES = {"food":"食物","stone":"石頭","wood":"木材"}
+ITEM_NAMES = {"food":"食物","stone":"石頭","wood":"木材","ridgeback_scale":"棘脊獵獸鱗片","ridgeback_hide":"棘脊獵獸獸皮"}
 FARM_CAPACITY=36
 FARM_BATCHES=(1,3,9)
 FARM_GROW_MINUTES=480
@@ -178,6 +179,7 @@ class MapWorld(World):
         if self.settlement is not None:
             opp.update(self)
             hunt.update(self)
+            if hunt.state(self): world_drops.release_dead(self)
             night.update(self)
             import alpha_story
             alpha_story.on_action(self,actor,action,outcome)
@@ -236,7 +238,9 @@ class MapWorld(World):
             mins=480
         elif verb in ("gather","pick_up","inspect","use"):
             if obj is None or obj["location"]!=c.location: return result(False,"Object not present")
-            if verb=="inspect": return result(True,obj["label"]+" inspected",object_label=obj["label"])
+            if verb=="inspect":
+                label=obj["label"]+("｜上方有個記號：「"+obj["mark"]+"」" if obj.get("mark") else "")
+                return result(True,label,object_label=label)
             if verb=="use":
                 if obj["state"]!="furniture" or obj["use"]!="rest": return result(False,"No active use yet")
                 mins=60
@@ -402,6 +406,9 @@ class MapWorld(World):
             night.exposure(self,previous,self.minute)
             hunt.update(self)
             hunt.encounter(self)
+            if hunt.state(self):
+                world_drops.release_dead(self)
+                hunt.update(self)
             night.update(self)
             opp.update(self)
             import alpha_story

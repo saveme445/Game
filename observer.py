@@ -6,7 +6,7 @@ from thought_network import update_mind, remember
 from behavior import evolve
 
 PLACES = {**MAP_PLACES, HOME: "家門口"}
-ITEM_NAMES = {"food": "食物", "stone": "石頭", "wood": "木材"}
+ITEM_NAMES = {"food":"食物","stone":"石頭","wood":"木材","ridgeback_scale":"棘脊獵獸鱗片","ridgeback_hide":"棘脊獵獸獸皮"}
 SOURCES = {"human": "玩家", "ai": "AI", "replay": "AI重播", "test": "測試指令", "system":"領地制度"}
 
 

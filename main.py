@@ -81,6 +81,7 @@ class GameClient:
         self.recent_feedback=[]
         self.effects=[]
         self.combat_feedback=None
+        self.hunt_event_cursor=len(world.life_events)
         root.title("CLAUSUS | 克勞賽斯")
         root.geometry(f"{min(1240,root.winfo_screenwidth()-40)}x{min(850,root.winfo_screenheight()-90)}")
         root.minsize(900,620)
@@ -315,6 +316,13 @@ class GameClient:
                             ("R","休息",self.rest_or_wake),("T","採收",self.harvest_selected)):
             btn=self.button(row,key+"  "+text,fn,key=="E"); btn.pack(side="left",padx=3)
             if key=="R": self.rest_button=btn
+        self.hunt_bar=tk.Frame(bottom,bg=PANEL)
+        self.hunt_status=self.label(self.hunt_bar,"",11,GOLD,wraplength=550,justify="left")
+        self.hunt_status.pack(side="left",fill="x",expand=True)
+        self.hunt_buttons={}
+        for v,label in (("hunt_strike","攻擊"),("hunt_heavy","重擊"),("guard","防禦"),("hunt_evade","閃避")):
+            b=self.button(self.hunt_bar,label,lambda a=v:self.act({"action":a}))
+            b.pack(side="left",padx=2); self.hunt_buttons[v]=b
         self.refresh()
         self.root.after_idle(self.refresh)
         self.canvas.focus_set()
@@ -340,7 +348,17 @@ class GameClient:
         self.clock_hint.config(text=f"時間 ×{self.clock_speed.get()} · {24/self.clock_speed.get():g} 分/日")
         self.refresh_guide()
         h=hunt.view(self.world,self.actor)
-        if h and h.get("incoming"): self.notice("感知警告：魔獸正準備攻擊你。")
+        if h and (h["danger"] or h["pursued"]) and c.hp>0:
+            if not self.hunt_bar.winfo_manager(): self.hunt_bar.pack(fill="x",pady=(5,0))
+            remaining=max(0,h["dawn"]-self.world.minute)
+            warning="｜察覺攻擊準備" if h["incoming"] else ""
+            queued="｜攻擊蓄力中" if h["attack_due"] is not None else ""
+            self.hunt_status.config(text=f"{h['beast_name'] or '追捕'}｜距黎明 {remaining//60}h {remaining%60}m"+warning+queued)
+            awake=self.world.current_activity(self.actor)=="awake"
+            for v,b in self.hunt_buttons.items():
+                legal=awake and (h["can_evade"] if v=="hunt_evade" else c.stamina>=2 if v=="guard" else h["danger"] and h["strike_ready"] and c.stamina>=(14 if v=="hunt_heavy" else 8))
+                b.config(state="normal" if legal else "disabled")
+        elif self.hunt_bar.winfo_manager(): self.hunt_bar.pack_forget()
         activity=self.world.current_activity(self.actor)
         self.rest_button.config(text="R  中斷勞役" if activity=="labor" else "R  結束休息" if activity!="awake" else "R  休息")
         self.chat_preview.config(text=chat_text(self.chat_log[-1]) if self.chat_log else "尚無對話")
@@ -855,18 +873,21 @@ class GameClient:
         rows=[]
         lb=tk.Listbox(win,height=8,bg=BG,fg=INK,font=(FONT,11)); lb.pack(fill="both",expand=True,padx=12,pady=6)
         for o in self.world.observe(self.actor)["carried_objects"]:
-            rows.append(("carried",o["id"])); lb.insert("end","背包｜"+ITEM_NAMES.get(o["kind"],o["kind"])+"  "+o["id"]+("｜刻印："+o["mark"] if o.get("mark") else "｜無標記"))
+            rows.append(("carried",o["id"])); lb.insert("end","背包｜"+ITEM_NAMES.get(o["kind"],o["kind"])+"  "+o["id"]+("｜上方有個記號：「"+o["mark"]+"」" if o.get("mark") else "｜無標記"))
         for o in data["local_stored"]:
-            rows.append(("stored",o["id"])); lb.insert("end","此處倉儲｜"+ITEM_NAMES.get(o["kind"],o["kind"])+"  "+o["id"]+("｜刻印："+o["mark"] if o.get("mark") else "｜無標記"))
+            rows.append(("stored",o["id"])); lb.insert("end","此處倉儲｜"+ITEM_NAMES.get(o["kind"],o["kind"])+"  "+o["id"]+("｜上方有個記號：「"+o["mark"]+"」" if o.get("mark") else "｜無標記"))
         self.label(win,f"運送中：{len(data['in_transit'])} 件；寄送費1錢幣／件，途中可能遺失。",11,wraplength=490).pack(pady=4)
+        mark_entry=tk.Entry(win,font=(FONT,11)); mark_entry.pack(fill="x",padx=12)
+        mark_entry.insert(0,"△")
         def perform(v,dest=None):
             sel=lb.curselection()
             if not sel: return
             action={"action":v,"object_id":rows[sel[0]][1]}
             if dest: action["destination"]=dest
+            if v=="mark_item": action["text"]=mark_entry.get()
             e=self.act(action)
             if e and e["ok"]: self.storage_panel()
-        self.button(win,"刻上自己的記號",lambda:perform("mark_item")).pack(pady=3)
+        self.button(win,"刻下文字／記號",lambda:perform("mark_item")).pack(pady=3)
         self.button(win,"存放選取物品",lambda:perform("store_item")).pack(pady=3)
         self.button(win,"拿取此處物品（包括有刻印物）",lambda:perform("withdraw_item")).pack(pady=3)
         for p in data["locations"]:
@@ -1287,7 +1308,26 @@ class GameClient:
         if elapsed>0:
             # Do not jump hours after sleep or window suspension.
             old=self.hero.location
+            h=hunt.view(self.world,self.actor)
             self.world.advance_time(dl.elapsed_minutes(elapsed,self.clock_speed.get()))
+            for ev in self.world.life_events[self.hunt_event_cursor:]:
+                kind=ev.get("type")
+                if ev.get("actor")==self.actor and kind=="beast_encounter":
+                    msg=f"棘脊獵獸攻擊你：傷害 {ev['damage']}" if ev["damage"] else "你避開了棘脊獵獸的攻擊。"
+                    self.journal.append(msg); self.notice(msg)
+                elif ev.get("actor")==self.actor and kind=="beast_strike":
+                    msg=f"你的攻擊命中棘脊獵獸：傷害 {ev['damage']}"
+                    self.journal.append(msg); self.notice(msg)
+                elif ev.get("actor")==self.actor and kind=="strike_interrupted":
+                    self.journal.append("你的重擊被打斷。"); self.notice("重擊被打斷。")
+                elif kind=="beast_defeated" and self.hero.location==WILD:
+                    self.journal.append("棘脊獵獸倒下，荒野留下可拾取的素材。"); self.notice(self.journal[-1])
+            self.hunt_event_cursor=len(self.world.life_events)
+            after=hunt.view(self.world,self.actor)
+            if h and after and not h.get("dawn_result") and after.get("dawn_result"):
+                self.close_panel()
+                msg="你撐過了黎明！返回村落，繼續你的人生。" if after["dawn_result"]=="survived" else "你未能撐過黎明。"
+                self.journal.append(msg); self.notice(msg)
             if old!=self.hero.location:
                 self.position=spawn_for(self.world,self.actor,old)
                 self.close_panel()

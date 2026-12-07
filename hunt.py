@@ -16,7 +16,7 @@ def enable(w):
     prey=[hero]+[cid for cid in ("b",) if cid in w.characters and cid!=hero and w.characters[cid].hp>0]
     warrior=next((cid for cid in ("f","e","c") if cid in w.characters and cid not in prey and cid!=m["steward"]),None)
     start=w.minute//DAY*DAY+18*60
-    w.settlement["hunt"]={"start":start,"end":start+11*60,"phase":"announced","prey":prey,"stripped":[],"loot":[],"warrior":warrior,"beast_species":species.RIFT_SCENT,"beast_hp":species.SPECIES[species.RIFT_SCENT]["hp"],"beast_target":None,"evade_until":{},"returned":[],"next_encounter":start+120,"former_names":{},"cargo":[],"cargo_departed":False,"pursuit_resolved":False,"windup":None,"strikes":{},"strike_styles":{}}
+    w.settlement["hunt"]={"start":start,"end":start+11*60,"phase":"announced","prey":prey,"stripped":[],"loot":[],"warrior":warrior,"beast_species":species.RIFT_SCENT,"beast_hp":species.SPECIES[species.RIFT_SCENT]["hp"],"beast_target":None,"evade_until":{},"returned":[],"next_encounter":start+120,"former_names":{},"cargo":[],"cargo_departed":False,"pursuit_resolved":False,"windup":None,"strikes":{},"strike_styles":{},"dawn_result":None,"beast_drops":[]}
     if "b" in prey and "b"!=hero:
         b=w.characters["b"]; b.skills.setdefault("blade",18)
         b.attributes["STR"]=max(b.attributes["STR"],64)
@@ -38,6 +38,9 @@ def view(w,cid):
     if not s: return None
     c=w.characters[cid]
     return {"phase":s["phase"],"selected":cid in s["prey"],"status_lost":stripped(w,cid),"dawn":s["end"],
+            "dawn_result":s.get("dawn_result") if cid==manor.state(w)["tenant"] else None,
+            "beast_name":species.NAME_ZH if c.location==WILD and night.form(w) and s["phase"]=="active" else None,
+            "attack_due":s["strikes"].get(cid),
             "danger":c.location==WILD and night.form(w) is not None and s["beast_hp"]>0 and s["phase"]=="active",
             "can_evade":c.stamina>=4 and w.minute>=s["evade_until"].get(cid,0),
             "pursued":active(w,cid) and c.location==WILD and not s["pursuit_resolved"],
@@ -77,7 +80,14 @@ def update(w):
                 manor.cancel(w,cid); interrupt(w.daily[cid],w.minute)
                 w.characters[cid].location=WILD
         manor.log(w,"hunt_start","狩獵開始。被選中的人遭驅逐，黎明之前無法返回村落。")
+    hero=w.characters[manor.state(w)["tenant"]]
+    if s.get("dawn_result") is None and hero.hp<=0:
+        s["dawn_result"]="dead"
+        manor.log(w,"dawn_result","你未能撐過黎明。")
     if s["phase"]=="active" and w.minute>=s["end"]:
+        if s.get("dawn_result") is None:
+            s["dawn_result"]="survived" if hero.hp>0 else "dead"
+            if hero.hp>0: manor.log(w,"dawn_result","你活過了第一夜。傷勢與財產變動仍然保留。")
         s["phase"]="ended"
         s["beast_target"]=None; s["windup"]=None; s["strikes"].clear(); s["strike_styles"].clear()
         manor.log(w,"hunt_end","黎明鐘聲響起。狩獵結束，活著的人可以返回。")
@@ -116,7 +126,9 @@ def encounter(w):
     if pending and pending["due"]<=w.minute:
         s["windup"]=None
         if s["beast_hp"]>0: combat.hit(w,s,pending["target"])
-    if s["beast_hp"]<=0: s["windup"]=None; return
+    if s["beast_hp"]<=0:
+        s["windup"]=None; s["strikes"].clear(); s["strike_styles"].clear()
+        return
     warrior=s["warrior"]
     if warrior and w.minute>=s["start"]+180 and w.minute<s["start"]+270 and w.characters[warrior].hp>0:
         c=w.characters[warrior]
@@ -163,7 +175,12 @@ def validate(w,s):
         if not isinstance(s.get(key),list) or len(set(s[key]))!=len(s[key]) or not set(s[key])<=set(w.characters): raise ValueError("Invalid hunt members")
     if not set(s["returned"])<=set(s["stripped"])<=set(s["prey"]): raise ValueError("Invalid status")
     if s["warrior"] is not None and s["warrior"] not in w.characters: raise ValueError("Invalid warrior")
-    s.setdefault("beast_species",species.RIFT_SCENT)  # previous development saves
+    s.setdefault("beast_species",species.RIDGEBACK_HUNTER)
+    if s["beast_species"]=="rift_scent": s["beast_species"]=species.RIDGEBACK_HUNTER
+    s.setdefault("dawn_result",None)
+    s.setdefault("beast_drops",[])
+    if s["dawn_result"] not in (None,"survived","dead"): raise ValueError("Invalid dawn result")
+    if not isinstance(s["beast_drops"],list) or any(not isinstance(x,str) for x in s["beast_drops"]): raise ValueError("Invalid beast drops")
     if s["beast_species"] not in species.SPECIES: raise ValueError("Invalid beast species")
     if type(s["beast_hp"]) is not int or not 0<=s["beast_hp"]<=species.SPECIES[s["beast_species"]]["hp"]: raise ValueError("Invalid beast")
     if not isinstance(s["loot"],list) or not isinstance(s["evade_until"],dict): raise ValueError("Invalid hunt ledger")

@@ -27,7 +27,14 @@ def strike(w,s,cid,style="normal"):
     c=w.characters[cid]
     # Real skill, stamina and damage, never a protagonist bonus.
     damage=max(1,round(ATTACKS[style]["power"]*(.08*c.effective("STR")+.04*c.effective("DEX")+.18*c.skills.get("blade",0))))
-    s["beast_hp"]=max(0,s["beast_hp"]-damage)
+    if s["beast_hp"]<=0: return 0
+    damage=min(s["beast_hp"],damage)
+    s["beast_hp"]-=damage
+    if s["beast_hp"]==0 and not s.setdefault("beast_drops",[]):
+        for kind in ("ridgeback_scale","ridgeback_hide"):
+            s["beast_drops"].append(w.add(kind,WILD,"dropped"))
+        w.sync()
+        w.life_events.append({"type":"beast_defeated","minute":w.minute,"actor":cid,"drops":list(s["beast_drops"])})
     seed=w.settlement["night_world"]["seed"]+w.minute+sum(map(ord,cid))
     c.skills["blade"]=min(100,c.skills.get("blade",0)+practice_gain(c,"blade",5,outcome_draw=random.Random(seed).random()))
     w.life_events.append({"type":"beast_strike","minute":w.minute,"actor":cid,"damage":damage})

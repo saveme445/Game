@@ -1,5 +1,7 @@
 # Game — Autonomous Fantasy RPG
 
+**0.11.0-alpha-dawn-dev:** run python main.py, select 第一章：黎明之前. See [first-night playtest](docs/DAWN_PLAYTEST.md). Development candidate, not a certified release.
+
 Status: pre-alpha / phase 4 local LLM player adapter (v0.1). Live magic runtime not implemented.
 
 ## Vision

@@ -95,9 +95,9 @@ def compact_observation(obs):
             own[field] = {k: v for k, v in own[field].items() if v != default}
     compact = {**obs, "self": own, "default_fields": defaults}
     if "objects" in obs:
-        compact["objects"] = [{k:o[k] for k in ("id","kind","size","state","use")} for o in obs["objects"]]
+        compact["objects"] = [{k:o[k] for k in ("id","kind","size","state","use","mark") if k in o} for o in obs["objects"]]
         # Inventory counts suffice for current AI drop/give choices; exact carried IDs remain available in full observation.
-        compact.pop("carried_objects",None)
+        compact["carried_objects"]=[{k:o[k] for k in ("id","kind","mark")} for o in obs.get("carried_objects",[]) if o.get("mark")]
     return compact
 
 

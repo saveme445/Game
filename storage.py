@@ -6,7 +6,7 @@ import random
 ROOM_CAP=60
 CAPACITY={HOME:80,LODGE:120,ROOMS[-1]:40,ROOMS[0]:30,ROOMS[1]:30,ROOMS[2]:12}
 def room_capacity(loc): return CAPACITY.get(loc,0)
-SIZE={"food":1.,"wood":2.,"stone":3.}
+SIZE={"food":1.,"wood":2.,"stone":3.,"ridgeback_scale":1.,"ridgeback_hide":4.}
 VERBS=("store_item","withdraw_item","ship_item","mark_item","snatch_item")
 def state(w): return (w.settlement or {}).get("storage")
 def weight(o): return SIZE.get(o["kind"],1)*o.get("size",1)
@@ -51,7 +51,9 @@ def perform(w,cid,a):
         if not o or o["owner"]!=cid or o["state"]!="carried": return r(False,"Item not carried")
         if o.get("mark"): return r(False,"Item already marked")
         if c.stamina<1: return r(False,"Insufficient stamina")
-        c.stamina-=1; o["mark"]=c.name[:40]
+        text=a.get("text","△")
+        if not isinstance(text,str) or not 0<len(text.strip())<=40 or not text.strip().isprintable():return r(False,"Invalid mark text")
+        c.stamina-=1; o["mark"]=text.strip()
         w.life_events.append({"type":"item_mark","minute":w.minute,"actor":cid,"object_id":oid})
         return r(True,"Item marked")
     if v=="snatch_item":
