@@ -106,6 +106,8 @@ def perform(w,actor,action):
     if verb=="wake_other":
         if w.current_activity(target)=="awake": return result(False,"Already awake")
         interrupt(w.daily[target],w.minute)
+        from manor import cancel
+        cancel(w,target)
         w.life_events.append({"type":"interruption","actor":actor,"target":target,"minute":w.minute})
         return finish("Rest interrupted",1)
     if w.minute<s["attack_at"].get(actor,0): return result(False,"Attack cooldown")
@@ -115,6 +117,8 @@ def perform(w,actor,action):
     if s["guard_until"].get(target,0)>w.minute: damage=max(1,damage//2)
     other.hp=max(0,other.hp-damage)
     interrupt(w.daily[target],w.minute)
+    from manor import cancel
+    cancel(w,target)
     s["attack_at"][actor]=w.minute+5
     s["threats"][target]={"actor":actor,"minute":w.minute,"damage":damage}
     rel=w.bonds.setdefault(target,{}).setdefault(actor,{"affinity":0.,"trust":0.,"gifts":0,"roles":[]})

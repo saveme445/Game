@@ -30,3 +30,5 @@ All links are public design or implementation notes, not confidential canon. Sta
 - CI: .github/workflows/tests.yml; user reports local only. Author-only material is kept separately, never copied into this repository or a distributed client.
 
 - [MANOR_LIFE](MANOR_LIFE.md): playable Western serf start, estate obligations, rent and consequences.
+
+- [BRANCHING_TESTS](BRANCHING_TESTS.md): bounded scenario exploration and reproducible paths.

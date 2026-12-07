@@ -33,6 +33,15 @@ jobs:
       - name: Controlled survival scenarios (Ubuntu)
         if: matrix.os == 'ubuntu-latest'
         run: python scarcity_test.py
+      - name: Branching player scenario tree (Ubuntu)
+        if: matrix.os == 'ubuntu-latest'
+        run: python scenario_tree.py --depth 3 --width 5
+      - name: Upload branching results
+        if: matrix.os == 'ubuntu-latest' && success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: branching-scenario-results
+          path: scenario_results.json
       - name: Player GUI smoke (Ubuntu virtual display)
         if: matrix.os == 'ubuntu-latest'
         run: xvfb-run -a python gui_smoke.py
