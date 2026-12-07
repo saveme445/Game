@@ -187,7 +187,7 @@ class GameClient:
             art.create_window(w*.5,h*.61,window=menu,width=320)
             art.create_text(w*.5,h*.95,text="村落原型  /  LOCAL WORLD",fill=MUTED,font=(FONT,10))
         menu=tk.Frame(art,bg=BG,padx=24,pady=18)
-        self.button(menu,"第一章：一塊麵包的代價",self.new_alpha_game,True).pack(fill="x",pady=5)
+        self.button(menu,"第一章：黎明之前",self.new_alpha_game,True).pack(fill="x",pady=5)
         self.button(menu,"農奴人生（自由模式）",self.new_serf_game).pack(fill="x",pady=5)
         self.button(menu,"開始新人生",self.new_game).pack(fill="x",pady=5)
         self.button(menu,"繼續遊戲",self.load_game).pack(fill="x",pady=5)
@@ -819,7 +819,7 @@ class GameClient:
         win=self.popup("人物互動")
         other=self.world.characters[target]
         self.label(win,other.name,21,GOLD).pack(pady=12)
-        self.label(win,f"生命 {other.hp:.0f}/100  ·  "+{"awake":"清醒","sleep":"睡眠中","relax":"休息中","labor":"服勞役中"}[self.world.current_activity(target)],13).pack(pady=5)
+        self.label(win,(("重傷" if other.hp<30 else "受傷" if other.hp<75 else "外觀尚可") if night.state(self.world) else f"生命 {other.hp:.0f}/100")+"  ·  "+{"awake":"清醒","sleep":"睡眠中","relax":"休息中","labor":"服勞役中"}[self.world.current_activity(target)],13).pack(pady=5)
         self.button(win,"交談",lambda:self.open_dialogue(target),True).pack(pady=5)
         n=night.view(self.world,self.actor)
         if n and target in n["teachers"]:
@@ -853,10 +853,11 @@ class GameClient:
             e=self.act({"action":v})
             if e and e["ok"]: self.close_panel()
         if n["knowledge"]: self.button(win,"研究生存知識（30分鐘）",lambda:perform("study_night")).pack(pady=5)
-        if h and h["danger"]:
-            self.label(win,"附近有魔獸活動，強度不明。",13,GOLD).pack(pady=6)
+        if h and (h["danger"] or h["pursued"]):
+            self.label(win,"附近有魔獸活動，強度不明。" if h["danger"] else "追捕尚未結束，尋找掩護。",13,GOLD).pack(pady=6)
             self.button(win,"閃避／尋找掩護",lambda:perform("hunt_evade"),True).pack(pady=5)
-            self.button(win,"攻擊魔獸",lambda:perform("hunt_strike")).pack(pady=5)
+            self.button(win,"防禦",lambda:perform("guard")).pack(pady=5)
+            if h["danger"]: self.button(win,"攻擊魔獸",lambda:perform("hunt_strike")).pack(pady=5)
         self.button(win,"返回",self.close_panel).pack(pady=8)
 
     def return_parcel(self,target):
