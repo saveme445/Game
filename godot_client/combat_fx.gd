@@ -104,17 +104,26 @@ func event(canvas:Node2D,e:Dictionary,origin:Vector2,age:float,cell:float):
 		var r=cell*float(e["reach"])
 		var col=Color("#ffe0a0") if e["heavy"] else Color("#edf4dc")
 		col.a=1-age/.65
-		canvas.draw_arc(origin,r,a-1.1+age,a+.8+age,20,col,5 if e["heavy"] else 3,true)
+		var verb=str(e.get("verb","hunt_strike"))
+		if verb=="thrust" or verb=="quick_cut":
+			canvas.draw_line(origin+face*8,origin+face*r,col,3 if verb=="thrust" else 2,true)
+		else:canvas.draw_arc(origin,r,a-1.1+age,a+.8+age,20,col,5 if e["heavy"] else 3,true)
 		for q in e["cells"]:
 			var p=Vector2(24,86)+Vector2(q[0]+.5,q[1]+.5)*cell
 			canvas.draw_circle(p,4+age*10,Color(col,.35*(1-age/.65)))
 	elif k=="magic":
 		var col=tint(str(e["spell"]))
 		col.a=1-age/.65
-		if e["spell"] in ["ember","frost","frost_lance","fire_fan"]:
-			# Short release streak, not a second independently simulated projectile.
-			canvas.draw_line(origin+face*12,origin+face*(18+age*48),col,5,true)
-		else:canvas.draw_arc(origin,12+age*42,0,TAU,32,col,3,true)
+		var cells:Array=e.get("cells",[])
+		if not cells.is_empty():
+			for q in cells:
+				var center=Vector2(24,86)+Vector2(q[0]+.5,q[1]+.5)*cell
+				canvas.draw_rect(Rect2(center-Vector2(10,10),Vector2(20,20)),Color(col,.12))
+				if e["spell"] in ["ember","frost","frost_lance"]:
+					canvas.draw_line(center-face*8,center+face*8,col,4,true)
+				elif e["spell"]=="fire_fan":canvas.draw_circle(center,7,Color(col,.4))
+				elif e["spell"]=="ice_floor":canvas.draw_polyline(PackedVector2Array([center+Vector2(-8,4),center+Vector2(0,-8),center+Vector2(8,4)]),col,2,true)
+		else:canvas.draw_arc(origin,12+age*30,0,TAU,32,col,2,true)
 	elif k=="hit":
 		var c=Color(1,.85,.53,1-age/.65)
 		for i in range(6):

@@ -20,3 +20,28 @@ def casting(s,cid):
     rings=[dict(magic_ring.layout(nodes[i:i+12])) for i in range(0,len(nodes),12)]
     duration=cast.get("duration",m.SPELLS.get(spell,{}).get("ticks",10))
     return dict(cast,rings=rings,start=cast.get("start",cast["due"]-duration),name=m.fusion.RECIPES.get(spell,m.SPELLS.get(spell,{})).get("name",spell))
+
+def spell_cells(w,s,cid,spell):
+    import parallel_magic as m
+    if cid not in s["positions"]:return []
+    if spell in ("mist","ice_floor","fire_fan"):cells=m.fusion.zone_cells(w,s,cid)
+    elif spell=="frost_lance":cells=m.ray_cells(w,s,cid,4)
+    elif spell in ("ember","frost"):
+        v=m.variant(s,cid,spell)
+        cells=m.ray_cells(w,s,cid,1 if v["mode"]=="field" else v["range"]) if v and v["valid"] else []
+    elif spell=="disrupt":
+        v=m.variant(s,cid,spell);r=v["metrics"]["range"] if v and v["valid"] else 0
+        import spatial_combat as sc
+        x,y=s["positions"][cid]
+        cells=[(x+dx,y+dy) for dx in range(-r,r+1) for dy in range(-r,r+1) if abs(dx)+abs(dy)<=r and sc.legal((x+dx,y+dy),set())]
+    else:cells=[]
+    return [list(p) for p in sorted(cells)]
+def previews(w,s):
+    import spatial_combat as sc,parallel_magic as m
+    rows=[]
+    for cid,p in s["pending"].items():
+        if cid in s["positions"]:rows.append({"actor":cid,"kind":"physical","due":p["due"],"cells":[list(q) for q in sorted(sc.pending_cells(w,s,cid,p))]})
+    for cid,c in m.init(s)["casting"].items():
+        cells={tuple(p) for spell in c.get("linked",[c["spell"]]) for p in spell_cells(w,s,cid,spell)}
+        if cells:rows.append({"actor":cid,"kind":"magic","due":c["due"],"cells":[list(q) for q in sorted(cells)]})
+    return rows

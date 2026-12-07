@@ -126,6 +126,12 @@ def attack_cells(origin,facing,reach,wide=False):
     if wide:
         cells.update((x+dx-dy*j,y+dy+dx*j) for j in (-1,1))
     return {p for p in cells if legal(p,set())}
+def pending_cells(w,s,cid,p):
+    origin=s["positions"][cid] if s.get("responsive") else p["origin"]
+    cells=attack_cells(origin,p.get("facing",[1,0]),p.get("reach",1),p.get("wide",False))
+    if p.get("special"):
+        cells={(origin[0]+dx,origin[1]+dy) for dx in range(-2,3) for dy in range(-2,3) if 0<abs(dx)+abs(dy)<=2 and legal((origin[0]+dx,origin[1]+dy),set())}
+    return cells-terrain(w)
 def beast_cells(s):
     swing=s["swing"]
     if not swing:return set()
@@ -212,7 +218,9 @@ def move(w,cid,dx,dy,sprint=False):
         # Movement wins a real resource conflict, not an attempted walk into a wall.
         magic.interrupted(s,cid)
     load=carry.burden(w,s,cid) if s.get("chapter_scene") or cid in s.get("equipment",{}) else 0
-    extra=round(load*2)+(2 if fusion.active(s,n,"ice") else 0)
+    burden_ticks=round(load*2)
+    if cid=="a" and s.get("lab_training") and s.get("lab_talent")=="footwork":burden_ticks=max(0,burden_ticks-1)
+    extra=burden_ticks+(2 if fusion.active(s,n,"ice") else 0)
     s["positions"][cid]=list(n);s["move_ready"][cid]=t+max(1,(1 if sprint else 2)+extra-(1 if magic.active_effect(s,cid,"stride") else 0))
     cost=(1+load if sprint else load*.5)
     if cost:c.stamina=max(0,c.stamina-cost);s["last_action"][cid]=t
@@ -261,6 +269,7 @@ def execute(w,cid,verb,direction=None):
     if verb in ATTACKS:
         base,n=profile(s,cid,verb)
         cost,windup,recovery,reach,power,weapon,wide=gear.attack(w,s,cid,base)
+        if cid=="a" and s.get("lab_training") and s.get("lab_talent")=="economy":cost=max(1,round(cost*.85))
         if c.stamina<cost:flash(s,cid,"體力不足");return False
         if direction is not None:set_facing(w,cid,direction)
         if s["locks"].get(cid):s["facing"][cid]=list(direction_to(s["positions"][cid],s["beast"]))
@@ -338,11 +347,8 @@ def tick(w,player_id):
         if not gear.valid_attack(w,s,cid,p):flash(s,cid,"武器已不在手中");continue
         facing=p.get("facing",[1,0])
         origin=s["positions"][cid] if s.get("responsive") else p["origin"]
-        cells=attack_cells(origin,facing,p.get("reach",1),p.get("wide",False))
-        if p.get("special"):
-            cells={(origin[0]+dx,origin[1]+dy) for dx in range(-2,3) for dy in range(-2,3) if 0<abs(dx)+abs(dy)<=2 and legal((origin[0]+dx,origin[1]+dy),set())}
-        cells-=terrain(w)
-        presentation.emit(s,"strike",cid,origin=list(origin),facing=list(facing),reach=p.get("reach",1),heavy=p["style"]=="heavy",cells=[list(q) for q in sorted(cells)])
+        cells=pending_cells(w,s,cid,p)
+        presentation.emit(s,"strike",cid,origin=list(origin),facing=list(facing),reach=p.get("reach",1),heavy=p["style"]=="heavy",verb=p.get("verb","hunt_strike"),cells=[list(q) for q in sorted(cells)])
         if not s.get("responsive") and s["positions"][cid]!=p["origin"]:
             flash(s,cid,"揮空");continue
         beast_hit=beast_present(w) and h["beast_hp"]>0 and s["beast"] is not None and tuple(s["beast"]) in cells

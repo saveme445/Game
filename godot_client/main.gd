@@ -32,6 +32,7 @@ var terrain_layer: Node2D
 var lobby_panel: PanelContainer
 var detail_list: VBoxContainer
 var current_tab = "技能"
+var attribute_signature=""
 var research_selected:Array=[]
 var research_label:Label
 var research_cast_button:Button
@@ -490,6 +491,45 @@ func panel_style(bg:String,border:String)->StyleBoxFlat:
 	s.set_content_margin_all(8)
 	return s
 func build_character():
+	var setup:Dictionary=snapshot.get("build",{})
+	if not setup.is_empty():
+		var head=Label.new()
+		head.text="實驗場能力配置｜自由調整，不影響正式人物"
+		head.add_theme_font_size_override("font_size",22)
+		detail_list.add_child(head)
+		var presets=OptionButton.new()
+		presets.add_item("選擇戰鬥流派")
+		var choices:Array=setup["presets"]
+		for item in choices:presets.add_item(item["name"])
+		presets.item_selected.connect(func(index):
+			if index>0:send_command({"action":"lab_preset","id":choices[index-1]["id"]}))
+		detail_list.add_child(presets)
+		var controls=GridContainer.new()
+		controls.columns=3
+		detail_list.add_child(controls)
+		var editors:Dictionary={}
+		var names={"STR":"力量","END":"耐力","CON":"體質","AGI":"敏捷","DEX":"靈巧","BAL":"平衡","REF":"反射","SPD":"速度","FOC":"專注","MANA_CAP":"魔力上限","MANA_OUT":"魔力輸出","MANA_CTL":"魔力控制","MANA_REC":"魔力恢復"}
+		for key in setup["attributes"]:
+			var line=VBoxContainer.new()
+			line.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+			controls.add_child(line)
+			var label=Label.new()
+			label.text=str(names.get(key,key))+" "+key
+			line.add_child(label)
+			var spin=SpinBox.new()
+			spin.min_value=10
+			spin.max_value=100
+			spin.step=1
+			spin.value=setup["attributes"][key]
+			line.add_child(spin)
+			editors[key]=spin
+		var apply=Button.new()
+		apply.text="套用能力值（恢復整備資源）"
+		apply.pressed.connect(func():
+			var values:Dictionary={}
+			for key in editors:values[key]=int(editors[key].value)
+			send_command({"action":"lab_attributes","values":values}))
+		detail_list.add_child(apply)
 	var row=HBoxContainer.new()
 	detail_list.add_child(row)
 	for meter in [["生命",snapshot.get("hp",0),100,"#d77b69"],["體力",snapshot.get("stamina",0),snapshot.get("max_stamina",100),"#a2c58c"],["魔力",snapshot.get("mana",0),snapshot.get("max_mana",1),"#a7a5e7"]]:
@@ -564,6 +604,18 @@ func select_tab(category:String):
 		detail_list.remove_child(child)
 		child.queue_free()
 	if category=="天賦":
+		var setup:Dictionary=snapshot.get("build",{})
+		if not setup.is_empty():
+			var heading=Label.new()
+			heading.text="實驗場測試天賦｜三選一（非正式習得）"
+			detail_list.add_child(heading)
+			var choices:Array=setup["talents"]
+			var chooser=OptionButton.new()
+			for item in choices:chooser.add_item(item["name"])
+			for i in range(choices.size()):
+				if choices[i]["id"]==setup["talent"]:chooser.select(i)
+			chooser.item_selected.connect(func(i):send_command({"action":"lab_talent","id":choices[i]["id"]}))
+			detail_list.add_child(chooser)
 		var tree:Array=snapshot.get("catalog",{}).get(category,[])
 		if tree.size()<3:return
 		var root_label=Label.new()
@@ -648,6 +700,18 @@ func select_tab(category:String):
 	refresh_binding_rows()
 
 func build_gear(parent:VBoxContainer):
+	var setup:Dictionary=snapshot.get("build",{})
+	if not setup.is_empty():
+		var title=Label.new()
+		title.text="測試武器｜選擇一件，不增加整套負重"
+		parent.add_child(title)
+		var kits:Array=setup["kits"]
+		var kit=OptionButton.new()
+		for item in kits:kit.add_item(item["name"])
+		for i in range(kits.size()):
+			if kits[i]["id"]==setup["kit"]:kit.select(i)
+		kit.item_selected.connect(func(i):send_command({"action":"lab_kit","id":kits[i]["id"]}))
+		parent.add_child(kit)
 	for slot in snapshot.get("gear",[]):
 		var header=Label.new()
 		header.text=str(slot["name"])+"｜"+str(slot["label"])
@@ -838,6 +902,9 @@ func _process(delta):
 				var new_carry=str(snapshot.get("carry",{}))+":"+str(snapshot.get("pack_revision",0))
 				if lobby_panel.visible and current_tab in ["道具","裝備"] and new_carry!=carry_signature:select_tab(current_tab)
 				carry_signature=new_carry
+				var signature=str(snapshot.get("build",{}).get("attributes",{}))
+				if lobby_panel.visible and current_tab=="人物" and signature!=attribute_signature:select_tab("人物")
+				attribute_signature=signature
 				last_snapshot_at = clock
 				status_line = "已連線｜本地世界引擎"
 	elif sock.get_status()==StreamPeerTCP.STATUS_ERROR or sock.get_status()==StreamPeerTCP.STATUS_NONE:
@@ -1060,6 +1127,12 @@ func player_resources(p:Vector2):
 		var base=Rect2(p+Vector2(-17,offset+i*5),Vector2(34,4))
 		draw_rect(base,Color("#11191d"))
 		draw_rect(Rect2(base.position,Vector2(34*ratio,4)),Color(RESOURCE_COLORS[i]))
+func draw_combat_label(p:Vector2,message:String,col:Color,offset:float):
+	var width=font.get_string_size(message,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x
+	var x=clampf(p.x-width/2,27,740-width)
+	var y=clampf(p.y+offset,105,503)
+	draw_rect(Rect2(x-4,y-18,width+8,23),Color("#132129dd"))
+	text_at(Vector2(x,y),message,17,col)
 func _draw():
 	text_at(Vector2(24,30),"CLAUSUS  /  Godot 戰鬥實驗場",24,Color("#efd39b"))
 	text_at(Vector2(24,58),status_line,17)
@@ -1091,8 +1164,23 @@ func _draw():
 	var swing=snapshot.get("swing")
 	if swing!=null:
 		for p in swing.get("cells",[swing["tile"]]):
-			draw_rect(Rect2(tile(p)-Vector2(12,12),Vector2(24,24)),Color("#ac4b39"))
-			draw_rect(Rect2(tile(p)-Vector2(11,11),Vector2(22,22)),Color("#ffb27a"),false,2)
+			draw_rect(Rect2(tile(p)-Vector2(11,11),Vector2(22,22)),Color("#c34b3b55"))
+			draw_rect(Rect2(tile(p)-Vector2(11,11),Vector2(22,22)),Color("#f7a071"),false,1.5)
+	# Ground layer: cast circles and authoritative predicted attack cells before sprites.
+	for preview in snapshot.get("attack_preview",[]):
+		var is_player:bool=preview["actor"]==snapshot["actor"]
+		var col=Color("#9ed8d7") if preview["kind"]=="magic" else Color("#f5d299")
+		if not is_player:col=Color("#ff947d")
+		for cell in preview["cells"]:
+			draw_rect(Rect2(tile(cell)-Vector2(11,11),Vector2(22,22)),Color(col,.17))
+			draw_rect(Rect2(tile(cell)-Vector2(10,10),Vector2(20,20)),Color(col,.8),false,1.4)
+	if snapshot.get("cast_visual")!=null:
+		for person in snapshot.get("people",[]):
+			if person["id"]!=snapshot["actor"]:continue
+			var p:Vector2=drawn.get(person["id"],tile(person["tile"]))
+			var tick=float(snapshot["tick"])+(0.0 if snapshot.get("observer_paused",false) else minf(1,(clock-last_snapshot_at)*10))
+			fx.ring(self,p+Vector2(0,9),snapshot["cast_visual"],tick,font)
+			fx_ring_frames+=1
 	for cid in snapshot.get("corpses",{}):
 		var p:Vector2=tile(snapshot["corpses"][cid])
 		var t=clampf((clock-float(death_at.get(cid,clock)))/.7,0,1)
@@ -1130,18 +1218,11 @@ func _draw():
 		elif not is_hero:
 			text_at(p+Vector2(-15,-30),str(person["name"]),15,Color("#d8e0d7"))
 		var pending=person.get("pending")
-		if pending!=null:
+		if pending!=null and snapshot.get("chapter",false):
 			var facing=Vector2(pending.get("facing",[1,0])[0],pending.get("facing",[1,0])[1])
-			var endpoint=p+facing*float(pending.get("reach",1))*CELL
-			draw_line(p,endpoint,Color("#f5db9f"),3)
-			draw_arc(p,16,-0.7+facing.angle(),0.7+facing.angle(),12,Color("#f7d797"),2)
+			draw_line(p,p+facing*float(pending.get("reach",1))*CELL,Color("#f5db9f"),2)
 		if person.get("guard"):draw_arc(p,15,0,TAU,24,Color("#a0ddeb"),2)
-		if is_hero and snapshot.get("cast_visual")!=null:
-			var tick=float(snapshot["tick"])+(0.0 if snapshot.get("observer_paused",false) else minf(1,(clock-last_snapshot_at)*10))
-			fx.ring(self,p+Vector2(0,8),snapshot["cast_visual"],tick,font)
-			fx_ring_frames+=1
-		elif is_hero and snapshot.get("cast")!=null:draw_arc(p,19,clock*3,clock*3+4.6,20,Color("#ba9dec"),3)
-		if str(person.get("flash",""))!="":text_at(p+Vector2(-8,-28),str(person["flash"]),16,Color("#ffc69c"))
+		if is_hero and snapshot.get("cast_visual")==null and snapshot.get("cast")!=null:draw_arc(p+Vector2(0,9),19,clock*3,clock*3+4.6,20,Color("#ba9dec"),2)
 	if snapshot.get("beast")!=null and snapshot.get("scenario")!="rival":
 		var p:Vector2=drawn.get("beast",tile(snapshot["beast"]))
 		var collapse=clampf((clock-float(death_at.get("beast",clock)))/.7,0,1) if snapshot["beast_hp"]<=0 else 0.0
@@ -1154,12 +1235,20 @@ func _draw():
 		elif snapshot["beast_hp"]>0:
 			draw_arc(p+Vector2(0,8),18,0,TAU,20,Color("#d28a6e"),1.5)
 			if snapshot.get("target")==snapshot.get("actor"):text_at(p+Vector2(-23,35),"追擊你",17,Color("#ffb077"))
-		if str(snapshot.get("beast_flash",""))!="":text_at(p+Vector2(-10,-47),str(snapshot["beast_flash"]),18,Color("#ffdaaa"))
+		# Result text is drawn after effects in a separate pass.
 	for event in snapshot.get("visual_events",[]):
 		if event.get("origin")==null:continue
 		var age=(float(snapshot["tick"])-float(event["tick"]))*0.1
 		if not snapshot.get("observer_paused",false):age+=minf(.1,clock-last_snapshot_at)
 		fx.event(self,event,tile(event["origin"]),age,CELL)
+	# Upper text layer, separated from sprites and nameplates.
+	for person in snapshot.get("people",[]):
+		var message=str(person.get("flash",""))
+		if message=="" or message=="閃避":continue
+		var p:Vector2=drawn.get(person["id"],tile(person["tile"]))
+		draw_combat_label(p,message,Color("#ffd2a1"),-66)
+	if snapshot.get("beast")!=null and str(snapshot.get("beast_flash",""))!="":
+		draw_combat_label(drawn.get("beast",tile(snapshot["beast"])),str(snapshot["beast_flash"]),Color("#ffdcaa"),-84)
 	# Side panel is secondary: action status, not vital resources.
 	draw_rect(Rect2(752,86,190,432),Color("#1d2b30"))
 	text_at(Vector2(764,114),"AI 觀察模式" if snapshot.get("observer","off")!="off" else "戰鬥狀態",21,Color("#efd39b"))
@@ -1216,7 +1305,7 @@ func _draw():
 
 	if snapshot.get("observer","off")!="off":
 		draw_rect(Rect2(24,570,918,66),Color("#18232b"))
-		text_at(Vector2(34,594),str(snapshot.get("observer_note",""))+"｜有效指令 "+str(snapshot.get("observer_actions",0)),18,Color("#efd39b"))
+		text_at(Vector2(34,594),str(snapshot.get("observer_note",""))+"｜移動 "+str(snapshot.get("observer_moves",0))+"／拉距 "+str(snapshot.get("observer_retreats",0))+"／施法 "+str(snapshot.get("observer_casts",0)),16,Color("#efd39b"))
 		text_at(Vector2(34,620),"F11 暫停／繼續     F12 接管主角     F5 返回",18)
 		if snapshot.get("observer_paused",false):text_at(Vector2(304,115),"觀察已暫停",24,Color("#efd39b"))
 	if snapshot.get("chapter",false):

@@ -11,6 +11,7 @@ import lab_catalog
 import carry_combat as carry
 import special_commitment as special
 import equipment_model as gear
+import lab_builds
 
 class Lab:
     def __init__(self,lobby=False,smoke_fixture=False,model="basic"):
@@ -32,6 +33,8 @@ class Lab:
         self.smoke_fixture=smoke_fixture
         self.in_lobby=lobby
         self.scenario="none"
+        self.kit="unarmed";self.talent="none";self.custom_attributes={}
+        self.observer_moves=0;self.observer_casts=0;self.observer_retreats=0
         self.observer="off"
         self.observer_paused=False
         self.observer_note=""
@@ -55,13 +58,20 @@ class Lab:
         layout=carry.view(self.w,sc.state(self.w),self.actor)
         worn=dict(gear.slots(sc.state(self.w),self.actor))
         prior=self.research;discovery=self.discovery;model=self.research_jobs.model
+        kit=self.kit;talent=self.talent;attrs=dict(self.custom_attributes)
         self.research_jobs.invalidate()
         self.__init__(lobby=self.lobby_mode,smoke_fixture=self.smoke_fixture,model=model);self.seq=seq
         self.research=prior;self.discovery=discovery
+        self.kit=kit;self.talent=talent;self.custom_attributes=attrs
+        if attrs:lab_builds.apply(self.w.characters[self.actor],attrs)
+        if kit!="unarmed":lab_builds.kit(self.w,sc.state(self.w),self.actor,kit)
+        sc.state(self.w)["lab_talent"]=talent
         if self.research.get("status")=="reviewing":self.research["status"]="ready"
         for item in layout["items"]:
             carry.transfer(self.w,sc.state(self.w),self.actor,item["id"],item["container"])
-        for slot,oid in worn.items():gear.equip(self.w,sc.state(self.w),self.actor,slot,oid)
+        for slot,oid in worn.items():
+            if slot=="weapon" and kit!="unarmed":continue
+            gear.equip(self.w,sc.state(self.w),self.actor,slot,oid)
         self.in_lobby=False;self.scenario=scenario;self.started=True;self.observer=observer
         w=self.w;s=sc.state(w)
         from game import HOME
@@ -91,6 +101,23 @@ class Lab:
             self.__init__(lobby=self.lobby_mode,smoke_fixture=self.smoke_fixture,model=model);self.seq=old_seq
             return True
         if v=="enter" and self.in_lobby:return self.enter(a.get("scenario"))
+        if v=="lab_attributes" and self.in_lobby:
+            values=a.get("values")
+            if not lab_builds.apply(self.w.characters[self.actor],values):return False
+            self.custom_attributes.update({k:int(x) for k,x in values.items()});return True
+        if v=="lab_preset" and self.in_lobby:
+            key=a.get("id")
+            if not isinstance(key,str) or key not in lab_builds.PRESETS:return False
+            values=lab_builds.PRESETS[key]
+            lab_builds.apply(self.w.characters[self.actor],values);self.custom_attributes.update(values);return True
+        if v=="lab_kit" and self.in_lobby:
+            kind=a.get("id")
+            if not isinstance(kind,str) or not lab_builds.kit(self.w,s,self.actor,kind):return False
+            self.kit=kind;self.pack_revision+=1;return True
+        if v=="lab_talent" and self.in_lobby:
+            key=a.get("id")
+            if not isinstance(key,str) or key not in lab_builds.TALENTS:return False
+            self.talent=key;s["lab_talent"]=key;return True
         if v=="equip" and self.in_lobby:
             ok=gear.equip(self.w,s,self.actor,a.get("slot"),a.get("id"))
             self.pack_revision+=1;self.pack_notice="裝備已更新" if ok else "無法裝備"
@@ -169,17 +196,23 @@ class Lab:
                 import lab_observer
                 actions,self.observer_note=lab_observer.decide(self.snapshot(),self.observer)
                 for action in actions:
-                    if self.apply(action) and action["action"] not in ("aim","move_intent"):self.observer_actions+=1
+                    if self.apply(action) and action["action"] not in ("aim","move_intent"):
+                        self.observer_actions+=1
+                        if action["action"] in ("magic","magic_fusion"):self.observer_casts+=1
             if self.move_intent!=(0,0) and s["tick"]<self.move_deadline:
                 during=self.actor in s["pending"]
-                if sc.move(self.w,self.actor,*self.move_intent,sprint=self.move_sprint) and during:self.move_attack_ticks+=1
+                if sc.move(self.w,self.actor,*self.move_intent,sprint=self.move_sprint):
+                    if during:self.move_attack_ticks+=1
+                    if self.observer!="off":
+                        self.observer_moves+=1
+                        if "拉開" in self.observer_note or "避開" in self.observer_note:self.observer_retreats+=1
             sc.tick(self.w,self.actor)
             if self.scenario!="none":special.tick(self.w,s)
             if self.actor in s["pending"] and self.actor in magic.init(s)["casting"]:self.parallel_ticks+=1
     def snapshot(self):
         w=self.w;s=sc.state(w);h=hunt.state(w);m=magic.init(s);c=w.characters[self.actor];self.seq+=1
         import combat_presentation as fx
-        return {"observer":self.observer,"observer_paused":self.observer_paused,"observer_note":self.observer_note,"observer_actions":self.observer_actions,"visual_events":fx.view(s),"cast_visual":fx.casting(s,self.actor),"gear":gear.view(w,s,self.actor),"seq":self.seq,"tick":s["tick"],"started":self.started,"lobby":self.in_lobby,"scenario":self.scenario,"catalog":lab_catalog.catalog(w,self.actor) if self.in_lobby else {},"profile":lab_catalog.profile(c) if self.in_lobby else {},"carry":carry.view(w,s,self.actor),"pack_revision":self.pack_revision,"pack_notice":self.pack_notice,"rotation":sc.attack_rotation(s,self.actor),"rotation_risk":sc.rotation_risk(s,self.actor),"special_ready":self.scenario!="none" and special.eligible(w,s,self.actor),"special":s.get("special_attempt",{}).get(self.actor),"parallel_ticks":self.parallel_ticks,"move_attack_ticks":self.move_attack_ticks,"actor":self.actor,"people":[{"id":cid,"name":w.characters[cid].name,"tile":p,"facing":s["facing"].get(cid,[1,0]),"hp":w.characters[cid].hp,"hostile":s["hostile"].get(cid)==self.actor,"intent":("反擊／追擊" if s["hostile"].get(cid) in s["positions"] else "迎戰" if w.characters[cid].skills.get("blade",0)>=40 else "避難"),"pending":s["pending"].get(cid),"guard":s["guard"].get(cid,0)>s["tick"],"trail":s["trail"].get(cid),"flash":s["flash"].get(cid,{}).get("text","")} for cid,p in s["positions"].items()],
+        return {"build":lab_builds.view(c,self),"focus_capacity":magic.effective_capacity(w,s,self.actor),"observer_moves":self.observer_moves,"observer_casts":self.observer_casts,"observer_retreats":self.observer_retreats,"attack_preview":fx.previews(w,s),"observer":self.observer,"observer_paused":self.observer_paused,"observer_note":self.observer_note,"observer_actions":self.observer_actions,"visual_events":fx.view(s),"cast_visual":fx.casting(s,self.actor),"gear":gear.view(w,s,self.actor),"seq":self.seq,"tick":s["tick"],"started":self.started,"lobby":self.in_lobby,"scenario":self.scenario,"catalog":lab_catalog.catalog(w,self.actor) if self.in_lobby else {},"profile":lab_catalog.profile(c) if self.in_lobby else {},"carry":carry.view(w,s,self.actor),"pack_revision":self.pack_revision,"pack_notice":self.pack_notice,"rotation":sc.attack_rotation(s,self.actor),"rotation_risk":sc.rotation_risk(s,self.actor),"special_ready":self.scenario!="none" and special.eligible(w,s,self.actor),"special":s.get("special_attempt",{}).get(self.actor),"parallel_ticks":self.parallel_ticks,"move_attack_ticks":self.move_attack_ticks,"actor":self.actor,"people":[{"id":cid,"name":w.characters[cid].name,"tile":p,"facing":s["facing"].get(cid,[1,0]),"hp":w.characters[cid].hp,"hostile":s["hostile"].get(cid)==self.actor,"intent":("反擊／追擊" if s["hostile"].get(cid) in s["positions"] else "迎戰" if w.characters[cid].skills.get("blade",0)>=40 else "避難"),"pending":s["pending"].get(cid),"guard":s["guard"].get(cid,0)>s["tick"],"trail":s["trail"].get(cid),"flash":s["flash"].get(cid,{}).get("text","")} for cid,p in s["positions"].items()],
         "hp":c.hp,"stamina":c.stamina,"max_stamina":c.max_stamina,"mana":c.mana,"max_mana":c.attributes["MANA_CAP"],"beast":s["beast"],"beast_hp":h["beast_hp"],"beast_max":75,"beast_flash":s["flash"].get("beast",{}).get("text",""),"swing":s["swing"],"target":s["target"],"locked":bool(s["locks"].get(self.actor)),"queue":[x["verb"] for x in sc.queued(w,self.actor)],"stage":sc.status(w,self.actor),"move_intent":list(self.move_intent) if s["tick"]<self.move_deadline else [0,0],"cast":m["casting"].get(self.actor),"magic_queue":m["queue"].get(self.actor,[]),"combo_options":magic.combo_view(s,self.actor),"fusion_options":magic.fusion.options(s,self.actor),"research":self.research,"discovery":self.discovery,"research_nodes":__import__("magic_research").catalog(m["known"].get(self.actor,[])),"training":s.get("practice_counts",{}).get(self.actor,{}),"technique_levels":{k:v for k,v in c.skills.items() if k.startswith("technique_")},"fusion_fields":magic.fusion.view(s),"effects":m["effects"].get(self.actor,{}),"magic_note":m["notice"].get(self.actor,""),"physical_fields":__import__("magic_physics").view(s),"typed_magic_fields":magic.composition.view(s),"terrain":[list(p) for p in sorted(sc.terrain(w))],"corpses":s["corpses"],"drops":[{"id":o["id"],"tile":o["tile"],"label":o["label"]} for o in w.objects.values() if o["location"]==WILD and o["state"]=="dropped" and "tile" in o],"note":self.note}
 def serve(port,ready_file=None,smoke_fixture=False,save_dir=None,model="basic",replay=False):
     from chapter_ai import NPCJobs

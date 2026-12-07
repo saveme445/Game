@@ -24,7 +24,7 @@ def expire(s):
     for k,row in list(fields(s).items()):
         if row["until"]<=s["tick"]:del fields(s)[k]
 def view(s):return [r for k,r in fields(s).items() if k.startswith(loc(s)+":") and r["until"]>s["tick"]]
-def zone(w,s,cid,kind,extension=0):
+def zone_cells(w,s,cid):
     import spatial_combat as sc
     x,y=s["positions"][cid];dx,dy=s["facing"].get(cid,[1,0]);blocked=sc.terrain(w)
     cells=set()
@@ -35,6 +35,9 @@ def zone(w,s,cid,kind,extension=0):
         for sign in (-1,1):
             p=(center[0]+sign*dy,center[1]-sign*dx)
             if sc.legal(p,blocked):cells.add(p)
+    return cells
+def zone(w,s,cid,kind,extension=0):
+    cells=zone_cells(w,s,cid)
     if kind=="fire":return cells
     for p in cells:
         fields(s)[key_for(s,p,kind)]={"tile":list(p),"kind":kind,"until":s["tick"]+50+extension}
@@ -74,9 +77,7 @@ def resolve(w,s,cid,k,power_nodes=0,duration_nodes=0):
         for target in victims:hit(w,s,cid,target,max(1,round(12*power/max(1,len(victims)))))
         return bool(victims)
     x,y=s["positions"][cid];dx,dy=s["facing"].get(cid,[1,0]);blocked=sc.terrain(w)
-    for i in range(1,5):
-        p=(x+i*dx,y+i*dy)
-        if not sc.legal(p,blocked) or active(s,p,"mist"):break
+    for p in m.ray_cells(w,s,cid,4):
         victims=targets(w,s,cid,{p})
         if victims:
             target=victims[0]

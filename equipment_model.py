@@ -5,7 +5,10 @@ WEAPONS={
  "stone":{"name":"手持石頭","reach":1,"cost":1.1,"time":1.15,"power":1.2,"wide":False},
  "wood":{"name":"手持木材","reach":2,"cost":1.15,"time":1.1,"power":1.12,"wide":False},
  "short_sword":{"name":"短劍","reach":2,"cost":1.0,"time":.9,"power":1.45,"wide":True},
- "spear":{"name":"長槍","reach":3,"cost":1.15,"time":1.2,"power":1.35,"wide":False}}
+ "spear":{"name":"長槍","reach":3,"cost":1.15,"time":1.2,"power":1.35,"wide":False},
+ "greatsword":{"name":"大劍","reach":2,"cost":1.45,"time":1.4,"power":1.85,"wide":True},
+ "dagger":{"name":"匕首","reach":1,"cost":.65,"time":.65,"power":.85,"wide":False},
+ "staff":{"name":"法杖","reach":2,"cost":.9,"time":1.05,"power":.8,"wide":False}}
 ARMOR={"padded_coat":{"name":"厚布護衣","incoming":.78},"lab_coat":{"name":"布衣","incoming":.96}}
 def slots(s,cid):return s.setdefault("worn",{}).setdefault(cid,{})
 def object_for(w,s,cid,slot):
@@ -26,7 +29,7 @@ def attack(w,s,cid,base):
     o=object_for(w,s,cid,"weapon")
     if not o:return (*base,None,False)
     p=WEAPONS[o["kind"]];cost,windup,recovery,reach,power=base
-    return (max(1,round(cost*p["cost"])),max(1,round(windup*p["time"])),max(2,round(recovery*p["time"])),max(reach,p["reach"]),power*p["power"],o["id"],p["wide"])
+    return (max(1,round(cost*p["cost"])),max(1,round(windup*p["time"])),max(2,round(recovery*p["time"])),1 if o["kind"]=="dagger" else max(reach,p["reach"]),power*p["power"],o["id"],p["wide"])
 def valid_attack(w,s,cid,p):
     if not p.get("weapon"):return True
     o=object_for(w,s,cid,"weapon")

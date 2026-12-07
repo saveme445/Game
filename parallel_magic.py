@@ -81,7 +81,8 @@ def capacity(c):return 25+.65*c.effective("FOC")+.10*c.effective("MANA_CTL")
 def active_effect(s,cid,key):
     return init(s)["effects"].get(cid,{}).get(key,0)>s["tick"]
 def effective_capacity(w,s,cid):
-    return capacity(w.characters[cid])+(init(s).get("effect_values",{}).get(cid,{}).get("focus",15*init(s).get("strength",{}).get(cid,{}).get("focus",1)) if active_effect(s,cid,"focus") else 0)
+    bonus=8 if cid=="a" and s.get("lab_talent")=="concentration" else 0
+    return bonus+capacity(w.characters[cid])+(init(s).get("effect_values",{}).get(cid,{}).get("focus",15*init(s).get("strength",{}).get(cid,{}).get("focus",1)) if active_effect(s,cid,"focus") else 0)
 def physical_focus(s,cid):
     return 30 if cid in s["pending"] or cid in s.get("special_attempt",{}) else 15 if s["tick"]<s["ready"].get(cid,0) else 10 if s["tick"]<s["guard"].get(cid,0) else 0
 def allow_physical(w,s,cid,verb):
@@ -114,6 +115,15 @@ def ward(s,cid):
     if e.get("ward",0)>s["tick"]:
         e.pop("ward",None);e.pop("counter_shell",None);return 1-init(s).get("effect_values",{}).get(cid,{}).get("ward",.5*init(s).get("strength",{}).get(cid,{}).get("ward",1))
     return 1.0
+def ray_cells(w,s,cid,reach):
+    import spatial_combat as sc
+    x,y=s["positions"][cid];dx,dy=s["facing"].get(cid,[1,0]);blocked=sc.terrain(w)
+    cells=[]
+    for i in range(1,reach+1):
+        p=(x+i*dx,y+i*dy)
+        if not sc.legal(p,blocked) or fusion.active(s,p,"mist"):break
+        cells.append(p)
+    return cells
 def resolve_ray(w,s,cid,spell):
     import spatial_combat as sc
     import combat_core
@@ -122,9 +132,7 @@ def resolve_ray(w,s,cid,spell):
     if not v or not v["valid"]:return False
     if v["mode"]=="field":return physics.place_composite_field(w,s,cid,v["field"])
     blocked=sc.terrain(w);h=w.settlement["hunt"];target=None
-    for i in range(1,v["range"]+1):
-        p=(x+i*dx,y+i*dy)
-        if not sc.legal(p,blocked) or fusion.active(s,p,"mist"):break
+    for p in ray_cells(w,s,cid,v["range"]):
         if sc.beast_present(w) and h["beast_hp"]>0 and s["beast"] is not None and tuple(s["beast"])==p:target="beast";break
         target=next((other for other,pos in s["positions"].items() if other!=cid and w.characters[other].hp>0 and tuple(pos)==p),None)
         if target:break
@@ -207,13 +215,14 @@ def tick(w,s):
             m["casting"].pop(cid)
             if "fusion" in cast:
                 key=cast["fusion"]
+                release_cells=presentation.spell_cells(w,s,cid,key)
                 if "research_nodes" in cast:
                     import magic_research as research
                     review=research.compile_nodes(cast["research_nodes"],m["known"].get(cid,[]))
                     spec=next((x for x in review["candidates"] if x["id"]==cast["signature"] and x["recipe"]==key),None)
                     ok=bool(spec and fusion.resolve(w,s,cid,key,spec["power"],spec["duration"]))
                 else:ok=fusion.resolve(w,s,cid,key)
-                presentation.emit(s,"magic",cid,spell=key,origin=list(s["positions"][cid]),facing=s["facing"].get(cid,[1,0]),ok=ok)
+                presentation.emit(s,"magic",cid,spell=key,origin=list(s["positions"][cid]),facing=s["facing"].get(cid,[1,0]),ok=ok,cells=release_cells)
                 m["notice"][cid]=fusion.RECIPES[key]["name"]+("完成" if ok else "未形成有效術式")
                 if ok and s.get("chapter_scene"):w.life_events.append({"type":"fusion_cast","actor":cid,"spell":key,"minute":w.minute})
                 continue
@@ -221,8 +230,9 @@ def tick(w,s):
             outcomes=[]
             for spell in spells:
                 if c.hp<=0 or cid not in s["positions"]:break
+                release_cells=presentation.spell_cells(w,s,cid,spell) if s.get("lab_training") else []
                 outcomes.append(resolve_one(w,s,cid,spell))
-                presentation.emit(s,"magic",cid,spell=spell,origin=list(s["positions"][cid]),facing=s["facing"].get(cid,[1,0]),ok=outcomes[-1])
+                presentation.emit(s,"magic",cid,spell=spell,origin=list(s["positions"][cid]),facing=s["facing"].get(cid,[1,0]),ok=outcomes[-1],cells=release_cells)
             if "linked" in cast:
                 m["notice"][cid]="雙輸出結算 "+str(sum(outcomes))+"/"+str(len(spells))
         q=m["queue"].get(cid,[])
