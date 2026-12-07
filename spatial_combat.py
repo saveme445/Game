@@ -410,6 +410,8 @@ def human_hit(w,s,attacker,victim,style,power,direct_damage=None,pierce=False):
     damage=max(1,round((combat_core.attack_damage(w.characters[attacker],style,power) if direct_damage is None else direct_damage)*(1-.004*c.effective("CON"))*(.8 if guarded and pierce else .5 if guarded else 1)*magic.ward(s,victim)*rotation_risk(s,victim)*armor))
     if reactive:s["ready"][attacker]=max(s["ready"].get(attacker,0),t+8)
     damage=min(c.hp,damage);c.hp=max(0,c.hp-damage);c.stress=min(100,c.stress+3)
+    if s.get("mixed") and s["teams"].get(attacker)==s["teams"].get(victim):
+        s["friendly_hits"]+=1;s["friendly_damage"]+=damage
     s.setdefault("hostile",{})[victim]=attacker
     s["stagger"][victim]=t+(2 if guarded else 5)
     s["pending"].pop(victim,None);s["buffer"].pop(victim,None);s["chain"].pop(victim,None)

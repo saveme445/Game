@@ -242,7 +242,7 @@ def tick(w,s):
                     spec=next((x for x in review["candidates"] if x["id"]==cast["signature"] and x["recipe"]==key),None)
                     ok=bool(spec and fusion.resolve(w,s,cid,key,spec["power"],spec["duration"]))
                 else:ok=fusion.resolve(w,s,cid,key)
-                presentation.emit(s,"magic",cid,spell=key,origin=list(s["positions"][cid]),facing=s["facing"].get(cid,[1,0]),ok=ok,cells=release_cells)
+                if not cast.get("area"):presentation.emit(s,"magic",cid,spell=key,origin=list(s["positions"][cid]),facing=s["facing"].get(cid,[1,0]),ok=ok,cells=release_cells)
                 m["notice"][cid]=fusion.RECIPES[key]["name"]+("完成" if ok else "未形成有效術式")
                 if ok and s.get("chapter_scene"):w.life_events.append({"type":"fusion_cast","actor":cid,"spell":key,"minute":w.minute})
                 continue

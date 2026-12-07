@@ -47,10 +47,13 @@ def view(lab,cid):
     fields=("actor","kit","combat_role","_tactical_catalog_key","_tactical_catalog")
     old={k:getattr(lab,k) for k in fields}
     try:
-        lab.actor=cid;lab.combat_role=lab.duel["builds"][cid];lab.kit=BUILDS[lab.combat_role]
+        lab.actor=cid;lab.combat_role=lab.duel["builds"][cid];lab.kit=BUILDS.get(lab.combat_role,"unarmed")
         # Reuse authoritative observer snapshot but not the other actor's cached spell list.
         lab._tactical_catalog_key=None
         v=lab.snapshot()
+        teams=sc.state(lab.w).get("teams",{})
+        if teams:
+            for row in v["people"]:row["hostile"]=teams.get(row["id"])!=teams.get(cid)
         # Never give a policy the other policy's private planning state.
         for k in ("duel","observer_plan","tactical_audit","tactical_context"):v.pop(k,None)
         if sc.state(lab.w).get("duel_field"):
@@ -61,6 +64,22 @@ def view(lab,cid):
         return deepcopy(v)
     finally:
         for k,x in old.items():setattr(lab,k,x)
+def dispatch(lab,cid,a):
+    w=lab.w;s=sc.state(w);verb=a["action"]
+    if verb=="move_intent":
+        d=tuple(a["direction"]);return d==(0,0) or sc.move(w,cid,*d,sprint=a.get("sprint",False))
+    if verb=="aim":return sc.aim(w,cid,a["direction"])
+    if verb=="magic":return magic.submit(w,s,cid,a["spell"])
+    if verb=="magic_fusion":return magic.fusion_submit(w,s,cid,a["spell"])
+    if verb=="magic_mode":return __import__("cast_modes").submit(w,s,cid,a["spell"],a["mode"],a["size"])
+    if verb=="special":return __import__("special_commitment").begin(w,s,cid,a["mode"])
+    if verb=="special_press":return __import__("special_commitment").press(w,s,cid,a["key"])
+    if verb=="shadow_step":return sc.shadow_step(w,s,cid)
+    if verb=="binding_sigil":return __import__("ranged_support").place(w,s,cid)
+    if verb=="place_snare":return __import__("duel_field").place(w,s,cid)
+    if verb=="conceal":return __import__("duel_field").conceal(w,s,cid)
+    return sc.submit(w,cid,verb,a.get("direction",s["facing"].get(cid)))
+
 def step(lab):
     w=lab.w;s=sc.state(w);duel=lab.duel
     if any(w.characters[cid].hp<=0 for cid in ("a","b")):return

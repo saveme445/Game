@@ -1,0 +1,21 @@
+name: Mixed arena 19-body integration
+on:
+  push:
+    branches: ['dev/alpha11-role-commitment']
+permissions:
+  contents: read
+jobs:
+  mixed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest -v test_mixed_arena test_role_commitment test_perception_commit test_lab_entry
+      - run: python mixed_trials.py --out mixed
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mixed-arena-evidence
+          path: mixed/

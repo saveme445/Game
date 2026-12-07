@@ -33,21 +33,33 @@ class LabEntry(unittest.TestCase):
         self.assertLess(hunt.state(lab.w)["beast_hp"],hp)
     def test_special_success_and_failure(self):
         lab=Lab(lobby=True);lab.command({"action":"enter","scenario":"solo"})
-        s=sc.state(lab.w);s["beast"]=[10,9];s["ready"]["beast"]=1000
+        s=sc.state(lab.w);s["beast"]=[9,9];s["ready"]["beast"]=1000
+        self.assertFalse(lab.command({"action":"special","mode":"sequence"}))
+        lab.w.characters["a"].hp=25
         self.assertTrue(lab.command({"action":"special","mode":"sequence"}))
-        for v in ("hunt_strike","hunt_heavy","guard"):self.assertTrue(lab.command({"action":v}))
+        pattern=list(s["special_attempt"]["a"]["pattern"])
+        for key in pattern:
+            for _ in range(6):lab.step()
+            self.assertTrue(lab.command({"action":"special_press","key":key}))
         self.assertTrue(s["pending"]["a"]["special"])
         for _ in range(15):lab.step()
-        self.assertTrue(lab.command({"action":"special","mode":"rhythm"}))
-        self.assertFalse(lab.command({"action":"hunt_strike"}))
-        self.assertGreater(s["stagger"]["a"],s["tick"])
+        self.assertFalse(lab.command({"action":"special","mode":"rhythm"}))
+        # Independent fixture: premature input fails and consumes the emergency chance.
+        other=Lab(lobby=True);other.enter("solo");other.w.characters["a"].hp=25
+        ss=sc.state(other.w)
+        self.assertTrue(other.command({"action":"special","mode":"rhythm"}))
+        self.assertFalse(other.command({"action":"special_press","key":"J"}))
+        self.assertGreater(ss["stagger"]["a"],ss["tick"])
+        self.assertIn("a",ss["commit_desperate"])
     def test_rhythm_success(self):
         lab=Lab(lobby=True);lab.command({"action":"enter","scenario":"solo"})
-        s=sc.state(lab.w);s["beast"]=[10,9];s["ready"]["beast"]=1000
+        s=sc.state(lab.w);s["beast"]=[9,9];s["ready"]["beast"]=1000
+        lab.w.characters["a"].hp=25
         self.assertTrue(lab.command({"action":"special","mode":"rhythm"}))
-        for count,v in ((8,"hunt_strike"),(10,"guard"),(10,"hunt_heavy")):
-            for _ in range(count):lab.step()
-            self.assertTrue(lab.command({"action":v}))
+        pattern=list(s["special_attempt"]["a"]["pattern"])
+        for key in pattern:
+            for _ in range(8):lab.step()
+            self.assertTrue(lab.command({"action":"special_press","key":key}))
         self.assertTrue(s["pending"]["a"]["special"])
 
     def test_normal_npc_strike_has_no_faction_immunity(self):

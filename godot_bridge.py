@@ -26,7 +26,7 @@ class Lab:
         from combat_bt import Board
         self.bt_board=Board()
         self.combat_role="auto"
-        self.duel=None
+        self.duel=None;self.pov=False
         from chapter_ai import NPCJobs
         self.research_jobs=NPCJobs(model)
         self.research={"status":"idle","reason":"選擇基礎術式","candidates":[]}
@@ -63,6 +63,9 @@ class Lab:
         s["hostile"]={}
         if lobby:carry.setup(self.w,s,self.actor)
     def enter(self,scenario):
+        if scenario=="mixed_huge":
+            if not self.enter("pvp_huge"):return False
+            __import__("mixed_arena").configure(self,self.seed);return True
         duel_mode=scenario in ("pvp","pvp_large","pvp_huge")
         duel_opening="huge" if scenario=="pvp_huge" else "long" if scenario=="pvp_large" else "near"
         huge=scenario in ("huge","observe_huge")
@@ -199,6 +202,14 @@ class Lab:
                 else:self.research["reason"]="模型忙碌；保留規則核准"
             return bool(self.discovery)
         if self.in_lobby:return False
+        if v=="observer_pov" and self.duel:
+            ids=[k for k in self.duel["builds"] if k in s["positions"]]
+            if not ids:return False
+            if not self.pov:self.pov=True;self.actor=ids[0]
+            elif self.actor in ids and ids.index(self.actor)+1<len(ids):self.actor=ids[ids.index(self.actor)+1]
+            else:self.pov=False;self.actor=ids[0]
+            self.combat_role=self.duel["builds"][self.actor];self.kit=__import__("pvp_duel").BUILDS.get(self.combat_role,"unarmed")
+            self._tactical_catalog_key=None;return True
         if v=="observer_pause" and self.observer!="off":
             self.observer_paused=not self.observer_paused;return True
         if v=="observer_takeover" and self.duel:return False
@@ -274,7 +285,9 @@ class Lab:
             s=sc.state(self.w)
             if self.duel:
                 import pvp_duel
-                pvp_duel.step(self);return
+                if s.get("mixed"):__import__("mixed_arena").step(self)
+                else:pvp_duel.step(self)
+                return
             if self.observer!="off":
                 import lab_observer
                 view=self.snapshot()
@@ -346,15 +359,19 @@ class Lab:
         choices=self._tactical_catalog
         result={"ai_settings":{"lab_policy":self.tactical_policy,"duel_policy_a":self.duel_player_policy,"duel_policy_b":self.duel_opponent_policy,"duel_opponent":self.duel_opponent,"duel_self":self.duel_self},"support_zones":s.get("support_zones",[]),"support_charges":s.get("support_charges",{}).get(self.actor,0),"support_active":any(x["actor"]==self.actor for x in s.get("support_zones",[])),"shot_stats":s.get("shot_stats",{}).get(self.actor,{}),"traps":s.get("traps",[]),"range_v2":bool(s.get("range_v2")),"sniper":self.actor in s.get("sniper_actors",[]),"duel":self.duel,"ammo":len(__import__("ranged_combat").ammo(w,self.actor)),"projectiles":s.get("projectiles",[]),"arena_size":list(sc.dimensions(s)),"combat_role":self.combat_role,"flow":bool(s.get("lab_flow")),"riposte":s.get("riposte_until",{}).get(self.actor,0)>s["tick"],"tactical_spells":choices,"tactical_audit":self.tactical_audit,"tactical_context":self.tactical_context,"physical_focus":magic.physical_focus(s,self.actor),"beast_speed":arena_monsters.profile(s)["speed"],"monster_choices":[{"id":k,"name":v["name"]} for k,v in arena_monsters.PROFILES.items()],"monster_choice":self.monster,"beast_name":arena_monsters.profile(s)["name"],"beast_facing":s.get("beast_facing",[-1,0]),"beast_armor":s.get("beast_armor",0),"beast_open":s.get("beast_open",0)>s["tick"],"shadow_available":sc.shadow_destination(w,s,self.actor) is not None,"observer_plan":self.observer_plan,"build":lab_builds.view(c,self),"focus_capacity":magic.effective_capacity(w,s,self.actor),"observer_moves":self.observer_moves,"observer_casts":self.observer_casts,"observer_retreats":self.observer_retreats,"attack_preview":fx.previews(w,s),"observer":self.observer,"observer_paused":self.observer_paused,"observer_note":self.observer_note,"observer_actions":self.observer_actions,"visual_events":fx.view(s),"cast_visual":fx.casting(s,self.actor),"gear":gear.view(w,s,self.actor),"seq":self.seq,"tick":s["tick"],"started":self.started,"lobby":self.in_lobby,"scenario":self.scenario,"catalog":lab_catalog.catalog(w,self.actor) if self.in_lobby else {},"profile":lab_catalog.profile(c) if self.in_lobby else {},"carry":carry.view(w,s,self.actor),"pack_revision":self.pack_revision,"pack_notice":self.pack_notice,"rotation":sc.attack_rotation(s,self.actor),"rotation_risk":sc.rotation_risk(s,self.actor),"commit_status":special.status(w,s,self.actor),"special_ready":self.scenario!="none" and special.eligible(w,s,self.actor),"special":s.get("special_attempt",{}).get(self.actor),"parallel_ticks":self.parallel_ticks,"move_attack_ticks":self.move_attack_ticks,"actor":self.actor,"people":[{"id":cid,"name":w.characters[cid].name,"tile":p,"facing":s["facing"].get(cid,[1,0]),"hp":w.characters[cid].hp,"hostile":s["hostile"].get(cid)==self.actor,"intent":("反擊／追擊" if s["hostile"].get(cid) in s["positions"] else "迎戰" if w.characters[cid].skills.get("blade",0)>=40 else "避難"),"pending":s["pending"].get(cid),"weapon_kind":(gear.object_for(w,s,cid,"weapon") or {}).get("kind","unarmed"),"commitment":s.get("special_attempt",{}).get(cid),"guard":s["guard"].get(cid,0)>s["tick"],"trail":s["trail"].get(cid),"flash":s["flash"].get(cid,{}).get("text","")} for cid,p in s["positions"].items()],
         "hp":c.hp,"stamina":c.stamina,"max_stamina":c.max_stamina,"mana":c.mana,"max_mana":c.attributes["MANA_CAP"],"beast":s["beast"],"beast_hp":h["beast_hp"],"beast_max":arena_monsters.profile(s)["hp"],"beast_flash":s["flash"].get("beast",{}).get("text",""),"swing":s["swing"],"target":s["target"],"locked":bool(s["locks"].get(self.actor)),"queue":[x["verb"] for x in sc.queued(w,self.actor)],"stage":sc.status(w,self.actor),"move_intent":list(self.move_intent) if s["tick"]<self.move_deadline else [0,0],"cast":m["casting"].get(self.actor),"magic_queue":m["queue"].get(self.actor,[]),"combo_options":magic.combo_view(s,self.actor),"fusion_options":magic.fusion.options(s,self.actor),"research":self.research,"discovery":self.discovery,"research_nodes":__import__("magic_research").catalog(m["known"].get(self.actor,[])),"training":s.get("practice_counts",{}).get(self.actor,{}),"technique_levels":{k:v for k,v in c.skills.items() if k.startswith("technique_")},"fusion_fields":magic.fusion.view(s),"effects":m["effects"].get(self.actor,{}),"magic_note":m["notice"].get(self.actor,""),"physical_fields":__import__("magic_physics").view(s),"typed_magic_fields":magic.composition.view(s),"terrain":[list(p) for p in sorted(sc.terrain(w))],"corpses":s["corpses"],"drops":[{"id":o["id"],"tile":o["tile"],"label":o["label"]} for o in w.objects.values() if o["location"]==WILD and o["state"]=="dropped" and "tile" in o],"note":self.note}
+        if s.get("teams"):
+            for row in result["people"]:
+                row["team"]=s["teams"].get(row["id"]);row["species"]=s.get("multi_species",{}).get(row["id"]);row["hostile"]=row["team"]!=s["teams"].get(self.actor)
         if s.get("terrain_v2") and self.actor in s["positions"]:
             import battle_terrain
-            if self.observer=="off":
+            if self.observer=="off" or (render and self.pov):
+                result["perspective"]=self.actor
                 import duel_field
                 if s.get("duel_field"):result=duel_field.percept(w,s,self.actor,result)
                 result=battle_terrain.perceive(w,s,self.actor,result)
             if render or self.observer=="off":
                 p=s["positions"][self.actor];data=battle_terrain.view(s,p)
-                data["fog"]=[[x,y] for x,y,z,k in data["cells"] if not battle_terrain.visible(s,p,(x,y),c.effective("VIS"))] if self.observer=="off" else []
+                data["fog"]=[[x,y] for x,y,z,k in data["cells"] if not battle_terrain.visible(s,p,(x,y),c.effective("VIS"))] if self.observer=="off" or self.pov else []
                 result["terrain_view"]=data
         return result
 

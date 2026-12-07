@@ -253,7 +253,7 @@ func build_lobby():
 		ai_pickers[key]=picker;ai_options[key]=ids;ai_row.add_child(picker)
 	var observer_entries=HBoxContainer.new()
 	column.add_child(observer_entries)
-	for entry in [["observe","AI 示範"],["observe_rival","AI 決鬥"],["large","大型場"],["observe_large","大型 AI"],["pvp","AI PvP"],["pvp_large","遠距 PvP"],["observe_huge","超大型 AI"],["pvp_huge","超大型 PvP"]]:
+	for entry in [["observe","AI 示範"],["observe_rival","AI 決鬥"],["large","大型場"],["observe_large","大型 AI"],["pvp","AI PvP"],["pvp_large","遠距 PvP"],["observe_huge","超大型 AI"],["pvp_huge","超大型 PvP"],["mixed_huge","3隊＋10獸"]]:
 		var button=Button.new()
 		button.text=entry[1]
 		button.add_theme_font_size_override("font_size",18)
@@ -886,6 +886,7 @@ func _unhandled_key_input(event):
 	if snapshot.get("observer","off")!="off":
 		if code==KEY_F11:send_command({"action":"observer_pause"})
 		elif code==KEY_F12:send_command({"action":"observer_takeover"})
+		elif code==KEY_F8:send_command({"action":"observer_pov"})
 		elif code==KEY_F5:send_command({"action":"reset"})
 		return
 	if code==KEY_I and not snapshot.get("chapter",false) and not snapshot.get("lobby",true):
@@ -1362,7 +1363,7 @@ func _draw():
 		var p:Vector2=drawn.get(id,tile(person["tile"]))
 		if not in_view(p):continue
 		var is_hero:bool=id==snapshot["actor"]
-		var tex:Texture2D=sprites["hero"] if is_hero else sprites["npc"]
+		var tex:Texture2D=sprites["beast"] if person.get("species")!=null else sprites["hero"] if is_hero else sprites["npc"]
 		draw_rect(Rect2(p+Vector2(-10,8),Vector2(20,4)),Color("#26342c"))
 		var hit_age=10.0
 		for evt in snapshot.get("visual_events",[]):
@@ -1557,7 +1558,7 @@ func _draw():
 	if snapshot.get("observer","off")!="off":
 		draw_rect(Rect2(24,586,918,50),Color("#18232b"))
 		text_at(Vector2(34,605),str(snapshot.get("observer_note",""))+"｜移動 "+str(snapshot.get("observer_moves",0))+"／拉距 "+str(snapshot.get("observer_retreats",0))+"／施法 "+str(snapshot.get("observer_casts",0)),16,Color("#efd39b"))
-		text_at(Vector2(34,628),"F11 暫停／繼續     F5 返回" if snapshot.get("observer")=="duel" else "F11 暫停／繼續     F12 接管主角     F5 返回",18)
+		text_at(Vector2(34,628),"F8 切換個人視角   F11 暫停   F5 返回" if snapshot.get("observer")=="duel" else "F11 暫停／繼續     F12 接管主角     F5 返回",18)
 		if snapshot.get("observer_paused",false):text_at(Vector2(304,115),"觀察已暫停",24,Color("#efd39b"))
 	if snapshot.has("replay_info"):
 		var r:Dictionary=snapshot["replay_info"]
