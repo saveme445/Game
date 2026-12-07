@@ -513,7 +513,7 @@ def tick(w,player_id):
                 s["buffer"].pop(cid,None);s["chain"].pop(cid,None)
                 flash(s,cid,"連段中斷")
         c=w.characters[cid]
-        if s.get("lab_flow") and t>=s["stagger"].get(cid,0):
+        if s.get("lab_flow") and t>=s["stagger"].get(cid,0) and not attack_rotation(s,cid):
             tech.recover(c,.65 if busy(s,cid) or cid in magic.init(s)["casting"] else 1.25)
         if stage(w,cid)=="可行動" and t-s["last_action"].get(cid,-100)>=10:
             if not s.get("lab_flow"):c.stamina=min(c.max_stamina,c.stamina+.3)
