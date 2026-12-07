@@ -839,6 +839,7 @@ class GameClient:
             self.button(win,"打斷休息／叫醒",wake).pack(pady=5)
         self.button(win,"戰鬥",lambda:self.combat_panel(target)).pack(pady=5)
         self.button(win,"贈送物品",lambda:self.gift_panel(target)).pack(pady=5)
+        if storage.state(self.world): self.button(win,"爭奪隨身物品",lambda:self.act({"action":"snatch_item","target":target})).pack(pady=4)
         self.button(win,"返回",self.close_panel).pack(pady=5)
 
     def learn_night(self,target):
@@ -850,13 +851,13 @@ class GameClient:
         data=storage.view(self.world,self.actor)
         if not data: return
         self.label(win,f"背包負荷 {data['load']:.1f} / {data['capacity']:.1f}",16,GOLD).pack(pady=6)
-        self.label(win,"｜".join(f"{PLACES[p['location']]} {p['used']:.1f}/{data['room_capacity']}"+("（此處）" if p["local"] else "") for p in data["locations"]),11).pack(pady=4)
+        self.label(win,"｜".join(f"{PLACES[p['location']]} {p['used']:.1f}/{p.get('capacity',data['room_capacity'])}"+("（此處）" if p["local"] else "") for p in data["locations"]),11).pack(pady=4)
         rows=[]
         lb=tk.Listbox(win,height=8,bg=BG,fg=INK,font=(FONT,11)); lb.pack(fill="both",expand=True,padx=12,pady=6)
         for o in self.world.observe(self.actor)["carried_objects"]:
-            rows.append(("carried",o["id"])); lb.insert("end","背包｜"+ITEM_NAMES.get(o["kind"],o["kind"])+"  "+o["id"])
+            rows.append(("carried",o["id"])); lb.insert("end","背包｜"+ITEM_NAMES.get(o["kind"],o["kind"])+"  "+o["id"]+("｜刻印："+o["mark"] if o.get("mark") else "｜無標記"))
         for o in data["local_stored"]:
-            rows.append(("stored",o["id"])); lb.insert("end","此處倉儲｜"+ITEM_NAMES.get(o["kind"],o["kind"])+"  "+o["id"])
+            rows.append(("stored",o["id"])); lb.insert("end","此處倉儲｜"+ITEM_NAMES.get(o["kind"],o["kind"])+"  "+o["id"]+("｜刻印："+o["mark"] if o.get("mark") else "｜無標記"))
         self.label(win,f"運送中：{len(data['in_transit'])} 件；寄送費1錢幣／件，途中可能遺失。",11,wraplength=490).pack(pady=4)
         def perform(v,dest=None):
             sel=lb.curselection()
@@ -865,8 +866,9 @@ class GameClient:
             if dest: action["destination"]=dest
             e=self.act(action)
             if e and e["ok"]: self.storage_panel()
+        self.button(win,"刻上自己的記號",lambda:perform("mark_item")).pack(pady=3)
         self.button(win,"存放選取物品",lambda:perform("store_item")).pack(pady=3)
-        self.button(win,"取出選取物品",lambda:perform("withdraw_item")).pack(pady=3)
+        self.button(win,"拿取此處物品（包括有刻印物）",lambda:perform("withdraw_item")).pack(pady=3)
         for p in data["locations"]:
             if not p["local"] and any(x["local"] for x in data["locations"]):
                 self.button(win,"寄送至 "+PLACES[p["location"]],lambda dest=p["location"]:perform("ship_item",dest)).pack(pady=3)
