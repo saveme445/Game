@@ -19,6 +19,13 @@ def available_actions(obs):
     if obs.get("daily",{}).get("activity","awake")!="awake": return [{"action":"wake"}]
     from opportunities import available as parcel_actions
     result = [{"action": "rest"}, {"action": "wait"}]+parcel_actions(obs)
+    n=obs.get("night_world",{})
+    result.extend({"action":"learn_night","target":p} for p in n.get("teachers",[]))
+    if n.get("knowledge") and c["stamina"]>=3: result.append({"action":"study_night"})
+    h=obs.get("hunt",{})
+    if h.get("danger"):
+        if h.get("can_evade"): result.append({"action":"hunt_evade"})
+        if c["stamina"]>=8: result.append({"action":"hunt_strike"})
     if "farm" in obs.get("actions",[]):
         production=obs["food_production"]
         result.extend({"action":"farm","units":n} for n in production["farm_batches"])
