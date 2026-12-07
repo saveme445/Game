@@ -579,7 +579,8 @@ def tick(w,player_id):
                 if tuple(pos)!=n:move(w,cid,n[0]-pos[0],n[1]-pos[1])
     if not beast_present(w) or h["beast_hp"]<=0:return
     # Species sensing is direct and only considers residents within perception radius.
-    candidates=[cid for cid,p in s["positions"].items() if distance(p,s["beast"])<=12]
+    sense=arena_monsters.profile(s).get("sense",12) if s.get("lab_training") else 12
+    candidates=[cid for cid,p in s["positions"].items() if distance(p,s["beast"])<=sense]
     if not candidates and s.get("arena_terrain") is not None and not s["swing"] and t>=s["move_ready"].get("beast",0):
         route=((250,125),(270,125),(270,105),(230,105),(230,145),(270,145)) if dimensions(s)==grid.LARGE else ((13,9),(23,9),(23,4),(6,4),(6,14),(23,14))
         idx=s.get("patrol_index",0)
@@ -588,7 +589,7 @@ def tick(w,player_id):
         blocked=terrain(w)|{tuple(v) for v in s["positions"].values()}
         s["beast"]=list(step_toward(s["beast"],route[idx],blocked,dimensions(s)));s["move_ready"]["beast"]=t+4
     if not s["swing"] and t>=s["ready"].get("beast",0) and candidates:
-        target=min(candidates,key=lambda cid:(distance(s["positions"][cid],s["beast"]),cid)) if s.get("arena_monster")=="stalker" else beast_species.choose_target(w,h["beast_species"],candidates)
+        target=min(candidates,key=lambda cid:(distance(s["positions"][cid],s["beast"]),cid)) if s.get("arena_monster") in ("stalker","pursuer") else beast_species.choose_target(w,h["beast_species"],candidates)
         if s.get("arena_monster")=="spell_hunter" and s.get("lab_training"):
             # A nearby active emission, not hidden mana capacity or learned skill.
             casting=magic.init(s)["casting"]

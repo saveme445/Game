@@ -1312,6 +1312,18 @@ func _draw():
 		if in_view(p):draw_combat_label(p,message,Color("#ffd2a1"),-66)
 	if snapshot.get("beast")!=null and str(snapshot.get("beast_flash",""))!="" and in_view(tile(snapshot["beast"])):
 		draw_combat_label(drawn.get("beast",tile(snapshot["beast"])),str(snapshot["beast_flash"]),Color("#ffdcaa"),-84)
+	var terrain_data:Dictionary=snapshot.get("terrain_view",{})
+	if not terrain_data.is_empty():
+		for cell in terrain_data.get("cells",[]):
+			var center=tile(cell)
+			if not in_view(center):continue
+			var color=Color(0.65,0.78,0.41,clampf(float(cell[2])/80.0,0.0,0.35))
+			if cell[3]=="mud":color=Color("#825c3566")
+			if cell[3]=="shallow_water":color=Color("#398bc966")
+			draw_rect(Rect2(center-Vector2(12,12),Vector2(24,24)),color)
+		for cell in terrain_data.get("fog",[]):
+			if in_view(tile(cell)):draw_rect(Rect2(tile(cell)-Vector2(12,12),Vector2(24,24)),Color("#101820e8"))
+		text_at(Vector2(515,78),"高度 "+str(terrain_data.get("height",0))+" m",16,Color("#a8d18f"))
 	# Side panel is secondary: action status, not vital resources.
 	if snapshot.get("arena_size",[30,18])==[500,250]:
 		text_at(Vector2(28,78),"大型場 500×250｜視窗 "+str(view_origin),16,Color("#a8d18f"))

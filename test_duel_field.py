@@ -15,6 +15,8 @@ class FieldTests(unittest.TestCase):
         self.assertEqual(s["pending"]["a"]["reach"],140)
     def test_hidden_and_revealed(self):
         lab,s=self.lab();w=lab.w;p=s["positions"]["a"]
+        s["terrain_features"]=[];s["terrain_objects"]={};s["arena_terrain"]=[]
+        s["positions"]["b"]=[p[0]+30,p[1]]
         s["arena_terrain"].append([p[0],p[1]+1])
         self.assertTrue(duel_field.hidden(w,s,"a","b"))
         self.assertNotIn("a",[r["id"] for r in pvp_duel.view(lab,"b")["people"]])

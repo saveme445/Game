@@ -64,12 +64,18 @@ def step(lab):
     for cid in ("a","b"):
         v=view(lab,cid);style="blade" if duel["builds"][cid] in ("vanguard","archer","sniper","lancer") else "mixed"
         lanes,note=lab_observer.plan(v,style)
+        if duel["policies"][cid]=="classic":
+            import classic_tactics
+            lanes,note=classic_tactics.plan(v,style)
         if duel["policies"][cid]=="utility":
             lanes,note,_=lab_tactical.select(v,style,lanes,note);lanes,note=role_tactics.apply(v,lanes,note,style)
         if s.get("duel_field"):
             import duel_field
-            if duel["policies"][cid]=="utility":lanes,note=duel_field.augment(v,lanes,note)
+            if duel["policies"][cid] in ("utility","classic"):lanes,note=duel_field.augment(v,lanes,note)
             elif not any(x["hostile"] for x in v["people"]):lanes,note=duel_field.search(v)
+        if duel["builds"][cid]=="lancer":
+            for a in lanes["operation"]:
+                if a["action"]=="move_intent" and a["direction"]!=[0,0]:a["sprint"]=True
         plans[cid]=lanes;duel["notes"][cid]=note
     order=("a","b") if s["tick"]%2==0 else ("b","a")
     duel["last"]=[]

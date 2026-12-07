@@ -253,6 +253,9 @@ class Lab:
                 import lab_tactical
                 self.tactical_context=lab_tactical.context(view)
                 self.observer_plan,self.observer_note=lab_observer.plan(view,self.observer)
+                if self.tactical_policy=="classic":
+                    import classic_tactics
+                    self.observer_plan,self.observer_note=classic_tactics.plan(view,self.observer)
                 if self.tactical_policy=="utility":
                     self.observer_plan,self.observer_note,self.tactical_audit=lab_tactical.select(view,self.observer,self.observer_plan,self.observer_note)
                     import role_tactics
@@ -263,6 +266,7 @@ class Lab:
                 self.decision_log=[]
                 for lane in ("operation","magic","combat"):
                     for action in self.observer_plan[lane]:
+                        if self.combat_role=="lancer" and action["action"]=="move_intent" and action["direction"]!=[0,0]:action["sprint"]=True
                         accepted=self.apply(action)
                         self.decision_log.append({"lane":lane,"command":action,"accepted":accepted or action=={"action":"move_intent","direction":[0,0]}})
                         if accepted and action["action"] not in ("aim","move_intent"):
