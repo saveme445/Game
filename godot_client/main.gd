@@ -230,13 +230,14 @@ func build_lobby():
 	monster_picker.add_item("斷詠獵獸")
 	monster_picker.add_item("岩脊守衛獸")
 	monster_picker.add_item("疾風追獵獸")
-	monster_picker.item_selected.connect(func(i):send_command({"action":"lab_monster","id":["ridgeback","elder","stalker","spell_hunter","sentinel","pursuer"][i]}))
+	monster_picker.add_item("鐵角衝鋒獸")
+	monster_picker.item_selected.connect(func(i):send_command({"action":"lab_monster","id":["ridgeback","elder","stalker","spell_hunter","sentinel","pursuer","ironhorn"][i]}))
 	column.add_child(monster_picker)
 	var ai_row=HBoxContainer.new()
 	column.add_child(ai_row)
-	var policy_ids=["baseline","classic","bt","utility"]
-	var policy_names=["基準","經典","行為樹","職業"]
-	var descriptions=["固定規則：舊版對照，不含新戰術評分","經典：反應優先序與武器專技","行為樹：狀態黑板、搜索、防禦及位置查詢","職業：職業專技與術式效用評分，尚非正式學習模型"]
+	var policy_ids=["baseline","classic","bt","utility","tuned:advanced"]
+	var policy_names=["基準","經典","行為樹","職業","進階實驗"]
+	var descriptions=["固定規則：舊版對照，不含新戰術評分","經典：反應優先序與武器專技","行為樹：狀態黑板、搜索、防禦及位置查詢","職業：職業專技與術式效用評分，尚非正式學習模型","進階實驗：承諾戰技與速攻施法候選，非高手認證"]
 	for setting in [["lab_policy","PvE",policy_ids,policy_names],["duel_policy_a","PvP A",policy_ids,policy_names],["duel_policy_b","PvP B",policy_ids,policy_names],["duel_self","A 職業",["vanguard","skirmisher","arcanist","spellblade","archer","sniper","lancer"],["重裝","游擊","魔術","魔劍","弓手","狙擊","槍士"]],["duel_opponent","B 職業",["vanguard","skirmisher","arcanist","spellblade","archer","sniper","lancer"],["重裝","游擊","魔術","魔劍","弓手","狙擊","槍士"]]]:
 		var label=Label.new();label.text=setting[1];ai_row.add_child(label)
 		var picker=OptionButton.new();picker.size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -1002,7 +1003,7 @@ func _process(delta):
 					for key in ai_pickers:
 						var selected=ai_options[key].find(snapshot.get("ai_settings",{}).get(key,""))
 						if selected>=0:ai_pickers[key].select(selected)
-				if monster_picker!=null and monster_id!=monster_signature:monster_picker.select(maxi(0,["ridgeback","elder","stalker","spell_hunter","sentinel","pursuer"].find(monster_id)))
+				if monster_picker!=null and monster_id!=monster_signature:monster_picker.select(maxi(0,["ridgeback","elder","stalker","spell_hunter","sentinel","pursuer","ironhorn"].find(monster_id)))
 				monster_signature=monster_id
 				last_snapshot_at = clock
 				status_line = "已連線｜本地世界引擎"

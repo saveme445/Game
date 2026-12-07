@@ -38,6 +38,7 @@ def submit(w,s,cid,spell,mode,size):
     c.mana-=spec["mana"];c.stamina-=stamina
     state.setdefault("mode_ready",{})[cid]=t+max(12,spec["ticks"])
     if mode=="silent":
+        fx.emit(s,"silent_cast",cid,origin=list(s["positions"][cid]),spell=spell)
         ok=m.resolve_one(w,s,cid,spell);fx.emit(s,"magic",cid,spell=spell,origin=list(s["positions"][cid]),facing=s["facing"].get(cid,[1,0]),ok=ok,cells=fx.spell_cells(w,s,cid,spell));return True
     state["casting"][cid]={"spell":spell,"start":t,"due":t+spec["ticks"],"duration":spec["ticks"],"focus":spec["focus"],"hands":spec["hands"],"cast_mode":mode,"circle_size":size,"circle_cells":cells,"anchor":list(s["positions"][cid]) if size==5 else None}
     state["notice"][cid]=m.SPEC_LABEL(spell)+"｜"+("5×5 陣" if size==5 else "速攻" if mode=="quick" else "詠唱")

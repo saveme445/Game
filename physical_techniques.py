@@ -3,6 +3,7 @@
 TECHNIQUES={
 "sword_riposte":("short_sword","短劍・反擊刺",6,2,7,2,1.1,"line","counter"),
 "sword_double":("short_sword","短劍・連環斬",7,3,8,2,1.12,"wide","tempo"),
+"spear_lunge":("spear","長槍・穿陣長刺",11,4,12,4,1.18,"line","interrupt"),
 "spear_stop":("spear","長槍・截擊",8,3,9,3,.9,"line","interrupt"),
 "spear_sweep":("spear","長槍・橫掃",9,5,12,2,.85,"wide","push"),
 "great_break":("greatsword","大劍・破甲斬",12,6,15,2,1.25,"line","armor"),

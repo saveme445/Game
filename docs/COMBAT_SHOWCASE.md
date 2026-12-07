@@ -1,0 +1,2 @@
+# dev32
+Actual event types: block/perfect_guard, backstab, armor_break, perfect_dodge, commitment start/beat/release/fail/hit, defeat, monster windup. A release is not a hit. Advanced candidate uses the same public command and timing recognizer, not bypassing costs. New spear skill is a four-cell thrust, not teleporting movement. Ironhorn is a lab-only seventh monster with two telegraphed attacks, not a real charge movement model. Large ritual remains separate prototype. No automatic promotion.

@@ -413,6 +413,7 @@ def human_hit(w,s,attacker,victim,style,power,direct_damage=None,pierce=False):
     s["pending"].pop(victim,None);s["buffer"].pop(victim,None);s["chain"].pop(victim,None)
     magic.interrupted(s,victim);clear_rotation(s,victim);flash(s,victim,f"-{damage:g}")
     if guarded and damage:
+        presentation.emit(s,"perfect_guard" if 0<=t-s.get("guard_started",{}).get(victim,-99)<=2 else "block",victim,origin=list(s["positions"][victim]))
         technique_practice(w,s,victim,"guard")
         if s.get("lab_flow") and 0<=t-s.get("guard_started",{}).get(victim,-99)<=2:
             tech.recover(c,8);s.setdefault("riposte_until",{})[victim]=t+14
@@ -421,6 +422,7 @@ def human_hit(w,s,attacker,victim,style,power,direct_damage=None,pierce=False):
     interrupt(w.daily[victim],w.minute)
     w.life_events.append({"type":"human_spatial_hit","minute":w.minute,"actor":attacker,"target":victim,"damage":damage})
     if c.hp<=0:
+        presentation.emit(s,"defeat",victim,origin=list(s["positions"][victim]))
         tile=list(s["positions"][victim]);s["corpses"][victim]=tile
         for o in w.objects.values():
             if o["state"]=="carried" and o["owner"]==victim:o.update(state="dropped",owner=None,location=c.location,tile=tile)
@@ -484,10 +486,12 @@ def tick(w,player_id):
                 power*=1.35;s["riposte_until"].pop(cid,None)
         technique_practice(w,s,cid,p.get("verb",""))
         for other in people_hit:
-            presentation.emit(s,"hit",other,origin=list(s["positions"][other]))
+            presentation.emit(s,"hit",other,origin=list(s["positions"][other]),heavy=p["style"]=="heavy")
+            if p.get("special"):presentation.emit(s,"commit_hit",cid,origin=list(s["positions"][other]))
             local_power=power
             if s.get("lab_training") and p.get("verb")=="close_slash" and rear(s["positions"][other],origin,s["facing"].get(other,[1,0])):local_power*=1.6
-            if effect=="rear" and rear(s["positions"][other],origin,s["facing"].get(other,[1,0])):local_power*=1.6
+            if effect=="rear" and rear(s["positions"][other],origin,s["facing"].get(other,[1,0])):
+                local_power*=1.6;presentation.emit(s,"backstab",cid,origin=list(s["positions"][other]))
             human_hit(w,s,cid,other,p["style"],local_power)
             if effect=="push" and w.characters[other].hp>0:knockback(w,s,cid,other)
             if s.get("lab_training") and p.get("verb")=="staff_circle" and w.characters[other].hp>0:knockback(w,s,cid,other)
@@ -495,9 +499,10 @@ def tick(w,player_id):
             if s.get("lab_training"):
                 if (p.get("verb") in ("great_cleave","hunt_heavy") or effect=="armor") and s.get("beast_armor",0)>0:
                     s["beast_armor"]=max(0,s["beast_armor"]-12)
-                    if not s["beast_armor"]:s["beast_open"]=t+12
+                    if not s["beast_armor"]:
+                        s["beast_open"]=t+12;presentation.emit(s,"armor_break",cid,origin=list(s["beast"]))
                 if (p.get("verb")=="close_slash" or effect=="rear") and rear(s["beast"],origin,s.get("beast_facing",[-1,0])):
-                    power*=1.6
+                    power*=1.6;presentation.emit(s,"backstab",cid,origin=list(s["beast"]))
                     if s.get("beast_open",0)>t:
                         power*=1.4;s["beast_open"]=t
             if effect=="interrupt" and not s.get("beast_armor",0) and s["swing"] and t>=s.get("interrupt_ready",0):
@@ -505,8 +510,10 @@ def tick(w,player_id):
             damage=combat_core.strike(w,h,cid,p["style"],power)
             if s.get("lab_training") and (p.get("verb")=="staff_circle" or effect=="push") and h["beast_hp"]>0 and not s.get("beast_armor",0):knockback(w,s,cid,"beast")
             flash(s,"beast",f"-{damage}")
-            presentation.emit(s,"hit","beast",origin=list(s["beast"]))
+            presentation.emit(s,"hit","beast",origin=list(s["beast"]),heavy=p["style"]=="heavy",damage=damage)
+            if p.get("special"):presentation.emit(s,"commit_hit",cid,origin=list(s["beast"]))
             if h["beast_hp"]<=0:
+                presentation.emit(s,"defeat","beast",origin=list(s["beast"]))
                 s["swing"]=None;s["target"]=None;s["locks"].clear()
                 for oid in h.get("beast_drops",[]):
                     if oid in w.objects:w.objects[oid]["tile"]=list(s["beast"])
@@ -525,6 +532,7 @@ def tick(w,player_id):
             if tuple(p) in cells and t<s["dodge"].get(cid,0):
                 technique_practice(w,s,cid,"hunt_evade")
                 if s.get("lab_flow"):tech.recover(w.characters[cid],8)
+                presentation.emit(s,"perfect_dodge",cid,origin=list(p))
         victims=[cid for cid,p in s["positions"].items() if tuple(p) in cells and t>=s["dodge"].get(cid,0)]
         for cid in victims:
             c=w.characters[cid]
@@ -534,6 +542,8 @@ def tick(w,player_id):
             guarded=s["guard"].get(cid,0)>t and forward(s["positions"][cid],s["beast"],s["facing"].get(cid,(1,0)))
             w.settlement["guard_until"][cid]=w.minute+1 if guarded else w.minute
             dmg=combat_core.hit(w,h,cid,magic.ward(s,cid)*rotation_risk(s,cid)*gear.protection(w,s,cid)*swing.get("damage",1.0))
+            if guarded and dmg:
+                presentation.emit(s,"perfect_guard" if 0<=t-s.get("guard_started",{}).get(cid,-99)<=2 else "block",cid,origin=list(p))
             if s.get("lab_training") and guarded and 0<=t-s.get("guard_started",{}).get(cid,-99)<=2:
                 s["beast_open"]=t+12;s["ready"]["beast"]=max(s["ready"].get("beast",0),t+12)
                 if s.get("lab_flow"):
@@ -623,6 +633,7 @@ def tick(w,player_id):
             cells=attack_cells(b,facing,reach,wide,dimensions(s))-terrain(w)
             s["swing"]={"target":target,"tile":list(p),"due":t+windup,"cells":[list(q) for q in sorted(cells)],"kind":kind}
             if s.get("lab_training"):s["swing"]["damage"]=mult
+            presentation.emit(s,"monster_windup","beast",origin=list(b),facing=list(facing),reach=reach,move=kind)
             s["ready"]["beast"]=t+recovery
         elif t>=s["move_ready"].get("beast",0):
             blocked=terrain(w)|{tuple(v) for v in s["positions"].values()}

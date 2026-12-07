@@ -3,7 +3,8 @@ import magic_ring
 def emit(s,kind,cid,**data):
     if not s.get("lab_training"):return
     events=s.setdefault("visual_events",[])
-    events.append(dict(kind=kind,actor=cid,tick=s["tick"],**data))
+    s["visual_serial"]=s.get("visual_serial",0)+1
+    events.append(dict(kind=kind,actor=cid,tick=s["tick"],serial=s["visual_serial"],**data))
     del events[:-32]
 def view(s):return [e for e in s.get("visual_events",[]) if s["tick"]-e["tick"]<8]
 def casting(s,cid):

@@ -5,10 +5,12 @@ PROFILES={
  "stalker":{"name":"疾影裂爪獸","hp":65,"speed":2,"damage":.85,"armor":0,"range":3},
  "sentinel":{"name":"岩脊守衛獸","hp":155,"speed":3,"damage":1.45,"armor":45,"range":3,"sense":26},
  "pursuer":{"name":"疾風追獵獸","hp":95,"speed":1,"damage":1.1,"armor":8,"range":3,"sense":40},
+ "ironhorn":{"name":"鐵角衝鋒獸","hp":130,"speed":2,"damage":1.2,"armor":20,"range":4,"sense":32},
  "spell_hunter":{"name":"斷詠獵獸","hp":82,"speed":2,"damage":1.0,"armor":0,"range":3}}
 def profile(s):return PROFILES.get(s.get("arena_monster"),PROFILES["ridgeback"])
 def attack(s,distance):
     key=s.get("arena_monster","ridgeback");n=s["beast_moves"]
+    if key=="ironhorn":return (4,False,5,15,"鐵角衝刺",1.25) if distance>1 else (2,True,8,22,"旋角掃擊",1.1)
     if key=="sentinel":return (3,True,7,18,"岩脊震擊",1.45)
     if key=="pursuer":return (3,False,4,12,"追獵衝刺",1.1)
     if key=="elder":

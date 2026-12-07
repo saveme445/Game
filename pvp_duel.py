@@ -88,6 +88,9 @@ def step(lab):
         if (duel["policies"][cid] in ("utility","classic","bt") or duel["policies"][cid].startswith("tuned:")):
             import ranged_support
             lanes,note=ranged_support.augment(v,lanes,note)
+        if duel["policies"][cid]=="tuned:advanced" or v.get("special"):
+            import advanced_tactics
+            lanes,note=advanced_tactics.plan(v,lanes,note,style)
         plans[cid]=lanes;duel["notes"][cid]=note
     order=("a","b") if s["tick"]%2==0 else ("b","a")
     duel["last"]=[]
@@ -99,6 +102,15 @@ def step(lab):
                     step=tuple(a["direction"]);ok=step==(0,0) or sc.move(w,cid,*step,sprint=a.get("sprint",False))
                 elif verb=="aim":ok=sc.aim(w,cid,a["direction"])
                 elif verb=="magic":ok=magic.submit(w,s,cid,a["spell"])
+                elif verb=="special":
+                    import special_commitment
+                    ok=special_commitment.begin(w,s,cid,a["mode"])
+                elif verb=="special_press":
+                    import special_commitment
+                    ok=special_commitment.press(w,s,cid,a["key"])
+                elif verb=="magic_mode":
+                    import cast_modes
+                    ok=cast_modes.submit(w,s,cid,a["spell"],a["mode"],a["size"])
                 elif verb=="magic_fusion":ok=magic.fusion_submit(w,s,cid,a["spell"])
                 elif verb=="shadow_step":ok=sc.shadow_step(w,s,cid)
                 elif verb=="binding_sigil":
@@ -112,6 +124,8 @@ def step(lab):
                 (duel["actions"] if ok else duel["rejected"])[cid][key]+=1
                 duel["last"].append({"actor":cid,"command":a,"accepted":ok})
     sc.tick(w,None)
+    import special_commitment
+    special_commitment.tick(w,s)
     if s.get("duel_field"):
         import duel_field
         duel_field.tick(w,s)
