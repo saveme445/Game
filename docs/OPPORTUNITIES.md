@@ -1,2 +1,0 @@
-# Optional discoveries — alpha 0.10 development
-First chapter adds an optional notice board and marked lost parcel in wilderness. Three food from Elina's inventory and five coins escrowed from her account fund it. Recover, return for reward and trust, open for food, drop or ignore. NPCs may choose the same legal actions. One holder; dead holder drops it; state survives saves. No quest gate. No omniscient accusation or general witness system yet. Original public 0.9 release unchanged. First spell, real model behavior and more polished visuals remain pending.
