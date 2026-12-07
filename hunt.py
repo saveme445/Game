@@ -6,6 +6,7 @@ from skill_model import practice_gain
 import random
 import manor
 import night_world as night
+import combat_core as combat
 
 def state(w): return (w.settlement or {}).get("hunt")
 def enable(w):
@@ -14,7 +15,8 @@ def enable(w):
     prey=[hero]+[cid for cid in ("b",) if cid in w.characters and cid!=hero and w.characters[cid].hp>0]
     warrior=next((cid for cid in ("f","e","c") if cid in w.characters and cid not in prey and cid!=m["steward"]),None)
     start=w.minute//DAY*DAY+18*60
-    w.settlement["hunt"]={"start":start,"end":start+11*60,"phase":"announced","prey":prey,"stripped":[],"loot":[],"warrior":warrior,"beast_hp":75,"beast_target":None,"evade_until":{},"returned":[],"next_encounter":start+120,"former_names":{},"cargo":[],"cargo_departed":False,"pursuit_resolved":False}
+    w.settlement["hunt"]={"start":start,"end":start+11*60,"phase":"announced","prey":prey,"stripped":[],"loot":[],"warrior":warrior,"beast_hp":75,"beast_target":None,"evade_until":{},"returned":[],"next_encounter":start+120,"former_names":{},"cargo":[],"cargo_departed":False,"pursuit_resolved":False,"windup":None,"strikes":{}}
+    if "b" in prey and "b"!=hero: w.characters["b"].skills.setdefault("blade",18)
     manor.log(w,"hunt_notice","領主公布狩獵名單。黃昏前，你仍能準備；狩獵到翌日五點結束。")
     if warrior:
         # Existing resident; combat training is real, hidden from other observers.
@@ -35,7 +37,9 @@ def view(w,cid):
             "danger":c.location==WILD and night.form(w) is not None and s["beast_hp"]>0 and s["phase"]=="active",
             "can_evade":c.stamina>=4 and w.minute>=s["evade_until"].get(cid,0),
             "pursued":active(w,cid) and c.location==WILD and not s["pursuit_resolved"],
-            "returned":cid in s["returned"]}
+            "returned":cid in s["returned"],
+            "incoming":bool(s.get("windup") and s["windup"]["target"]==cid and c.location==WILD and c.effective("PER")+.3*c.skills.get("night_survival",0)>25),
+            "strike_ready":cid not in s.get("strikes",{}) and w.minute>=w.settlement["attack_at"].get(cid,0)}
 def confiscate(w,s):
     # Legacy inventory is carried; reserve two portable meals, treat the rest and account balances as household assets.
     for cid in s["prey"]:
@@ -67,7 +71,7 @@ def update(w):
         manor.log(w,"hunt_start","狩獵開始。被選中的人遭驅逐，黎明之前無法返回村落。")
     if s["phase"]=="active" and w.minute>=s["end"]:
         s["phase"]="ended"
-        s["beast_target"]=None
+        s["beast_target"]=None; s["windup"]=None; s["strikes"].clear()
         manor.log(w,"hunt_end","黎明鐘聲響起。狩獵結束，活著的人可以返回。")
     if s["phase"]=="ended":
         for cid in s["prey"]:
@@ -93,36 +97,38 @@ def encounter(w):
                 c.hp=max(0,c.hp-damage)
                 w.life_events.append({"type":"hunt_pressure","minute":w.minute,"actor":cid,"damage":damage})
             manor.log(w,"hunt_pressure","追捕仍未結束。荒野也不是安全之地。")
-    if not night.form(w) or w.minute<s["next_encounter"] or s["beast_hp"]<=0: return
-    s["next_encounter"]=w.minute+30
-    # An unrelated fighter crosses the region on their own errand; the beast may redirect.
+    if not night.form(w): return
+    for cid,due in list(s["strikes"].items()):
+        if due<=w.minute:
+            del s["strikes"][cid]
+            c=w.characters[cid]
+            if c.hp>0 and c.location==WILD and s["beast_hp"]>0 and w.current_activity(cid)=="awake": combat.strike(w,s,cid)
+    pending=s["windup"]
+    if pending and pending["due"]<=w.minute:
+        s["windup"]=None
+        if s["beast_hp"]>0: combat.hit(w,s,pending["target"])
+    if s["beast_hp"]<=0: s["windup"]=None; return
     warrior=s["warrior"]
     if warrior and w.minute>=s["start"]+180 and w.minute<s["start"]+270 and w.characters[warrior].hp>0:
         c=w.characters[warrior]
         if not s["cargo_departed"] and c.location in (HOME,WILD) and c.stamina>=5:
-            # The marked consignment is existing owned grain, not a spawned quest item.
-            cargo=[o["id"] for o in w.objects.values() if o["kind"]=="food" and o["owner"]==warrior][:3]
+            cargo=[o["id"] for o in w.objects.values() if o["kind"]=="food" and o["owner"]==warrior and o["state"]=="carried"][:3]
             if cargo:
                 s["cargo"]=cargo; s["cargo_departed"]=True
                 c.location=WILD; c.stamina-=5; interrupt(w.daily[warrior],w.minute)
-        if s["cargo_departed"] and c.location==WILD and c.stamina>=5 and any(w.objects.get(oid,{}).get("owner")==warrior for oid in s["cargo"]):
-            if s["beast_target"]!=warrior:
-                manor.log(w,"beast_redirect","一名攜帶包裹的戰士經過荒野，魔獸的注意力轉向了他。")
-            s["beast_target"]=warrior
-            c.stamina=max(0,c.stamina-5)
-            s["beast_hp"]=max(0,s["beast_hp"]-round(12+.25*c.skills["blade"]))
-            c.hp=max(0,c.hp-5)
-            return
-    candidates=[cid for cid in s["prey"] if w.characters[cid].hp>0 and w.characters[cid].location==WILD]
-    if not candidates: return
-    cid=min(candidates,key=lambda x:(w.characters[x].effective("PER"),x))
-    s["beast_target"]=cid; c=w.characters[cid]
-    guarded=w.settlement["guard_until"].get(cid,0)>w.minute
-    evading=s["evade_until"].get(cid,0)>w.minute
-    damage=0 if evading else max(1,round((8-.04*c.effective("CON"))*(.5 if guarded else 1)))
-    c.hp=max(0,c.hp-damage)
-    c.stress=min(100,c.stress+3)
-    w.life_events.append({"type":"beast_encounter","minute":w.minute,"actor":cid,"damage":damage})
+    if w.minute<s["next_encounter"] or s["windup"]: return
+    candidates=[cid for cid,c in w.characters.items() if c.hp>0 and c.location==WILD]
+    cid=combat.choose_target(w,candidates)
+    if cid is None: return
+    if cid==warrior and s["beast_target"]!=warrior and s["cargo_departed"]:
+        manor.log(w,"beast_redirect","一名攜帶包裹的戰士經過荒野，魔獸的注意力轉向了他。")
+    s["beast_target"]=cid
+    s["windup"]={"target":cid,"due":w.minute+5}
+    s["next_encounter"]=w.minute+30
+    if warrior in candidates and s["cargo_departed"] and w.characters[warrior].stamina>=8:
+        c=w.characters[warrior]
+        c.stamina-=8; s["strikes"][warrior]=w.minute+5
+
 def perform(w,cid,a):
     if a.get("action") not in ("hunt_evade","hunt_strike"): return None
     s=state(w); c=w.characters[cid]
@@ -134,11 +140,10 @@ def perform(w,cid,a):
         draw=random.Random(night.state(w)["seed"]+w.minute+sum(map(ord,cid))).random()
         c.skills["escape"]=min(100,c.skills.get("escape",0)+practice_gain(c,"escape",5,outcome_draw=draw))
         return r(True,"Evaded into cover")
-    if c.stamina<8 or w.minute<w.settlement["attack_at"].get(cid,0): return r(False,"Attack cooldown or stamina")
+    if c.stamina<8 or not view(w,cid)["strike_ready"]: return r(False,"Attack cooldown or stamina")
     c.stamina-=8; w.settlement["attack_at"][cid]=w.minute+10
-    damage=max(1,round(.08*c.effective("STR")+.04*c.effective("DEX")+.1*c.skills.get("blade",0)))
-    s["beast_hp"]=max(0,s["beast_hp"]-damage)
-    return r(True,"Beast struck",damage=damage)
+    s["strikes"][cid]=w.minute+5
+    return r(True,"Attack preparing")
 def validate(w,s):
     if not isinstance(s,dict) or s.get("phase") not in ("announced","active","ended"): raise ValueError("Invalid hunt")
     if type(s.get("start")) is not int or s.get("end")!=s["start"]+660: raise ValueError("Invalid hunt timing")
@@ -150,3 +155,8 @@ def validate(w,s):
     if not isinstance(s["loot"],list) or not isinstance(s["evade_until"],dict): raise ValueError("Invalid hunt ledger")
     if not isinstance(s.get("former_names"),dict) or not set(s["former_names"])<=set(s["prey"]) or any(not isinstance(v,str) for v in s["former_names"].values()): raise ValueError("Invalid identity record")
     if type(s.get("pursuit_resolved")) is not bool or type(s.get("cargo_departed")) is not bool or not isinstance(s.get("cargo"),list) or len(set(s["cargo"]))!=len(s["cargo"]): raise ValueError("Invalid shipment")
+
+    if s.get("windup") is not None:
+        p=s["windup"]
+        if not isinstance(p,dict) or set(p)!={"target","due"} or p["target"] not in w.characters or type(p["due"]) is not int: raise ValueError("Invalid windup")
+    if not isinstance(s.get("strikes"),dict) or not set(s["strikes"])<=set(w.characters) or any(type(v) is not int for v in s["strikes"].values()): raise ValueError("Invalid strike queue")
