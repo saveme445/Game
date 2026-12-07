@@ -1,0 +1,63 @@
+name: Replay data, magic modes and bundled font verification
+on:
+  push:
+    branches: ['dev/alpha11-replay-magic']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  data:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest -v test_combat_replay test_cast_modes test_parallel_magic test_ritual_model test_huge_arena
+      - run: |
+          mkdir -p tapes
+          python record_combat.py --mode pvp --out tapes/pvp.gz --limit 200
+          python record_combat.py --mode pve --out tapes/pve.gz --limit 200
+      - uses: actions/upload-artifact@v4
+        with:
+          name: battle-replay-data-only
+          path: tapes/
+  render:
+    needs: data
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: battle-replay-data-only
+          path: tapes
+      - run: |
+          python prepare_fonts.py
+          python -m pip install Pillow
+          curl -fL --retry 2 https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path godot_client --editor --import --quit
+      - run: |
+          set -euo pipefail
+          mkdir -p frames gallery
+          for mode in pvp pve; do
+            xvfb-run -a python launch_godot_lab.py --godot /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --logs "captures/$mode" --replay-file "tapes/$mode.gz" --replay-render
+            d=$(find "captures/$mode" -type f -name replay-0000.png -printf '%h\n' | head -n1)
+            test -n "$d"
+            for f in "$d"/replay-*.png; do cp "$f" "frames/$mode-${f##*replay-}"; done
+          done
+          python verify_combat_frames.py frames gallery
+      - uses: actions/upload-artifact@v4
+        with:
+          name: replay-render-evidence
+          path: gallery/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: replay-render-logs
+          path: captures/**/*.log

@@ -42,6 +42,9 @@ var demo_stage=0
 var demo_last_tick=-1
 var demo_frame=0
 var demo_busy=false
+var tape_render=false
+var tape_last=-1
+var tape_both=0
 var demo_drawn_actors=0
 var demo_draw_tick=-1
 var demo_motion={}
@@ -107,7 +110,7 @@ func _ready():
 		font=load("res://fonts/NotoSansCJKtc-Regular.otf")
 	var ui_theme=Theme.new();ui_theme.default_font=font
 	ThemeDB.get_default_theme().default_font=font
-	if ("--combat-demo" in OS.get_cmdline_user_args() or "--chapter-replay" in OS.get_cmdline_user_args()) and not font.has_char(0x6230):
+	if ("--combat-demo" in OS.get_cmdline_user_args() or "--chapter-replay" in OS.get_cmdline_user_args() or "--replay-render" in OS.get_cmdline_user_args()) and not font.has_char(0x6230):
 		push_error("Missing Traditional Chinese glyph");get_tree().quit(22);return
 	print("CLAUSUS_USER_DATA_DIR=",OS.get_user_data_dir())
 	sprites["hero"] = pixel_sprite(HERO, {"h":Color("#55443b"),"s":Color("#e0ad85"),"b":Color("#d3aa62"),"d":Color("#34454c")})
@@ -120,9 +123,10 @@ func _ready():
 	terrain_layer.queue_redraw()
 	build_lobby()
 	build_chapter_panel()
+	tape_render="--replay-render" in OS.get_cmdline_user_args()
 	combat_demo="--combat-demo" in OS.get_cmdline_user_args()
 	replay_mode="--chapter-replay" in OS.get_cmdline_user_args()
-	smoke = "--smoke" in OS.get_cmdline_user_args() or replay_mode or combat_demo
+	smoke = "--smoke" in OS.get_cmdline_user_args() or replay_mode or combat_demo or tape_render
 	if replay_mode:
 		Engine.max_fps=120
 		if DisplayServer.get_name()!="headless":
@@ -1041,6 +1045,9 @@ func _process(delta):
 			if d!=Vector2i.ZERO or d!=last_direction:
 				send_command({"action":"move_intent","direction":[d.x,d.y],"sprint":Input.is_physical_key_pressed(KEY_SHIFT)})
 			last_direction=d
+		if tape_render:
+			queue_redraw()
+			drive_tape_render();return
 		if combat_demo:
 			queue_redraw()
 			drive_combat_demo();return
@@ -1590,3 +1597,25 @@ func drive_combat_demo():
 			push_error("PvE capture lacks visible combat activity");get_tree().quit(25);return
 		print("COMBAT_VISIBLE pve frames=",demo_frame," activity=",demo_activity," both=",demo_motion.get("both",0))
 		print("GODOT_COMBAT_DEMO_OK");get_tree().quit(0)
+
+func drive_tape_render():
+	if demo_busy or not snapshot.has("replay_info"):return
+	if clock>240:push_error("Replay render timeout");get_tree().quit(26);return
+	var info:Dictionary=snapshot["replay_info"]
+	var index=int(info["index"])
+	if index==tape_last:return
+	tape_last=index;demo_busy=true
+	queue_redraw()
+	await RenderingServer.frame_post_draw
+	if demo_draw_tick!=int(snapshot.get("tick",-1)) or demo_drawn_actors<1:
+		push_error("Replay did not render actors");get_tree().quit(27);return
+	if demo_drawn_actors>=2:tape_both+=1
+	if replay_capture_dir!="" and DisplayServer.get_name()!="headless":
+		var im=get_viewport().get_texture().get_image()
+		if im==null or im.is_empty() or im.save_png(replay_capture_dir.path_join("replay-%04d.png" % index))!=OK:
+			push_error("Replay frame capture failed");get_tree().quit(28);return
+	demo_busy=false
+	if index>=int(info["frames"])-1:
+		if tape_both<5:push_error("Replay lacks visible opponents");get_tree().quit(29);return
+		print("GODOT_REPLAY_RENDER_OK frames=",index+1," both=",tape_both);get_tree().quit(0)
+	else:send_command({"action":"replay_next"})

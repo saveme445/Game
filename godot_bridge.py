@@ -342,7 +342,7 @@ class Lab:
                 result["terrain_view"]=data
         return result
 
-def _serve(port,ready_file=None,smoke_fixture=False,save_dir=None,model="basic",replay=False,report=None,replay_file=None):
+def _serve(port,ready_file=None,smoke_fixture=False,save_dir=None,model="basic",replay=False,report=None,replay_file=None,replay_render=False):
     from chapter_ai import NPCJobs
     jobs=NPCJobs(model)
     lab=Lab(lobby=True,smoke_fixture=smoke_fixture,model=model)
@@ -351,6 +351,7 @@ def _serve(port,ready_file=None,smoke_fixture=False,save_dir=None,model="basic",
     if replay_file:
         from combat_replay import Replay
         playback=Replay(replay_file)
+        playback.paused=replay_render
     with socket.socket() as server:
         server.bind(("127.0.0.1",port));server.listen(1)
         actual_port=server.getsockname()[1]
@@ -408,7 +409,7 @@ def _serve(port,ready_file=None,smoke_fixture=False,save_dir=None,model="basic",
                 if (replay and replay_send) or (not replay and now>=next_tick):
                     session=playback if playback is not None else chapter if chapter is not None else lab
                     started_at=time.perf_counter_ns()
-                    if not replay:session.step()
+                    if not replay and (playback is None or sent_first):session.step()
                     replay_send=False
                     snap=session.snapshot(render=True) if session is lab else session.snapshot()
                     payload=(json.dumps(stream.encode(snap) if delta_enabled else snap,ensure_ascii=True,separators=(",",":"))+"\n").encode()
@@ -427,13 +428,13 @@ def _serve(port,ready_file=None,smoke_fixture=False,save_dir=None,model="basic",
                         return
                     finally:conn.settimeout(.015)
                     next_tick=now+.1/(playback.speed if playback is not None else 1)
-def serve(port,ready_file=None,smoke_fixture=False,save_dir=None,model="basic",replay=False,report_file=None,report_endpoint=None,replay_file=None):
+def serve(port,ready_file=None,smoke_fixture=False,save_dir=None,model="basic",replay=False,report_file=None,report_endpoint=None,replay_file=None,replay_render=False):
     from playtest_report import Report
     report=Report(report_file,report_endpoint) if (report_file or report_endpoint) and not smoke_fixture and not replay and not replay_file else None
-    try:return _serve(port,ready_file,smoke_fixture,save_dir,model,replay,report,replay_file)
+    try:return _serve(port,ready_file,smoke_fixture,save_dir,model,replay,report,replay_file,replay_render)
     finally:
         if report is not None:
             try:report.flush()
             except (OSError,ValueError):print("CLAUSUS_REPORT_NOT_SENT",flush=True)
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("--port",type=int,default=18765);p.add_argument("--ready-file");p.add_argument("--smoke-fixture",action="store_true");p.add_argument("--save-dir");p.add_argument("--model",default="basic");p.add_argument("--chapter-replay",action="store_true");p.add_argument("--report-file");p.add_argument("--report-endpoint");p.add_argument("--replay-file");args=p.parse_args();serve(args.port,args.ready_file,args.smoke_fixture,args.save_dir,args.model,args.chapter_replay,args.report_file,args.report_endpoint,args.replay_file)
+    p=argparse.ArgumentParser();p.add_argument("--port",type=int,default=18765);p.add_argument("--ready-file");p.add_argument("--smoke-fixture",action="store_true");p.add_argument("--save-dir");p.add_argument("--model",default="basic");p.add_argument("--chapter-replay",action="store_true");p.add_argument("--report-file");p.add_argument("--report-endpoint");p.add_argument("--replay-file");p.add_argument("--replay-render",action="store_true");args=p.parse_args();serve(args.port,args.ready_file,args.smoke_fixture,args.save_dir,args.model,args.chapter_replay,args.report_file,args.report_endpoint,args.replay_file,args.replay_render)

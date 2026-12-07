@@ -8,6 +8,7 @@ from copy import deepcopy
 from snapshot_delta import Stream,apply
 MAX_FRAMES=12000
 MAX_LINE=4_000_000
+MAX_TOTAL=128_000_000
 FIELDS=("tick","started","lobby","scenario","arena_size","actor","people","beast","beast_hp","beast_max","beast_name","beast_facing","beast_armor","beast_open","beast_flash","hp","mana","max_mana","stamina","max_stamina","stage","terrain","terrain_view","swing","target","locked","cast","cast_visual","visual_events","attack_preview","projectiles","support_zones","traps","drops","corpses","effects","physical_fields","typed_magic_fields","fusion_fields","queue","magic_queue","rotation","rotation_risk","observer","observer_note","observer_paused","observer_actions","observer_moves","observer_retreats","observer_casts","move_intent","monster_choice","build","duel","ammo","flow","special","magic_note","note","range_v2","sniper","fog","visible_cells","terrain_fog","parallel_ticks","move_attack_ticks","combat_role","ai_settings")
 def project(v):
     if v.get("chapter") or v.get("lobby"):raise ValueError("only active laboratory battle")
@@ -41,13 +42,15 @@ class Recorder:
 class Replay:
     def __init__(self,path):
         self.frames=[];self.keys=[];self.index=0;self.paused=False;self.speed=1
-        digest=hashlib.sha256();previous=None;serial=0
+        digest=hashlib.sha256();previous=None;serial=0;total=0
         with gzip.open(path,"rb") as f:
             self.header=json.loads(f.readline(MAX_LINE+1))
             if self.header.get("schema")!=1 or self.header.get("format")!="clausus-combat" or self.header.get("tick_hz")!=10:raise ValueError("unsupported replay")
             while True:
                 line=f.readline(MAX_LINE+1)
                 if not line or len(line)>MAX_LINE:raise ValueError("missing end or oversized frame")
+                total+=len(line)
+                if total>MAX_TOTAL:raise ValueError("replay exceeds decompressed limit")
                 frame=json.loads(line)
                 if "end" in frame:
                     if frame["end"]!=len(self.frames) or frame["sha256"]!=digest.hexdigest() or f.read(1):raise ValueError("replay integrity")
@@ -73,6 +76,7 @@ class Replay:
         action=cmd.get("action")
         if action=="replay_pause":self.paused=not self.paused
         elif action=="replay_seek":self.seek(self.index+int(cmd.get("offset",0)))
+        elif action=="replay_next":self.seek(self.index+1)
         elif action=="replay_speed" and cmd.get("speed") in (.5,1,2,4):self.speed=cmd["speed"]
         else:return False
         return True
