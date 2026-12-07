@@ -64,7 +64,7 @@ def exposure(w,start,end):
     hours=(end-start)/60
     for cid,c in w.characters.items():
         if c.hp<=0 or c.location!=WILD: continue
-        resist=1-.006*c.effective("CON")
+        resist=max(.2,(1-.006*c.effective("CON"))*(1-.004*c.skills.get("night_survival",0)))
         if f=="ice":
             c.stamina=max(0,c.stamina-10*hours*resist)
             if c.stamina==0: c.hp=max(0,c.hp-2*hours*resist)
