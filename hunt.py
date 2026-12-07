@@ -16,7 +16,7 @@ def enable(w):
     prey=[hero]+[cid for cid in ("b",) if cid in w.characters and cid!=hero and w.characters[cid].hp>0]
     warrior=next((cid for cid in ("f","e","c") if cid in w.characters and cid not in prey and cid!=m["steward"]),None)
     start=w.minute//DAY*DAY+18*60
-    w.settlement["hunt"]={"start":start,"end":start+11*60,"phase":"announced","prey":prey,"stripped":[],"loot":[],"warrior":warrior,"beast_species":species.RIFT_SCENT,"beast_hp":species.SPECIES[species.RIFT_SCENT]["hp"],"beast_target":None,"evade_until":{},"returned":[],"next_encounter":start+120,"former_names":{},"cargo":[],"cargo_departed":False,"pursuit_resolved":False,"windup":None,"strikes":{}}
+    w.settlement["hunt"]={"start":start,"end":start+11*60,"phase":"announced","prey":prey,"stripped":[],"loot":[],"warrior":warrior,"beast_species":species.RIFT_SCENT,"beast_hp":species.SPECIES[species.RIFT_SCENT]["hp"],"beast_target":None,"evade_until":{},"returned":[],"next_encounter":start+120,"former_names":{},"cargo":[],"cargo_departed":False,"pursuit_resolved":False,"windup":None,"strikes":{},"strike_styles":{}}
     if "b" in prey and "b"!=hero:
         b=w.characters["b"]; b.skills.setdefault("blade",18)
         b.attributes["STR"]=max(b.attributes["STR"],64)
@@ -79,7 +79,7 @@ def update(w):
         manor.log(w,"hunt_start","狩獵開始。被選中的人遭驅逐，黎明之前無法返回村落。")
     if s["phase"]=="active" and w.minute>=s["end"]:
         s["phase"]="ended"
-        s["beast_target"]=None; s["windup"]=None; s["strikes"].clear()
+        s["beast_target"]=None; s["windup"]=None; s["strikes"].clear(); s["strike_styles"].clear()
         manor.log(w,"hunt_end","黎明鐘聲響起。狩獵結束，活著的人可以返回。")
     if s["phase"]=="ended":
         for cid in s["prey"]:
@@ -109,8 +109,9 @@ def encounter(w):
     for cid,due in list(s["strikes"].items()):
         if due<=w.minute:
             del s["strikes"][cid]
+            style=s["strike_styles"].pop(cid,"normal")
             c=w.characters[cid]
-            if c.hp>0 and c.location==WILD and s["beast_hp"]>0 and w.current_activity(cid)=="awake": combat.strike(w,s,cid)
+            if c.hp>0 and c.location==WILD and s["beast_hp"]>0 and w.current_activity(cid)=="awake": combat.strike(w,s,cid,style)
     pending=s["windup"]
     if pending and pending["due"]<=w.minute:
         s["windup"]=None
@@ -139,7 +140,7 @@ def encounter(w):
         c.stamina-=8; s["strikes"][warrior]=w.minute+5
 
 def perform(w,cid,a):
-    if a.get("action") not in ("hunt_evade","hunt_strike"): return None
+    if a.get("action") not in ("hunt_evade","hunt_strike","hunt_heavy"): return None
     s=state(w); c=w.characters[cid]
     def r(ok,msg,**kw): return {"ok":ok,"message":msg,"minutes":5 if ok else 0,**kw}
     if not s or not (view(w,cid)["danger"] or (a["action"]=="hunt_evade" and view(w,cid)["pursued"])): return r(False,"No local beast threat")
@@ -149,9 +150,11 @@ def perform(w,cid,a):
         draw=random.Random(night.state(w)["seed"]+w.minute+sum(map(ord,cid))).random()
         c.skills["escape"]=min(100,c.skills.get("escape",0)+practice_gain(c,"escape",5,outcome_draw=draw))
         return r(True,"Evaded into cover")
-    if c.stamina<8 or not view(w,cid)["strike_ready"]: return r(False,"Attack cooldown or stamina")
-    c.stamina-=8; w.settlement["attack_at"][cid]=w.minute+10
-    s["strikes"][cid]=w.minute+5
+    style="heavy" if a["action"]=="hunt_heavy" else "normal"
+    spec=combat.ATTACKS[style]
+    if c.stamina<spec["cost"] or not view(w,cid)["strike_ready"]: return r(False,"Attack cooldown or stamina")
+    c.stamina-=spec["cost"]; w.settlement["attack_at"][cid]=w.minute+spec["recovery"]
+    s["strikes"][cid]=w.minute+spec["windup"];s["strike_styles"][cid]=style
     return r(True,"Attack preparing")
 def validate(w,s):
     if not isinstance(s,dict) or s.get("phase") not in ("announced","active","ended"): raise ValueError("Invalid hunt")
@@ -171,3 +174,6 @@ def validate(w,s):
         p=s["windup"]
         if not isinstance(p,dict) or set(p)!={"target","due"} or p["target"] not in w.characters or type(p["due"]) is not int: raise ValueError("Invalid windup")
     if not isinstance(s.get("strikes"),dict) or not set(s["strikes"])<=set(w.characters) or any(type(v) is not int for v in s["strikes"].values()): raise ValueError("Invalid strike queue")
+
+    s.setdefault("strike_styles",{})
+    if not isinstance(s["strike_styles"],dict) or not set(s["strike_styles"])<=set(s["strikes"]) or any(v not in combat.ATTACKS for v in s["strike_styles"].values()):raise ValueError("Invalid attack style")
