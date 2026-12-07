@@ -34,6 +34,8 @@ def enable_extended(w):
     import night_world,hunt
     night_world.enable(w)
     hunt.enable(w)
+    import storage
+    storage.enable(w)
 
 EXTENDED_INTRO="十八歲的今天，領主公布人口狩獵名單。你和另一名居民被選中。黃昏之前仍可準備物資；天黑後荒野會改變。被選中的人將被剝奪原有身分，只有活到翌日黎明才可返回。沒有人承諾會救你。"
 
