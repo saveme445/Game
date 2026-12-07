@@ -1,5 +1,5 @@
 {
-  "version": "0.11.0-alpha-dawn-dev.16e",
+  "version": "0.11.0-alpha-dawn-dev.16f",
   "families": [
     {
       "id": "ember",
@@ -336,7 +336,13 @@
       "use": "先熱後冷或先冷後熱；兩次射線各自尋找目標。",
       "limits": "可依序連攜，或以已知魔法陣構成雙輸出；仍各自結算並支付資源。研究方向未實裝。",
       "name": "冷熱交替",
-      "research": "熱衝擊／蒸氣：需真實熱匯、水量、材料相變，不得免費疊加熱量。"
+      "research": "熱衝擊／蒸氣：需真實熱匯、水量、材料相變，不得免費疊加熱量。",
+      "full_budget": {
+        "sequence_mana": 20,
+        "link_mana": 22,
+        "link_ticks": 15,
+        "link_focus": 70
+      }
     },
     {
       "id": "ember_enchant",
@@ -348,7 +354,13 @@
       "use": "先準備下一次物理命中的附魔，同時可用火矢遠攻；火矢不消耗物理附魔。",
       "limits": "可依序連攜，或以已知魔法陣構成雙輸出；仍各自結算並支付資源。研究方向未實裝。",
       "name": "灼刃遠射",
-      "research": "將熱源與刀刃材質耦合，能量只能在射線或武器釋放中分配。"
+      "research": "將熱源與刀刃材質耦合，能量只能在射線或武器釋放中分配。",
+      "full_budget": {
+        "sequence_mana": 17,
+        "link_mana": 19,
+        "link_ticks": 16,
+        "link_focus": 62
+      }
     },
     {
       "id": "ember_ward",
@@ -360,7 +372,13 @@
       "use": "攻擊與一次性防護同陣結算，落空不會取消已成立的屏障。",
       "limits": "可依序連攜，或以已知魔法陣構成雙輸出；仍各自結算並支付資源。研究方向未實裝。",
       "name": "炎矢護身",
-      "research": "隔熱力場與熱流方向控制。"
+      "research": "隔熱力場與熱流方向控制。",
+      "full_budget": {
+        "sequence_mana": 15,
+        "link_mana": 17,
+        "link_ticks": 13,
+        "link_focus": 57
+      }
     },
     {
       "id": "ember_disrupt",
@@ -372,7 +390,13 @@
       "use": "先干擾可作用的詠唱或獵獸出招，再施火矢；干擾無合法目標時仍可射擊。",
       "limits": "可依序連攜，或以已知魔法陣構成雙輸出；仍各自結算並支付資源。研究方向未實裝。",
       "name": "熱束破陣",
-      "research": "感測到的術式能量與熱源耦合，須確認相容性。"
+      "research": "感測到的術式能量與熱源耦合，須確認相容性。",
+      "full_budget": {
+        "sequence_mana": 19,
+        "link_mana": 21,
+        "link_ticks": 14,
+        "link_focus": 72
+      }
     },
     {
       "id": "ember_mend",
@@ -384,7 +408,13 @@
       "use": "火矢攻擊與自體修復同時完成，兩者使用獨立能量預算。",
       "limits": "可依序連攜，或以已知魔法陣構成雙輸出；仍各自結算並支付資源。研究方向未實裝。",
       "name": "攻守續命",
-      "research": "將剩餘熱能作為受控的輔助能量，不能直接用火燒傷口。"
+      "research": "將剩餘熱能作為受控的輔助能量，不能直接用火燒傷口。",
+      "full_budget": {
+        "sequence_mana": 21,
+        "link_mana": 23,
+        "link_ticks": 18,
+        "link_focus": 67
+      }
     },
     {
       "id": "ember_vigor",
@@ -396,7 +426,13 @@
       "use": "遠程攻擊並補充自身體力；兩效果各有成本。",
       "limits": "可依序連攜，或以已知魔法陣構成雙輸出；仍各自結算並支付資源。研究方向未實裝。",
       "name": "熱矢續戰",
-      "research": "生理能量與熱能轉換分流，需代謝及熱管理。"
+      "research": "生理能量與熱能轉換分流，需代謝及熱管理。",
+      "full_budget": {
+        "sequence_mana": 18,
+        "link_mana": 20,
+        "link_ticks": 13,
+        "link_focus": 59
+      }
     },
     {
       "id": "ember_stride",
@@ -408,7 +444,13 @@
       "use": "先建立風步再選位射擊；共同陣列在當前朝向結算，並不自動位移。",
       "limits": "可依序連攜，或以已知魔法陣構成雙輸出；仍各自結算並支付資源。研究方向未實裝。",
       "name": "風行火矢",
-      "research": "將氣流分配至推進與射線穩定兩個輸出。"
+      "research": "將氣流分配至推進與射線穩定兩個輸出。",
+      "full_budget": {
+        "sequence_mana": 17,
+        "link_mana": 19,
+        "link_ticks": 13,
+        "link_focus": 59
+      }
     },
     {
       "id": "ember_focus",
@@ -420,7 +462,13 @@
       "use": "先施凝神可提高下一次詠唱可用專注；同陣必須在開始時已具有足夠專注。",
       "limits": "可依序連攜，或以已知魔法陣構成雙輸出；仍各自結算並支付資源。研究方向未實裝。",
       "name": "凝神火矢",
-      "research": "控制回饋與熱束幾何精度連接。"
+      "research": "控制回饋與熱束幾何精度連接。",
+      "full_budget": {
+        "sequence_mana": 19,
+        "link_mana": 21,
+        "link_ticks": 14,
+        "link_focus": 57
+      }
     },
     {
       "id": "frost_enchant",
@@ -432,7 +480,13 @@
       "use": "先限制目標移動，再以已附魔武器接近；目前附魔仍是原型增傷。",
       "limits": "可依序連攜，或以已知魔法陣構成雙輸出；仍各自結算並支付資源。研究方向未實裝。",
       "name": "霜縛刃勢",
-      "research": "冰附著與武器材料導熱，需新的材質反應。"
+      "research": "冰附著與武器材料導熱，需新的材質反應。",
+      "full_budget": {
+        "sequence_mana": 19,
+        "link_mana": 21,
+        "link_ticks": 16,
+        "link_focus": 63
+      }
     },
     {
       "id": "frost_ward",
@@ -444,7 +498,13 @@
       "use": "對前方目標冷卻或凍結，另建立自身屏障；沒有相變不能限制移動。",
       "limits": "可依序連攜，或以已知魔法陣構成雙輸出；仍各自結算並支付資源。研究方向未實裝。",
       "name": "寒幕防護",
-      "research": "冰質屏障需水量、結構強度及破裂模型。"
+      "research": "冰質屏障需水量、結構強度及破裂模型。",
+      "full_budget": {
+        "sequence_mana": 17,
+        "link_mana": 19,
+        "link_ticks": 15,
+        "link_focus": 58
+      }
     },
     {
       "id": "frost_disrupt",
@@ -456,7 +516,13 @@
       "use": "移動限制與詠唱延遲互補；只對各自合法目標有效。",
       "limits": "可依序連攜，或以已知魔法陣構成雙輸出；仍各自結算並支付資源。研究方向未實裝。",
       "name": "霜縛斷式",
-      "research": "低溫是否改變材料或術式傳導，需具體作用規則。"
+      "research": "低溫是否改變材料或術式傳導，需具體作用規則。",
+      "full_budget": {
+        "sequence_mana": 21,
+        "link_mana": 23,
+        "link_ticks": 15,
+        "link_focus": 73
+      }
     },
     {
       "id": "frost_mend",
@@ -468,7 +534,13 @@
       "use": "冷卻敵方、自體治療；不宣稱凍結可治療傷勢。",
       "limits": "可依序連攜，或以已知魔法陣構成雙輸出；仍各自結算並支付資源。研究方向未實裝。",
       "name": "冷卻修復",
-      "research": "溫度控制與生理修復須遵守組織安全條件。"
+      "research": "溫度控制與生理修復須遵守組織安全條件。",
+      "full_budget": {
+        "sequence_mana": 23,
+        "link_mana": 25,
+        "link_ticks": 18,
+        "link_focus": 68
+      }
     },
     {
       "id": "frost_vigor",
@@ -480,7 +552,13 @@
       "use": "冷卻射線爭取調整位置的時間，同時恢復體力。",
       "limits": "可依序連攜，或以已知魔法陣構成雙輸出；仍各自結算並支付資源。研究方向未實裝。",
       "name": "霜步回息",
-      "research": "控制熱應激與代謝，不能移除所有疲勞。"
+      "research": "控制熱應激與代謝，不能移除所有疲勞。",
+      "full_budget": {
+        "sequence_mana": 20,
+        "link_mana": 22,
+        "link_ticks": 15,
+        "link_focus": 60
+      }
     },
     {
       "id": "frost_stride",
@@ -492,7 +570,13 @@
       "use": "限制前方敵人移動，維持自身風步；不會製造可滑行冰面。",
       "limits": "可依序連攜，或以已知魔法陣構成雙輸出；仍各自結算並支付資源。研究方向未實裝。",
       "name": "寒風步",
-      "research": "氣流、相變與冰面摩擦共同決定路徑。"
+      "research": "氣流、相變與冰面摩擦共同決定路徑。",
+      "full_budget": {
+        "sequence_mana": 19,
+        "link_mana": 21,
+        "link_ticks": 15,
+        "link_focus": 60
+      }
     },
     {
       "id": "frost_focus",
@@ -504,7 +588,13 @@
       "use": "先凝神再發動相變術式，增加可用專注但不直接增傷。",
       "limits": "可依序連攜，或以已知魔法陣構成雙輸出；仍各自結算並支付資源。研究方向未實裝。",
       "name": "精準霜縛",
-      "research": "閉迴路溫度與相變控制。"
+      "research": "閉迴路溫度與相變控制。",
+      "full_budget": {
+        "sequence_mana": 21,
+        "link_mana": 23,
+        "link_ticks": 15,
+        "link_focus": 58
+      }
     },
     {
       "id": "enchant_ward",
@@ -516,7 +606,13 @@
       "use": "武器命中增傷與下一次受傷減免可以並存，兩者分別消耗。",
       "limits": "可依序連攜，或以已知魔法陣構成雙輸出；仍各自結算並支付資源。研究方向未實裝。",
       "name": "攻防一體",
-      "research": "能量儲存分配至武器與防具。"
+      "research": "能量儲存分配至武器與防具。",
+      "full_budget": {
+        "sequence_mana": 14,
+        "link_mana": 16,
+        "link_ticks": 16,
+        "link_focus": 50
+      }
     },
     {
       "id": "enchant_disrupt",
@@ -528,7 +624,13 @@
       "use": "先干擾敵方詠唱，準備後續物理命中；沒有自動破魔附魔。",
       "limits": "可依序連攜，或以已知魔法陣構成雙輸出；仍各自結算並支付資源。研究方向未實裝。",
       "name": "破式刃",
-      "research": "在武器釋放條件上加入感測與相容反向場。"
+      "research": "在武器釋放條件上加入感測與相容反向場。",
+      "full_budget": {
+        "sequence_mana": 18,
+        "link_mana": 20,
+        "link_ticks": 16,
+        "link_focus": 65
+      }
     },
     {
       "id": "enchant_mend",
@@ -540,7 +642,13 @@
       "use": "維持物理附魔並恢復自身生命，並無吸血效果。",
       "limits": "可依序連攜，或以已知魔法陣構成雙輸出；仍各自結算並支付資源。研究方向未實裝。",
       "name": "修復刃勢",
-      "research": "可研究裝置修復；不可將組織修復直接套用金屬。"
+      "research": "可研究裝置修復；不可將組織修復直接套用金屬。",
+      "full_budget": {
+        "sequence_mana": 20,
+        "link_mana": 22,
+        "link_ticks": 18,
+        "link_focus": 60
+      }
     },
     {
       "id": "enchant_vigor",
@@ -552,7 +660,13 @@
       "use": "恢復體力後接續物理攻擊，附魔僅消耗於一次有效命中。",
       "limits": "可依序連攜，或以已知魔法陣構成雙輸出；仍各自結算並支付資源。研究方向未實裝。",
       "name": "持續刃勢",
-      "research": "材料與生理能量分流，需獨立帳目。"
+      "research": "材料與生理能量分流，需獨立帳目。",
+      "full_budget": {
+        "sequence_mana": 17,
+        "link_mana": 19,
+        "link_ticks": 16,
+        "link_focus": 52
+      }
     },
     {
       "id": "enchant_stride",
@@ -564,7 +678,13 @@
       "use": "加快移動並準備物理攻擊，不提升武器射程。",
       "limits": "可依序連攜，或以已知魔法陣構成雙輸出；仍各自結算並支付資源。研究方向未實裝。",
       "name": "疾行附魔",
-      "research": "武器穩定與身體推進協調。"
+      "research": "武器穩定與身體推進協調。",
+      "full_budget": {
+        "sequence_mana": 16,
+        "link_mana": 18,
+        "link_ticks": 16,
+        "link_focus": 52
+      }
     },
     {
       "id": "enchant_focus",
@@ -576,7 +696,13 @@
       "use": "提高可用專注並準備武器增傷，並不自動延長附魔。",
       "limits": "可依序連攜，或以已知魔法陣構成雙輸出；仍各自結算並支付資源。研究方向未實裝。",
       "name": "專注附魔",
-      "research": "材料釋放條件與精神回饋連接。"
+      "research": "材料釋放條件與精神回饋連接。",
+      "full_budget": {
+        "sequence_mana": 18,
+        "link_mana": 20,
+        "link_ticks": 16,
+        "link_focus": 50
+      }
     },
     {
       "id": "ward_disrupt",
@@ -588,7 +714,13 @@
       "use": "建立一次性減傷並延遲合法的敵方行動，無敵或沉默均不存在。",
       "limits": "可依序連攜，或以已知魔法陣構成雙輸出；仍各自結算並支付資源。研究方向未實裝。",
       "name": "防護斷式",
-      "research": "防護場感測外來術式後觸發相容擾動。"
+      "research": "防護場感測外來術式後觸發相容擾動。",
+      "full_budget": {
+        "sequence_mana": 16,
+        "link_mana": 18,
+        "link_ticks": 14,
+        "link_focus": 60
+      }
     },
     {
       "id": "ward_mend",
@@ -600,7 +732,13 @@
       "use": "同一結算提供減傷與生命恢復；其中一種失效不保證另一種失效。",
       "limits": "可依序連攜，或以已知魔法陣構成雙輸出；仍各自結算並支付資源。研究方向未實裝。",
       "name": "護癒陣",
-      "research": "防護邊界內的持續修復需要額外能量與時間。"
+      "research": "防護邊界內的持續修復需要額外能量與時間。",
+      "full_budget": {
+        "sequence_mana": 18,
+        "link_mana": 20,
+        "link_ticks": 18,
+        "link_focus": 55
+      }
     },
     {
       "id": "ward_vigor",
@@ -612,7 +750,13 @@
       "use": "減傷並恢復體力，可接續移動或防禦。",
       "limits": "可依序連攜，或以已知魔法陣構成雙輸出；仍各自結算並支付資源。研究方向未實裝。",
       "name": "防護回息",
-      "research": "吸收衝量後的能量不可直接轉成人體能量，需轉換公理。"
+      "research": "吸收衝量後的能量不可直接轉成人體能量，需轉換公理。",
+      "full_budget": {
+        "sequence_mana": 15,
+        "link_mana": 17,
+        "link_ticks": 13,
+        "link_focus": 47
+      }
     },
     {
       "id": "ward_stride",
@@ -624,7 +768,13 @@
       "use": "一次性防護及較快移動並存，碰撞與受擊硬直仍有效。",
       "limits": "可依序連攜，或以已知魔法陣構成雙輸出；仍各自結算並支付資源。研究方向未實裝。",
       "name": "護行陣",
-      "research": "控制屏障形狀與移動中的氣流。"
+      "research": "控制屏障形狀與移動中的氣流。",
+      "full_budget": {
+        "sequence_mana": 14,
+        "link_mana": 16,
+        "link_ticks": 12,
+        "link_focus": 47
+      }
     },
     {
       "id": "ward_focus",
@@ -636,7 +786,13 @@
       "use": "凝神與屏障並存；專注不會直接增加屏障減傷。",
       "limits": "可依序連攜，或以已知魔法陣構成雙輸出；仍各自結算並支付資源。研究方向未實裝。",
       "name": "靜護陣",
-      "research": "以回饋穩定力場，需控制容量上限。"
+      "research": "以回饋穩定力場，需控制容量上限。",
+      "full_budget": {
+        "sequence_mana": 16,
+        "link_mana": 18,
+        "link_ticks": 14,
+        "link_focus": 45
+      }
     },
     {
       "id": "disrupt_mend",
@@ -648,7 +804,13 @@
       "use": "延遲對方有效行動，替自身治療爭取空間；不是無敵治療。",
       "limits": "可依序連攜，或以已知魔法陣構成雙輸出；仍各自結算並支付資源。研究方向未實裝。",
       "name": "斷式修復",
-      "research": "辨識敵我術式，避免反向擾動干擾自己的修復。"
+      "research": "辨識敵我術式，避免反向擾動干擾自己的修復。",
+      "full_budget": {
+        "sequence_mana": 22,
+        "link_mana": 24,
+        "link_ticks": 18,
+        "link_focus": 70
+      }
     },
     {
       "id": "disrupt_vigor",
@@ -660,7 +822,13 @@
       "use": "延遲合法目標並回復體力。",
       "limits": "可依序連攜，或以已知魔法陣構成雙輸出；仍各自結算並支付資源。研究方向未實裝。",
       "name": "斷式回息",
-      "research": "感測與代謝回饋應使用隔離的控制迴路。"
+      "research": "感測與代謝回饋應使用隔離的控制迴路。",
+      "full_budget": {
+        "sequence_mana": 19,
+        "link_mana": 21,
+        "link_ticks": 14,
+        "link_focus": 62
+      }
     },
     {
       "id": "disrupt_stride",
@@ -672,7 +840,13 @@
       "use": "干擾對方後保持移動效率；風步不會強制敵人退後。",
       "limits": "可依序連攜，或以已知魔法陣構成雙輸出；仍各自結算並支付資源。研究方向未實裝。",
       "name": "擾流脫身",
-      "research": "擾動場與氣流互連需相容介質。"
+      "research": "擾動場與氣流互連需相容介質。",
+      "full_budget": {
+        "sequence_mana": 18,
+        "link_mana": 20,
+        "link_ticks": 14,
+        "link_focus": 62
+      }
     },
     {
       "id": "disrupt_focus",
@@ -684,7 +858,13 @@
       "use": "先凝神支援高專注干擾；同陣前須符合初始預算。",
       "limits": "可依序連攜，或以已知魔法陣構成雙輸出；仍各自結算並支付資源。研究方向未實裝。",
       "name": "專注反制",
-      "research": "感測與相位調整形成閉迴路反制。"
+      "research": "感測與相位調整形成閉迴路反制。",
+      "full_budget": {
+        "sequence_mana": 20,
+        "link_mana": 22,
+        "link_ticks": 14,
+        "link_focus": 60
+      }
     },
     {
       "id": "mend_vigor",
@@ -696,7 +876,13 @@
       "use": "生命及體力同時恢復，兩者各有上限與成本。",
       "limits": "可依序連攜，或以已知魔法陣構成雙輸出；仍各自結算並支付資源。研究方向未實裝。",
       "name": "生命回復陣",
-      "research": "統一營養、組織、代謝與能量帳。"
+      "research": "統一營養、組織、代謝與能量帳。",
+      "full_budget": {
+        "sequence_mana": 21,
+        "link_mana": 23,
+        "link_ticks": 18,
+        "link_focus": 57
+      }
     },
     {
       "id": "mend_stride",
@@ -708,7 +894,13 @@
       "use": "自體修復與風步並存，仍可能被受擊中斷。",
       "limits": "可依序連攜，或以已知魔法陣構成雙輸出；仍各自結算並支付資源。研究方向未實裝。",
       "name": "行進修復",
-      "research": "行進中生理修復的姿勢、負荷與穩定條件。"
+      "research": "行進中生理修復的姿勢、負荷與穩定條件。",
+      "full_budget": {
+        "sequence_mana": 20,
+        "link_mana": 22,
+        "link_ticks": 18,
+        "link_focus": 57
+      }
     },
     {
       "id": "mend_focus",
@@ -720,7 +912,13 @@
       "use": "專注容量與生命恢復各自結算。",
       "limits": "可依序連攜，或以已知魔法陣構成雙輸出；仍各自結算並支付資源。研究方向未實裝。",
       "name": "凝神修復",
-      "research": "生理感知回饋至修復定位及控制精度。"
+      "research": "生理感知回饋至修復定位及控制精度。",
+      "full_budget": {
+        "sequence_mana": 22,
+        "link_mana": 24,
+        "link_ticks": 18,
+        "link_focus": 55
+      }
     },
     {
       "id": "vigor_stride",
@@ -732,7 +930,13 @@
       "use": "恢復體力與風步並用；不能免費維持永久奔跑。",
       "limits": "可依序連攜，或以已知魔法陣構成雙輸出；仍各自結算並支付資源。研究方向未實裝。",
       "name": "疾行回息",
-      "research": "推力與代謝支出共用能量預算。"
+      "research": "推力與代謝支出共用能量預算。",
+      "full_budget": {
+        "sequence_mana": 17,
+        "link_mana": 19,
+        "link_ticks": 13,
+        "link_focus": 49
+      }
     },
     {
       "id": "vigor_focus",
@@ -744,7 +948,13 @@
       "use": "體力及專注容量分別恢復，不等於永久提高屬性。",
       "limits": "可依序連攜，或以已知魔法陣構成雙輸出；仍各自結算並支付資源。研究方向未實裝。",
       "name": "身心回復",
-      "research": "認知與代謝互相回饋，須保留疲勞代價。"
+      "research": "認知與代謝互相回饋，須保留疲勞代價。",
+      "full_budget": {
+        "sequence_mana": 19,
+        "link_mana": 21,
+        "link_ticks": 14,
+        "link_focus": 47
+      }
     },
     {
       "id": "stride_focus",
@@ -756,7 +966,13 @@
       "use": "提高移動效率及專注容量；不自動閃避或增加通道。",
       "limits": "可依序連攜，或以已知魔法陣構成雙輸出；仍各自結算並支付資源。研究方向未實裝。",
       "name": "精密風行",
-      "research": "以精神回饋穩定推進方向及平衡。"
+      "research": "以精神回饋穩定推進方向及平衡。",
+      "full_budget": {
+        "sequence_mana": 18,
+        "link_mana": 20,
+        "link_ticks": 14,
+        "link_focus": 47
+      }
     }
   ]
 }
