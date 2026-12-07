@@ -218,12 +218,16 @@ func build_lobby():
 	var ai_row=HBoxContainer.new()
 	column.add_child(ai_row)
 	var policy_ids=["baseline","classic","bt","utility"]
-	var policy_names=["舊基準","經典","行為樹","職業"]
+	var policy_names=["基準","經典","行為樹","職業"]
+	var descriptions=["固定規則：舊版對照，不含新戰術評分","經典：反應優先序與武器專技","行為樹：狀態黑板、搜索、防禦及位置查詢","職業：職業專技與術式效用評分，尚非正式學習模型"]
 	for setting in [["lab_policy","PvE",policy_ids,policy_names],["duel_policy_a","PvP A",policy_ids,policy_names],["duel_policy_b","PvP B",policy_ids,policy_names],["duel_self","A 職業",["vanguard","skirmisher","arcanist","spellblade","archer","sniper","lancer"],["重裝","游擊","魔術","魔劍","弓手","狙擊","槍士"]],["duel_opponent","B 職業",["vanguard","skirmisher","arcanist","spellblade","archer","sniper","lancer"],["重裝","游擊","魔術","魔劍","弓手","狙擊","槍士"]]]:
 		var label=Label.new();label.text=setting[1];ai_row.add_child(label)
 		var picker=OptionButton.new();picker.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		var key:String=setting[0];var ids:Array=setting[2]
 		for name in setting[3]:picker.add_item(name)
+		if setting[0] in ["lab_policy","duel_policy_a","duel_policy_b"]:
+			for i in range(descriptions.size()):picker.set_item_tooltip(i,descriptions[i])
+			picker.tooltip_text="選擇控制器：基準／經典／行為樹／職業，不是難度等級"
 		picker.item_selected.connect(func(i):send_command({"action":key,"id":ids[i]}))
 		ai_pickers[key]=picker;ai_options[key]=ids;ai_row.add_child(picker)
 	var observer_entries=HBoxContainer.new()
@@ -1525,7 +1529,7 @@ func drive_combat_demo():
 			push_error("combat demo capture failed");get_tree().quit(2);return
 	demo_frame+=1
 	demo_busy=false
-	if demo_stage==1 and (t>=200 or float(snapshot.get("hp",100))<=0):
+	if demo_stage==1 and (t>=200 or float(snapshot.get("hp",100))<=0 or not snapshot.get("people",[]).any(func(p):return p.get("id")=="b" and float(p.get("hp",0))>0)):
 		demo_stage=2;demo_frame=0;demo_last_tick=-1;send_command({"action":"reset"})
 	elif demo_stage==3 and (t>=200 or float(snapshot.get("hp",100))<=0 or float(snapshot.get("beast_hp",100))<=0):
 		print("GODOT_COMBAT_DEMO_OK");get_tree().quit(0)
