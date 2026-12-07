@@ -64,7 +64,7 @@ def bind_canvas_ime(canvas,log):
 class PhysicalKeys:
     """Poll physical virtual-key state on Windows only while map has foreground focus."""
     CODES={"w":0x57,"a":0x41,"s":0x53,"d":0x44,"up":0x26,"down":0x28,"left":0x25,"right":0x27,
-           "e":0x45,"f":0x46,"r":0x52,"t":0x54,"b":0x42}
+           "e":0x45,"f":0x46,"r":0x52,"t":0x54,"b":0x42,"j":0x4A,"k":0x4B,"l":0x4C,"space":0x20,"tab":0x09,"shift":0x10}
     def __init__(self):
         self.available=False
         self.previous=set()

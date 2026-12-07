@@ -92,7 +92,7 @@ class GameClient:
         self.screen=tk.Frame(root,bg=BG)
         self.screen.pack(fill="both",expand=True)
         self.menu()
-        root.after(80,self.tick)
+        root.after(50,self.tick)
 
     def callback_error(self,typ,value,tb):
         self.diagnostics.log("gui_error",error="".join(traceback.format_exception(typ,value,tb)))
@@ -314,6 +314,7 @@ class GameClient:
         self.canvas.pack(side="left",fill="both",expand=True)
         self.canvas.bind("<Configure>",lambda e:self.draw())
         self.canvas.bind("<Button-1>",self.click)
+        self.canvas.bind("<Button-3>",lambda e:self.combat_mouse(e,"guard"))
         self.canvas.bind("<KeyPress>",self.key)
         bottom=tk.Frame(self.screen,bg=PANEL,padx=18,pady=11); bottom.pack(fill="x")
         self.hint=self.label(bottom,"",13,GOLD); self.hint.pack(anchor="w")
@@ -329,12 +330,13 @@ class GameClient:
             btn=self.button(row,key+"  "+text,fn,key=="E"); btn.pack(side="left",padx=3)
             if key=="R": self.rest_button=btn
         self.hunt_bar=tk.Frame(bottom,bg=PANEL)
-        self.hunt_status=self.label(self.hunt_bar,"",11,GOLD,wraplength=550,justify="left")
+        self.hunt_status=self.label(self.hunt_bar,"",12,GOLD,wraplength=300,justify="left")
         self.hunt_status.pack(side="left",fill="x",expand=True)
         self.hunt_buttons={}
         for v,label in (("hunt_strike","J 攻擊"),("hunt_heavy","K 重擊"),("guard","L 防禦"),("hunt_evade","空白 閃避")):
             b=self.button(self.hunt_bar,label,lambda a=v:self.combat_input(a))
             b.pack(side="left",padx=2); self.hunt_buttons[v]=b
+        self.button(self.hunt_bar,"Tab 鎖定",self.toggle_combat_lock).pack(side="left",padx=2)
         self.refresh()
         self.root.after_idle(self.refresh)
         self.canvas.focus_set()
@@ -373,7 +375,7 @@ class GameClient:
             remaining=max(0,h["dawn"]-self.world.minute)
             warning="｜察覺攻擊準備" if h["incoming"] else ""
             queued="｜攻擊蓄力中" if h["attack_due"] is not None else ""
-            self.hunt_status.config(text=f"{h['beast_name'] or '追捕'}｜距黎明 {remaining//60}h {remaining%60}m"+warning+queued)
+            self.hunt_status.config(text=f"{h['beast_name'] or '追捕'}｜距黎明 {remaining//60}h {remaining%60}m"+("\n"+spatial.status(self.world,self.actor) if spatial.active(self.world) else warning+queued))
             awake=self.world.current_activity(self.actor)=="awake"
             for v,b in self.hunt_buttons.items():
                 legal=spatial.available(self.world,self.actor,v) if spatial.state(self.world) else awake and (h["can_evade"] if v=="hunt_evade" else c.stamina>=2 if v=="guard" else h["danger"] and h["strike_ready"] and c.stamina>=(14 if v=="hunt_heavy" else 8))
@@ -583,9 +585,9 @@ class GameClient:
             x,y=cs["beast"]
             swing=cs["swing"]
             if swing:
-                tx,ty=swing["tile"]
-                cv.create_rectangle(ox+tx*size,oy+ty*size,ox+(tx+1)*size,oy+(ty+1)*size,fill="#6d3028",outline="#ff996c",width=3)
-                txt(tx+.5,ty+.5,"!", "#ffe2a8",.7)
+                for tx,ty in spatial.beast_cells(cs):
+                    cv.create_rectangle(ox+tx*size,oy+ty*size,ox+(tx+1)*size,oy+(ty+1)*size,fill="#6d3028",outline="#ff996c",width=3)
+                txt(x+.5,y+.6,"!", "#ffe2a8",.7)
             dead=hunt.state(self.world)["beast_hp"]<=0
             # Original procedural placeholder; no borrowed image.
             if dead:
@@ -598,7 +600,13 @@ class GameClient:
                 rect(x+.03,y+.7,x+.23,y+1,"#45575a");rect(x+.83,y+.7,x+1.02,y+1,"#45575a")
                 cv.create_oval(ox+(x+1.03)*size,oy+(y+.38)*size,ox+(x+1.14)*size,oy+(y+.49)*size,fill="#ffb359",outline="")
                 txt(x+.5,y-.55,"棘脊獵獸", "#ffcfad",.48)
-                txt(x+.5,y-1.05,"準備撲擊" if swing else "追擊中" if cs["target"] else "徘徊", "#ffb58a",.4)
+                txt(x+.5,y-1.05,("準備"+swing.get("kind","撲擊")) if swing else "追擊中" if cs["target"] else "徘徊", "#ffb58a",.4)
+                if cs["locks"].get(self.actor):
+                    cv.create_oval(ox+(x-.35)*size,oy+(y-.35)*size,ox+(x+1.35)*size,oy+(y+1.1)*size,outline="#f6d584",width=3)
+                if swing:
+                    ratio=max(0,min(1,(swing["due"]-cs["tick"])/10))
+                    rect(x-.2,y-.13,x+1.2,y-.04,"#513b35")
+                    rect(x-.2,y-.13,x-.2+1.4*ratio,y-.04,"#ff9262")
             for cid,p in cs["corpses"].items():
                 px,py=p;rect(px+.1,py+.35,px+.9,py+.75,"#635456")
                 txt(px+.5,py-.1,self.world.characters[cid].name+"・倒下",MUTED,.35)
@@ -613,7 +621,18 @@ class GameClient:
             rect(x+.37,y+.22,x+.41,y+.27,"#343636"); rect(x+.59,y+.22,x+.63,y+.27,"#343636")
             txt(x+.5,y-.2,self.world.characters[cid].name,GOLD if cid==self.actor else INK,.34)
             if cs:
-                if cid in cs["pending"]:rect(x-.1,y-.1,x+1.1,y+1.1,"","#f4cd7a")
+                facing=cs["facing"].get(cid,(1,0))
+                dx,dy=facing
+                cv.create_line(ox+(x+.5)*size,oy+(y+.5)*size,ox+(x+.5+.7*dx)*size,oy+(y+.5+.7*dy)*size,fill="#f7dfa3",width=2,arrow="last")
+                if cid in cs["pending"]:
+                    pending=cs["pending"][cid]
+                    rect(x-.1,y-.1,x+1.1,y+1.1,"","#f4cd7a")
+                    for px,py in spatial.attack_cells(pending["origin"],pending.get("facing",facing),pending.get("reach",1),pending.get("wide",False)):
+                        cv.create_rectangle(ox+px*size,oy+py*size,ox+(px+1)*size,oy+(py+1)*size,outline="#f6d584",width=2)
+                    txt(x+.5,y+1.3,("連段 "+str(pending["chain"])) if pending.get("chain") else "重擊",GOLD,.4)
+                if cs["dodge"].get(cid,0)>cs["tick"]:
+                    cv.create_oval(ox+(x-.15)*size,oy+(y-.15)*size,ox+(x+1.15)*size,oy+(y+1.15)*size,outline="#b9eaff",width=3)
+                if cs["stagger"].get(cid,0)>cs["tick"]:rect(x-.1,y-.1,x+1.1,y+1.1,"","#fc765d")
                 if cs["guard"].get(cid,0)>cs["tick"]:rect(x-.1,y-.1,x+1.1,y+1.1,"","#78d9ed")
                 if cid in cs["flash"]:txt(x+.5,y-.9,cs["flash"][cid]["text"],"#ffd5bb",.55)
             rest_state=self.world.current_activity(cid)
@@ -630,7 +649,7 @@ class GameClient:
                 txt(x+.5,y-.75-(2-(expiry-now))*.22,caption,color,.52)
         opts=self.choices()
         rest=self.world.current_activity(self.actor)
-        self.hint.config(text="R · 結束睡眠或休息" if rest!="awake" else "E  ·  "+opts[0]["label"] if opts else "靠近物件、門口或村民，即可互動")
+        self.hint.config(text="左鍵 / J 攻擊　K 重擊　右鍵 / L 防禦　空白 翻滾　Tab 鎖定" if spatial.active(self.world) and self.hero.location==WILD else "R · 結束睡眠或休息" if rest!="awake" else "E  ·  "+opts[0]["label"] if opts else "靠近物件、門口或村民，即可互動")
         if opts:
             x,y=opts[0]["tile"]
             rect(x-.05,y-.05,x+1.05,y+1.05,"",GOLD)
@@ -646,6 +665,8 @@ class GameClient:
         if not hasattr(self,"transform"): return
         ox,oy,size=self.transform
         pos=(int((event.x-ox)//size),int((event.y-oy)//size))
+        if spatial.active(self.world) and self.hero.location==WILD:
+            return self.combat_mouse(event,"hunt_strike")
         scene=self.scene()
         if pos==scene["field_gate"] and reachable(scene,self.position,{"action":"farm"},self.world):
             self.farm_panel(); return
@@ -657,20 +678,36 @@ class GameClient:
                 else: self.draw()
                 return
 
-    def combat_input(self,verb):
+    def toggle_combat_lock(self):
+        if self.session and self.hero.location==WILD and spatial.active(self.world):
+            self.scene();spatial.toggle_lock(self.world,self.actor)
+            self.refresh();self.canvas.focus_set()
+        return "break"
+
+    def combat_mouse(self,event,verb):
+        if not self.session or self.overlay is not None or self.hero.location!=WILD or not spatial.active(self.world) or not hasattr(self,"transform"):return
+        self.scene()
+        ox,oy,size=self.transform
+        target=(int((event.x-ox)//size),int((event.y-oy)//size))
+        direction=spatial.direction_to(self.position,target)
+        self.combat_input(verb,direction)
+        return "break"
+
+    def combat_input(self,verb,direction=None):
         if spatial.active(self.world) and self.hero.location==WILD:
             self.scene()
-            ok=spatial.action(self.world,self.actor,verb,self.combat_facing if verb=="hunt_evade" else None)
+            if self.world.current_activity(self.actor)!="awake":self.rest_or_wake()
+            ok=spatial.action(self.world,self.actor,verb,direction if direction is not None else self.combat_facing if verb=="hunt_evade" else None)
             if ok:self.refresh()
             if self.overlay is None:self.canvas.focus_set()
             return ok
         return self.act({"action":verb})
 
-    def move_player(self,direction):
+    def move_player(self,direction,sprint=False):
         if self.hero.location==WILD and spatial.active(self.world):
             self.scene()
             self.combat_facing={"up":(0,-1),"down":(0,1),"left":(-1,0),"right":(1,0)}[direction]
-            spatial.move(self.world,self.actor,*self.combat_facing)
+            spatial.move(self.world,self.actor,*self.combat_facing,sprint=sprint)
             self.position=tuple(spatial.state(self.world)["positions"][self.actor])
             self.draw();return
         old=self.position
@@ -692,11 +729,12 @@ class GameClient:
     def key(self,event):
         k=event.keysym.lower()
         if self.overlay is not None and self.overlay.winfo_exists(): return
-        if self.physical.available and k in ("w","a","s","d","up","down","left","right","e","f","r","t","b"): return "break"
+        if self.physical.available and k in self.physical.CODES: return "break"
         dirs={"w":"up","s":"down","a":"left","d":"right","up":"up","down":"down","left":"left","right":"right"}
         if k in dirs and self.hero.hp>0:
             if self.world.current_activity(self.actor)!="awake": self.rest_or_wake()
-            self.move_player(dirs[k])
+            self.move_player(dirs[k],sprint=bool(event.state&1))
+        elif k=="tab":return self.toggle_combat_lock()
         elif k in ("j","k","l","space") and spatial.active(self.world) and self.hero.location==WILD:
             self.combat_input({"j":"hunt_strike","k":"hunt_heavy","l":"guard","space":"hunt_evade"}[k])
         elif k=="e": self.interact()
@@ -830,7 +868,11 @@ class GameClient:
             direction=next((dirs[k] for k in dirs if k in held),None)
             if direction:
                 if self.world.current_activity(self.actor)!="awake": self.rest_or_wake()
-                self.move_player(direction); self.last_physical_move=now
+                self.move_player(direction,sprint="shift" in held); self.last_physical_move=now
+        if self.hero.location==WILD and spatial.active(self.world):
+            if "tab" in pressed:self.toggle_combat_lock()
+            for k,verb in (("j","hunt_strike"),("k","hunt_heavy"),("l","guard"),("space","hunt_evade")):
+                if k in pressed:self.combat_input(verb);break
         for k,fn in (("e",self.interact),("f",lambda:self.act({"action":"eat"})),("r",self.rest_or_wake),("t",self.harvest_selected),("b",self.show_bag)):
             if k in pressed:
                 fn(); break
@@ -1451,8 +1493,9 @@ class GameClient:
             else:spatial.ensure(self.world)
             if now-self.last_combat_tick>=spatial.TICK_SECONDS:
                 # Bound catch-up: never punish a player with a burst of invisible attacks after a stall.
-                self.last_combat_tick=now
-                spatial.tick(self.world,self.actor)
+                elapsed_ticks=min(2,int((now-self.last_combat_tick+1e-8)/spatial.TICK_SECONDS))
+                self.last_combat_tick=now if now-self.last_combat_tick>.3 else self.last_combat_tick+elapsed_ticks*spatial.TICK_SECONDS
+                for _ in range(elapsed_ticks):spatial.tick(self.world,self.actor)
                 if self.hero.location==WILD:
                     self.refresh()
         else:self.last_combat_tick=now
@@ -1515,7 +1558,7 @@ class GameClient:
             self.diagnostics.log("tick_error",error=traceback.format_exc())
             self.notice("居民行動發生錯誤，請匯出問題回報。")
         finally:
-            self.root.after(80,self.tick)
+            self.root.after(50,self.tick)
 
     def poll_model(self):
         while self.inflight:

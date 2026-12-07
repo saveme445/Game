@@ -23,10 +23,10 @@ def hit(w,s,cid):
     w.life_events.append({"type":"beast_encounter","minute":w.minute,"actor":cid,"damage":damage})
     return damage
 
-def strike(w,s,cid,style="normal"):
+def strike(w,s,cid,style="normal",multiplier=1.0):
     c=w.characters[cid]
     # Real skill, stamina and damage, never a protagonist bonus.
-    damage=max(1,round(ATTACKS[style]["power"]*(.08*c.effective("STR")+.04*c.effective("DEX")+.18*c.skills.get("blade",0))))
+    damage=max(1,round(multiplier*ATTACKS[style]["power"]*(.08*c.effective("STR")+.04*c.effective("DEX")+.18*c.skills.get("blade",0))))
     if s["beast_hp"]<=0: return 0
     damage=min(s["beast_hp"],damage)
     s["beast_hp"]-=damage

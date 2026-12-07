@@ -72,6 +72,8 @@ def main():
             assert client.hunt_bar.winfo_manager()
             assert "棘脊獵獸" in client.hunt_status.cget("text")
             assert client.hunt_buttons["hunt_strike"].cget("state")=="normal"
+            client.toggle_combat_lock()
+            assert cs["locks"][client.actor]
             client.hunt_buttons["hunt_strike"].invoke()
             assert client.actor in cs["pending"]
             before=hunt.state(client.world)["beast_hp"]

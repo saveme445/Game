@@ -27,6 +27,39 @@ class SpatialCombatTests(unittest.TestCase):
         sc.tick(w,"a")
         self.assertEqual(w.characters["a"].hp,hp)
         self.assertEqual(s["positions"]["a"],[8,15])
+    def test_direction_commitment_and_buffer(self):
+        w,s=self.setup_world();hp=hunt.state(w)["beast_hp"]
+        self.assertTrue(sc.action(w,"a","hunt_strike",(-1,0)))
+        self.assertFalse(sc.move(w,"a",0,1))
+        self.assertFalse(sc.action(w,"a","hunt_evade"))
+        for _ in range(4):sc.tick(w,"a")
+        self.assertEqual(hunt.state(w)["beast_hp"],hp)
+        s["tick"]=6
+        self.assertTrue(sc.toggle_lock(w,"a"))
+        self.assertTrue(sc.action(w,"a","hunt_strike"))
+        self.assertFalse(sc.action(w,"a","hunt_strike"))
+        for _ in range(4):sc.tick(w,"a")
+        self.assertEqual(s["pending"]["a"]["chain"],2)
+        for _ in range(3):sc.tick(w,"a")
+        self.assertLess(hunt.state(w)["beast_hp"],hp)
+    def test_dodge_window_and_sweep(self):
+        w,s=self.setup_world();hp=w.characters["a"].hp
+        s["swing"]={"target":"a","tile":[10,15],"cells":[[10,15],[8,15]],"due":1,"kind":"橫掃"}
+        self.assertTrue(sc.action(w,"a","hunt_evade",(-1,0)))
+        sc.tick(w,"a")
+        self.assertEqual(w.characters["a"].hp,hp)
+        self.assertFalse(sc.action(w,"a","hunt_strike"))
+    def test_directional_guard_and_stamina(self):
+        a,s=self.setup_world();b,q=self.setup_world()
+        for w,z,facing in ((a,s,(1,0)),(b,q,(-1,0))):
+            self.assertTrue(sc.action(w,"a","guard",facing))
+            z["swing"]={"target":"a","tile":[10,15],"due":1}
+            sc.tick(w,"a")
+        self.assertGreater(a.characters["a"].hp,b.characters["a"].hp)
+        self.assertFalse(sc.move(b,"a",-1,0))
+    def test_area_matches_geometry(self):
+        self.assertEqual(sc.attack_cells((10,10),(1,0),1),{(11,10)})
+        self.assertEqual(sc.attack_cells((10,10),(1,0),2,True),{(11,10),(12,10),(11,9),(11,11)})
     def test_saved_state_and_no_legacy_attacks(self):
         w,s=self.setup_world();self.assertTrue(sc.action(w,"a","hunt_heavy"))
         r=MapWorld.loads(w.dumps())
