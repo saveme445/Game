@@ -1,5 +1,5 @@
 #ifndef BuildVersion
-  #define BuildVersion "0.11.0-alpha-dawn-dev.20b"
+  #define BuildVersion "0.11.0-alpha-dawn-dev.21b"
 #endif
 [Setup]
 AppId=ClaususCombatLab

@@ -328,21 +328,28 @@ def execute(w,cid,verb,direction=None):
     s["pending"].pop(cid,None);s["chain"].pop(cid,None)
     presentation.emit(s,"dodge",cid,origin=list(p),destination=list(choice[2]))
     flash(s,cid,"閃避");return True
-def shadow_step(w,s,cid):
-    # Experimental short-range movement technique, not yet a canonical spell.
-    if not s.get("lab_training") or cid not in s["positions"] or busy(s,cid):return False
+def shadow_destination(w,s,cid):
+    if not s.get("lab_training") or cid not in s["positions"] or busy(s,cid):return None
     c=w.characters[cid];t=s["tick"];h=w.settlement["hunt"]
-    if c.hp<=0 or c.mana<8 or h["beast_hp"]<=0 or s.get("beast") is None or t<s.get("shadow_ready",0) or magic.init(s)["casting"].get(cid):return False
-    if not weapon_technique_allowed(w,s,cid,"close_slash") or distance(s["positions"][cid],s["beast"])>3:return False
+    if c.hp<=0 or c.mana<8 or h["beast_hp"]<=0 or s.get("beast") is None or t<s.get("shadow_ready",0) or magic.init(s)["casting"].get(cid):return None
+    if not weapon_technique_allowed(w,s,cid,"close_slash") or distance(s["positions"][cid],s["beast"])>3:return None
     b=s["beast"];dx,dy=s.get("beast_facing",[-1,0]);dest=(b[0]-dx,b[1]-dy)
     blocked=terrain(w)|{tuple(q) for k,q in s["positions"].items() if k!=cid}
-    if not legal(dest,blocked) or dest==tuple(s["positions"][cid]):return False
+    if not legal(dest,blocked) or dest==tuple(s["positions"][cid]) or dest in beast_cells(s):return None
+    return dest
+def shadow_step(w,s,cid):
+    # Experimental short-range movement technique, not yet a canonical spell.
+    dest=shadow_destination(w,s,cid)
+    if dest is None:return False
+    c=w.characters[cid];t=s["tick"];dx,dy=s.get("beast_facing",[-1,0])
     origin=list(s["positions"][cid]);c.mana-=8;s["positions"][cid]=list(dest);s["facing"][cid]=[dx,dy]
     s["shadow_ready"]=t+35;s["move_ready"][cid]=t+3
     if s.get("swing") and tuple(origin) in beast_cells(s):
         s["beast_open"]=t+9
     presentation.emit(s,"dodge",cid,origin=origin,destination=list(dest))
     flash(s,cid,"瞬身");return True
+def rear(target,origin,face):
+    return (origin[0]-target[0])*face[0]+(origin[1]-target[1])*face[1]<0
 def knockback(w,s,cid,target):
     origin=s["positions"][cid];p=s["beast"] if target=="beast" else s["positions"][target]
     dx,dy=direction_to(origin,p);dest=(p[0]+dx,p[1]+dy)
@@ -412,7 +419,7 @@ def tick(w,player_id):
         for other in people_hit:
             presentation.emit(s,"hit",other,origin=list(s["positions"][other]))
             local_power=power
-            if s.get("lab_training") and p.get("verb")=="close_slash" and not forward(s["positions"][other],origin,s["facing"].get(other,[1,0])):local_power*=1.6
+            if s.get("lab_training") and p.get("verb")=="close_slash" and rear(s["positions"][other],origin,s["facing"].get(other,[1,0])):local_power*=1.6
             human_hit(w,s,cid,other,p["style"],local_power)
             if s.get("lab_training") and p.get("verb")=="staff_circle" and w.characters[other].hp>0:knockback(w,s,cid,other)
         if beast_hit:
@@ -420,12 +427,12 @@ def tick(w,player_id):
                 if p.get("verb") in ("great_cleave","hunt_heavy") and s.get("beast_armor",0)>0:
                     s["beast_armor"]=max(0,s["beast_armor"]-12)
                     if not s["beast_armor"]:s["beast_open"]=t+12
-                if p.get("verb")=="close_slash" and not forward(s["beast"],origin,s.get("beast_facing",[-1,0])):
+                if p.get("verb")=="close_slash" and rear(s["beast"],origin,s.get("beast_facing",[-1,0])):
                     power*=1.6
                     if s.get("beast_open",0)>t:
                         power*=1.4;s["beast_open"]=t
             damage=combat_core.strike(w,h,cid,p["style"],power)
-            if s.get("lab_training") and p.get("verb")=="staff_circle" and h["beast_hp"]>0:knockback(w,s,cid,"beast")
+            if s.get("lab_training") and p.get("verb")=="staff_circle" and h["beast_hp"]>0 and not s.get("beast_armor",0):knockback(w,s,cid,"beast")
             flash(s,"beast",f"-{damage}")
             presentation.emit(s,"hit","beast",origin=list(s["beast"]))
             if h["beast_hp"]<=0:
@@ -510,7 +517,7 @@ def tick(w,player_id):
         blocked=terrain(w)|{tuple(v) for v in s["positions"].values()}
         s["beast"]=list(step_toward(s["beast"],route[idx],blocked));s["move_ready"]["beast"]=t+4
     if not s["swing"] and t>=s["ready"].get("beast",0) and candidates:
-        target=beast_species.choose_target(w,h["beast_species"],candidates)
+        target=min(candidates,key=lambda cid:(distance(s["positions"][cid],s["beast"]),cid)) if s.get("arena_monster")=="stalker" else beast_species.choose_target(w,h["beast_species"],candidates)
         s["target"]=target;h["beast_target"]=target
         p=s["positions"][target];b=s["beast"]
         dist=distance(p,b);traits=arena_monsters.profile(s)

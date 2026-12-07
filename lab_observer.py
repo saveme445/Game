@@ -101,6 +101,12 @@ def plan(v,style="mixed"):
         if row["actor"]!=v["actor"]:danger.update(map(tuple,row["cells"]))
     if p in danger:
         lanes["magic"]=[]
+        weapon=v.get("build",{}).get("kit")
+        if weapon=="dagger" and v["mana"]>=8 and v.get("shadow_available",False) and v["stage"].startswith("可行動"):
+            lanes["operation"]=[{"action":"move_intent","direction":[0,0]}]
+            lanes["combat"]=[]
+            lanes["magic"]=[{"action":"shadow_step"}]
+            return lanes,"從預告格瞬身至背位"
         # A legal walk is preferred; a direction-specific dodge is chosen for imminent attacks.
         due=(v.get("swing") or {}).get("due",v["tick"]+5)
         move=next((a for a in lanes["operation"] if a["action"]=="move_intent" and a["direction"]!=[0,0]),None)
@@ -126,6 +132,4 @@ def plan(v,style="mixed"):
     elif d>reach:
         opts=[((p[0]+dx,p[1]+dy),(dx,dy)) for dx,dy in DIRS if 0<=p[0]+dx<30 and 0<=p[1]+dy<18 and (p[0]+dx,p[1]+dy) not in blocked|danger]
         if opts:lanes["operation"][-1]["direction"]=list(min(opts,key=lambda a:distance(a[0],q))[1])
-    elif weapon=="dagger" and v["mana"]>=8 and v.get("beast_open")==False and v.get("swing") and ready:
-        lanes["magic"]=[{"action":"shadow_step"}]
     return lanes,"魔武協調：移動／攻擊／詠唱"

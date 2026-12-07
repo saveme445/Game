@@ -23,7 +23,8 @@ def configure(data):
     print("5 - Desktop fullscreen / 60 FPS")
     print("6 - 1920x1080 window / 60 FPS")
     print("7 - 2560x1440 window / 60 FPS")
-    options.update({"5":(60,"1920x1080"),"6":(60,"1920x1080"),"7":(60,"2560x1440")})
+    print("8 - 2720x1530 window / 60 FPS")
+    options.update({"5":(60,"1920x1080"),"6":(60,"1920x1080"),"7":(60,"2560x1440"),"8":(60,"2720x1530")})
     try:key=input("Choice [Enter to cancel]: ").strip()
     except EOFError:return 0
     if key not in options:return 0

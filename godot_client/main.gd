@@ -801,6 +801,10 @@ func _input(event):
 func _unhandled_key_input(event):
 	if not event is InputEventKey or not event.pressed or event.echo: return
 	var code = event.physical_keycode
+	if code==KEY_F4:
+		if DisplayServer.get_name()!="headless":
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if DisplayServer.window_get_mode()==DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)
+		return
 	if snapshot.get("observer","off")!="off":
 		if code==KEY_F11:send_command({"action":"observer_pause"})
 		elif code==KEY_F12:send_command({"action":"observer_takeover"})
@@ -1239,7 +1243,10 @@ func _draw():
 	if snapshot.get("beast")!=null and snapshot.get("scenario")!="rival":
 		var p:Vector2=drawn.get("beast",tile(snapshot["beast"]))
 		var collapse=clampf((clock-float(death_at.get("beast",clock)))/.7,0,1) if snapshot["beast_hp"]<=0 else 0.0
-		draw_texture_rect(sprites["beast"],Rect2(p-Vector2(24,16-collapse*10),Vector2(48,28-collapse*14)),false,Color.WHITE.lerp(Color("#797477"),collapse))
+		var species=str(snapshot.get("monster_choice","ridgeback"))
+		var scale_factor=1.3 if species=="elder" else .82 if species=="stalker" else 1.0
+		var skin=Color("#bcc7dc") if species=="elder" else Color("#99d0bf") if species=="stalker" else Color.WHITE
+		draw_texture_rect(sprites["beast"],Rect2(p-Vector2(24,16-collapse*10)*scale_factor,Vector2(48,28-collapse*14)*scale_factor),false,skin.lerp(Color("#797477"),collapse))
 		if snapshot.get("locked"):draw_arc(p,28,0,TAU,24,Color("#eacb81"),2)
 		if snapshot["beast_hp"]>0:
 			bar(p+Vector2(-22,-25),44,snapshot["beast_hp"],snapshot["beast_max"],Color("#db815f"))

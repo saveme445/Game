@@ -20,4 +20,6 @@ class CombatLanes(unittest.TestCase):
         s["swing"]={"cells":[[11,9]],"tile":[11,9],"due":9}
         self.assertTrue(lab.command({"action":"shadow_step"}));self.assertEqual(s["positions"]["a"],[14,9]);self.assertGreater(s["beast_open"],s["tick"])
         self.assertFalse(lab.command({"action":"shadow_step"}))
+        self.assertTrue(sc.rear([13,9],[14,9],[-1,0]))
+        self.assertFalse(sc.rear([13,9],[13,10],[-1,0]))
         self.assertTrue(sc.knockback(lab.w,s,"a","beast"));self.assertEqual(s["beast"],[12,9])
