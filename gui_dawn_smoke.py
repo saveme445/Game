@@ -74,8 +74,19 @@ def main():
             assert client.hunt_buttons["hunt_strike"].cget("state")=="normal"
             client.toggle_combat_lock()
             assert cs["locks"][client.actor]
-            client.hunt_buttons["hunt_strike"].invoke()
+            from types import SimpleNamespace
+            key=SimpleNamespace(keysym="j",state=0)
+            client.key(key)
             assert client.actor in cs["pending"]
+            client.key(key)  # held-key repeat must not create a second command
+            assert spatial.queued(client.world,client.actor)==[]
+            client.key_release(key);root.update()
+            client.key(SimpleNamespace(keysym="k",state=0))
+            assert [c["verb"] for c in spatial.queued(client.world,client.actor)]==["hunt_heavy"]
+            client.clear_combat_keys()
+            client.draw();before_terrain=client.canvas.find_withtag("terrain_cache")
+            client.draw()
+            assert before_terrain and before_terrain==client.canvas.find_withtag("terrain_cache")
             before=hunt.state(client.world)["beast_hp"]
             for _ in range(4):spatial.tick(client.world,client.actor)
             assert hunt.state(client.world)["beast_hp"]<before

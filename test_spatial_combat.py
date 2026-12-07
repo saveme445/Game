@@ -36,8 +36,8 @@ class SpatialCombatTests(unittest.TestCase):
         self.assertEqual(hunt.state(w)["beast_hp"],hp)
         s["tick"]=6
         self.assertTrue(sc.toggle_lock(w,"a"))
-        self.assertTrue(sc.action(w,"a","hunt_strike"))
-        self.assertFalse(sc.action(w,"a","hunt_strike"))
+        self.assertTrue(sc.submit(w,"a","hunt_strike"))
+        self.assertEqual(len(sc.queued(w,"a")),1)
         for _ in range(4):sc.tick(w,"a")
         self.assertEqual(s["pending"]["a"]["chain"],2)
         for _ in range(3):sc.tick(w,"a")
@@ -73,3 +73,32 @@ class SpatialCombatTests(unittest.TestCase):
         sc.tick(w,"a")
         self.assertEqual(s["target"],"a")
         self.assertLess(sc.distance(s["beast"],s["positions"]["a"]),5)
+
+    def test_fifo_commitment_and_limit(self):
+        w,s=self.setup_world()
+        self.assertTrue(sc.submit(w,"a","hunt_strike"))
+        for verb in ("hunt_strike","hunt_heavy","guard","hunt_evade"):
+            self.assertTrue(sc.submit(w,"a",verb))
+        self.assertFalse(sc.submit(w,"a","hunt_strike"))
+        self.assertEqual([c["verb"] for c in sc.queued(w,"a")],["hunt_strike","hunt_heavy","guard","hunt_evade"])
+        self.assertFalse(sc.move(w,"a",0,1))
+        saved=MapWorld.loads(w.dumps())
+        self.assertEqual(sc.queued(saved,"a"),sc.queued(w,"a"))
+        for _ in range(10):sc.tick(w,"a")
+        self.assertEqual(s["pending"]["a"]["chain"],2)
+        self.assertEqual([c["verb"] for c in sc.queued(w,"a")],["hunt_heavy","guard","hunt_evade"])
+    def test_single_press_leaves_time_to_react(self):
+        w,s=self.setup_world()
+        self.assertTrue(sc.submit(w,"a","hunt_strike"))
+        for _ in range(10):sc.tick(w,"a")
+        self.assertEqual(sc.queued(w,"a"),[])
+        self.assertEqual(sc.stage(w,"a"),"可行動")
+        self.assertTrue(sc.move(w,"a",-1,0))
+    def test_queue_interrupted_on_hit(self):
+        w,s=self.setup_world()
+        self.assertTrue(sc.submit(w,"a","hunt_strike"))
+        self.assertTrue(sc.submit(w,"a","hunt_heavy"))
+        s["swing"]={"target":"a","tile":[10,15],"due":1}
+        sc.tick(w,"a")
+        self.assertEqual(sc.queued(w,"a"),[])
+        self.assertNotIn("a",s["pending"])

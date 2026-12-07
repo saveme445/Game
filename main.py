@@ -55,6 +55,11 @@ class GameClient:
         self.overlay=None
         self.physical=PhysicalKeys()
         self.last_physical_move=0
+        self.combat_keys=set()
+        self.combat_releases={}
+        self.terrain_cache=None
+        self.render_samples=[]
+        self.last_render_report=0
         self.root.bind('<Escape>',self.escape)
         self.session=None
         self.actor="a"
@@ -314,8 +319,10 @@ class GameClient:
         self.canvas.pack(side="left",fill="both",expand=True)
         self.canvas.bind("<Configure>",lambda e:self.draw())
         self.canvas.bind("<Button-1>",self.click)
-        self.canvas.bind("<Button-3>",lambda e:self.combat_mouse(e,"guard"))
         self.canvas.bind("<KeyPress>",self.key)
+        self.canvas.bind("<KeyRelease>",self.key_release)
+        self.canvas.bind("<FocusOut>",self.clear_combat_keys,add="+")
+        self.terrain_cache=None
         bottom=tk.Frame(self.screen,bg=PANEL,padx=18,pady=11); bottom.pack(fill="x")
         self.hint=self.label(bottom,"",13,GOLD); self.hint.pack(anchor="w")
         self.toast=self.label(bottom,"",11,INK,wraplength=850,justify="left"); self.toast.pack(anchor="w",pady=(4,2))
@@ -359,12 +366,12 @@ class GameClient:
     def choices(self):
         return interaction_choices(self.world,self.scene(),self.position,self.actor,self.selected)
 
-    def refresh(self):
+    def refresh(self,combat_frame=False):
         if not hasattr(self,"canvas") or not self.canvas.winfo_exists(): return
         c=self.hero
         self.time_label.config(text=dl.time_label(self.world.minute)+"  |  "+("村落廣場" if c.location==HOME and self.world.settlement is not None else PLACES[c.location]))
         self.clock_hint.config(text="戰鬥中｜時間 ×1" if spatial.active(self.world) and c.location==WILD else f"時間 ×{self.clock_speed.get()} · {24/self.clock_speed.get():g} 分/日")
-        self.refresh_guide()
+        if not combat_frame:self.refresh_guide()
         h=hunt.view(self.world,self.actor)
         if self.conversation and self.conversation["window"].winfo_exists():
             target=self.conversation["target"]
@@ -375,12 +382,24 @@ class GameClient:
             remaining=max(0,h["dawn"]-self.world.minute)
             warning="｜察覺攻擊準備" if h["incoming"] else ""
             queued="｜攻擊蓄力中" if h["attack_due"] is not None else ""
-            self.hunt_status.config(text=f"{h['beast_name'] or '追捕'}｜距黎明 {remaining//60}h {remaining%60}m"+("\n"+spatial.status(self.world,self.actor) if spatial.active(self.world) else warning+queued))
+            queue_text=""
+            if spatial.active(self.world):
+                q=spatial.queued(self.world,self.actor)
+                queue_text="\n待執行："+(" → ".join(spatial.COMMAND_LABEL[c["verb"]] for c in q) if q else "無")
+            self.hunt_status.config(text=f"{h['beast_name'] or '追捕'}｜距黎明 {remaining//60}h {remaining%60}m"+("\n"+spatial.status(self.world,self.actor)+queue_text if spatial.active(self.world) else warning+queued))
             awake=self.world.current_activity(self.actor)=="awake"
             for v,b in self.hunt_buttons.items():
                 legal=spatial.available(self.world,self.actor,v) if spatial.state(self.world) else awake and (h["can_evade"] if v=="hunt_evade" else c.stamina>=2 if v=="guard" else h["danger"] and h["strike_ready"] and c.stamina>=(14 if v=="hunt_heavy" else 8))
                 b.config(state="normal" if legal else "disabled")
         elif self.hunt_bar.winfo_manager(): self.hunt_bar.pack_forget()
+        if combat_frame:
+            for key,value,cap in (("hp",c.hp,100),("stamina",c.stamina,c.max_stamina)):
+                val,bar,col=self.stats[key]
+                val.config(text=f"{value:.0f} / {cap:.0f}")
+                bar.delete("all")
+                bar.create_rectangle(0,0,max(1,bar.winfo_width())*min(1,value/max(1,cap)),8,fill=col,outline="")
+            self.draw()
+            return
         activity=self.world.current_activity(self.actor)
         self.rest_button.config(text="R  中斷勞役" if activity=="labor" else "R  結束休息" if activity!="awake" else "R  休息")
         self.chat_preview.config(text=chat_text(self.chat_log[-1]) if self.chat_log else "尚無對話")
@@ -498,7 +517,7 @@ class GameClient:
     def draw(self):
         cv=self.canvas
         if not cv.winfo_exists(): return
-        cv.delete("all")
+        started=time.perf_counter()
         w,h=cv.winfo_width(),cv.winfo_height()
         if min(w,h)<10: return
         s=self.scene()
@@ -514,31 +533,39 @@ class GameClient:
         def txt(x,y,t,col=INK,fs=.36):
             cv.create_text(ox+x*size,oy+y*size,text=t,fill=col,font=(FONT,max(12,int(size*fs)),"bold"))
         form=night.form(self.world) if self.hero.location==WILD else None
-        rect(0,0,WIDTH,HEIGHT,night.COLORS[form][0] if form else "#64845c" if outdoor else "#a58b68")
-        for y in range(HEIGHT):
-            for x in range(WIDTH):
-                q=(x*17+y*31)%11
-                if outdoor and q<4: rect(x+.12,y+.18,x+.25,y+.31,"#759168")
-                if not outdoor: rect(x,y+.92,x+1,y+.97,"#8c7558")
-        # Decorative paths are traversable; collision remains the engine adapter's objects.
-        if outdoor:
-            rect(0,14.94,WIDTH,17.08,"#8c8c65")
-            rect(0,15.08,WIDTH,16.94,"#b4a27a")
-            rect(12,11.8,14,16,"#b4a27a")
-            for x in range(WIDTH):
-                rect(x+.15,15.33+(x%3)*.43,x+.28,15.42+(x%3)*.43,"#a18f70")
-        if form:
-            for x,y in night.tiles(self.world):
-                rect(x+.06,y+.06,x+.94,y+.94,night.COLORS[form][1])
-            txt(WIDTH/2,.6,night.NAMES[form]+"｜注意暴露時間",GOLD,.52)
-        elif self.hero.location==HOME and night.form(self.world):
-            txt(WIDTH/2,.6,"教會結界・村內地貌穩定",GOLD,.48)
-        for dest,(x,y) in s["doors"].items():
-            rect(x-.1,y-.15,x+1.1,y+1,"#3a4b4c")
-            rect(x+.12,y+.05,x+.88,y+.97,"#756044")
-            txt(x+.5,y-.3,"我的家" if dest==ROOMS[0] and self.world.settlement is not None else PLACES[dest],GOLD)
-        if s["field_gate"]:
-            x,y=s["field_gate"]; rect(x,y,x+1,y+1,"#8b714a"); txt(x+.5,y+.5,"田",GOLD)
+        cache=(str(cv),w,h,self.hero.location,form,tuple(sorted(night.tiles(self.world))) if form else (),lit("#64845c"),lit("#b4a27a"),tuple(s["doors"].items()),s["field_gate"],bool(night.form(self.world)))
+        if cache!=self.terrain_cache:
+            cv.delete("all")
+            self.terrain_cache=cache
+            rect(0,0,WIDTH,HEIGHT,night.COLORS[form][0] if form else "#64845c" if outdoor else "#a58b68")
+            for y in range(HEIGHT):
+                for x in range(WIDTH):
+                    q=(x*17+y*31)%11
+                    if outdoor and q<4: rect(x+.12,y+.18,x+.25,y+.31,"#759168")
+                    if not outdoor: rect(x,y+.92,x+1,y+.97,"#8c7558")
+            # Decorative paths are traversable; collision remains the engine adapter's objects.
+            if outdoor:
+                rect(0,14.94,WIDTH,17.08,"#8c8c65")
+                rect(0,15.08,WIDTH,16.94,"#b4a27a")
+                rect(12,11.8,14,16,"#b4a27a")
+                for x in range(WIDTH):
+                    rect(x+.15,15.33+(x%3)*.43,x+.28,15.42+(x%3)*.43,"#a18f70")
+            if form:
+                for x,y in night.tiles(self.world):
+                    rect(x+.06,y+.06,x+.94,y+.94,night.COLORS[form][1])
+                txt(WIDTH/2,.6,night.NAMES[form]+"｜注意暴露時間",GOLD,.52)
+            elif self.hero.location==HOME and night.form(self.world):
+                txt(WIDTH/2,.6,"教會結界・村內地貌穩定",GOLD,.48)
+            for dest,(x,y) in s["doors"].items():
+                rect(x-.1,y-.15,x+1.1,y+1,"#3a4b4c")
+                rect(x+.12,y+.05,x+.88,y+.97,"#756044")
+                txt(x+.5,y-.3,"我的家" if dest==ROOMS[0] and self.world.settlement is not None else PLACES[dest],GOLD)
+            if s["field_gate"]:
+                x,y=s["field_gate"]; rect(x,y,x+1,y+1,"#8b714a"); txt(x+.5,y+.5,"田",GOLD)
+            cv.addtag_all("terrain_cache")
+        else:
+            for item in cv.find_withtag("dynamic"):cv.delete(item)
+        # Tag only newly rendered objects and effects at the end of this frame.
         for oid,(x,y) in s["objects"].items():
             o=self.world.objects[oid]; kind=o["kind"]
             if kind=="farm_plot":
@@ -649,7 +676,7 @@ class GameClient:
                 txt(x+.5,y-.75-(2-(expiry-now))*.22,caption,color,.52)
         opts=self.choices()
         rest=self.world.current_activity(self.actor)
-        self.hint.config(text="左鍵 / J 攻擊　K 重擊　右鍵 / L 防禦　空白 翻滾　Tab 鎖定" if spatial.active(self.world) and self.hero.location==WILD else "R · 結束睡眠或休息" if rest!="awake" else "E  ·  "+opts[0]["label"] if opts else "靠近物件、門口或村民，即可互動")
+        self.hint.config(text="J 普攻　K 重擊　L 防禦　空白 翻滾　Tab 鎖定" if spatial.active(self.world) and self.hero.location==WILD else "R · 結束睡眠或休息" if rest!="awake" else "E  ·  "+opts[0]["label"] if opts else "靠近物件、門口或村民，即可互動")
         if opts:
             x,y=opts[0]["tile"]
             rect(x-.05,y-.05,x+1.05,y+1.05,"",GOLD)
@@ -659,14 +686,20 @@ class GameClient:
                 backdrop=cv.create_rectangle(bb[0]-7,bb[1]-4,bb[2]+7,bb[3]+4,fill=BG,outline=GOLD)
                 cv.tag_lower(backdrop,item)
 
+        cv.addtag_withtag("dynamic","!terrain_cache")
+        self.render_samples.append((time.perf_counter()-started)*1000)
+        self.render_samples=self.render_samples[-120:]
+        if len(self.render_samples)==120 and time.monotonic()-self.last_render_report>=15:
+            samples=sorted(self.render_samples)
+            self.diagnostics.log("render_profile",median_ms=round(samples[60],2),p95_ms=round(samples[113],2),sample_count=len(samples))
+            self.last_render_report=time.monotonic()
+
     def click(self,event):
         if self.overlay is not None and self.overlay.winfo_exists(): return
         self.canvas.focus_set()
         if not hasattr(self,"transform"): return
         ox,oy,size=self.transform
         pos=(int((event.x-ox)//size),int((event.y-oy)//size))
-        if spatial.active(self.world) and self.hero.location==WILD:
-            return self.combat_mouse(event,"hunt_strike")
         scene=self.scene()
         if pos==scene["field_gate"] and reachable(scene,self.position,{"action":"farm"},self.world):
             self.farm_panel(); return
@@ -684,6 +717,19 @@ class GameClient:
             self.refresh();self.canvas.focus_set()
         return "break"
 
+    def clear_combat_keys(self,event=None):
+        for job in self.combat_releases.values():
+            self.root.after_cancel(job)
+        self.combat_releases.clear();self.combat_keys.clear()
+
+    def key_release(self,event):
+        k=event.keysym.lower()
+        if k in ("j","k","l","space","tab") and k in self.combat_keys:
+            if k in self.combat_releases:self.root.after_cancel(self.combat_releases[k])
+            def release():
+                self.combat_keys.discard(k);self.combat_releases.pop(k,None)
+            self.combat_releases[k]=self.root.after_idle(release)
+
     def combat_mouse(self,event,verb):
         if not self.session or self.overlay is not None or self.hero.location!=WILD or not spatial.active(self.world) or not hasattr(self,"transform"):return
         self.scene()
@@ -697,8 +743,12 @@ class GameClient:
         if spatial.active(self.world) and self.hero.location==WILD:
             self.scene()
             if self.world.current_activity(self.actor)!="awake":self.rest_or_wake()
-            ok=spatial.action(self.world,self.actor,verb,direction if direction is not None else self.combat_facing if verb=="hunt_evade" else None)
-            if ok:self.refresh()
+            # Freeze the intended direction for each key press, unless using target lock.
+            cs=spatial.state(self.world)
+            face=direction if direction is not None else self.combat_facing if verb=="hunt_evade" else None if cs["locks"].get(self.actor) else cs["facing"].get(self.actor)
+            ok=spatial.submit(self.world,self.actor,verb,face)
+            if ok:self.refresh(combat_frame=True)
+            elif len(spatial.queued(self.world,self.actor))>=spatial.QUEUE_MAX:self.notice("指令佇列已滿，等待目前動作完成。")
             if self.overlay is None:self.canvas.focus_set()
             return ok
         return self.act({"action":verb})
@@ -729,6 +779,15 @@ class GameClient:
     def key(self,event):
         k=event.keysym.lower()
         if self.overlay is not None and self.overlay.winfo_exists(): return
+        # Tk key events preserve rapid press order; physical polling handles held movement only.
+        if k in ("j","k","l","space","tab") and spatial.active(self.world) and self.hero.location==WILD:
+            job=self.combat_releases.pop(k,None)
+            if job is not None:self.root.after_cancel(job)
+            if k in self.combat_keys:return "break"
+            self.combat_keys.add(k)
+            if k=="tab":return self.toggle_combat_lock()
+            self.combat_input({"j":"hunt_strike","k":"hunt_heavy","l":"guard","space":"hunt_evade"}[k])
+            return "break"
         if self.physical.available and k in self.physical.CODES: return "break"
         dirs={"w":"up","s":"down","a":"left","d":"right","up":"up","down":"down","left":"left","right":"right"}
         if k in dirs and self.hero.hp>0:
@@ -869,10 +928,6 @@ class GameClient:
             if direction:
                 if self.world.current_activity(self.actor)!="awake": self.rest_or_wake()
                 self.move_player(direction,sprint="shift" in held); self.last_physical_move=now
-        if self.hero.location==WILD and spatial.active(self.world):
-            if "tab" in pressed:self.toggle_combat_lock()
-            for k,verb in (("j","hunt_strike"),("k","hunt_heavy"),("l","guard"),("space","hunt_evade")):
-                if k in pressed:self.combat_input(verb);break
         for k,fn in (("e",self.interact),("f",lambda:self.act({"action":"eat"})),("r",self.rest_or_wake),("t",self.harvest_selected),("b",self.show_bag)):
             if k in pressed:
                 fn(); break
@@ -1497,7 +1552,7 @@ class GameClient:
                 self.last_combat_tick=now if now-self.last_combat_tick>.3 else self.last_combat_tick+elapsed_ticks*spatial.TICK_SECONDS
                 for _ in range(elapsed_ticks):spatial.tick(self.world,self.actor)
                 if self.hero.location==WILD:
-                    self.refresh()
+                    self.refresh(combat_frame=True)
         else:self.last_combat_tick=now
         if now-self.last_walk<.22: return
         self.last_walk=now

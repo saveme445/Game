@@ -15,6 +15,9 @@ DIRS=((1,0),(-1,0),(0,1),(0,-1))
 CHAIN=((8,4,10,1,1.0),(7,3,8,1,1.15),(10,5,13,2,1.4))
 HEAVY=(14,8,18,2,1.0)
 ATTACKS={"hunt_strike":CHAIN[0],"hunt_heavy":HEAVY}
+COMMANDS=("hunt_strike","hunt_heavy","guard","hunt_evade")
+QUEUE_MAX=4  # four waiting, plus one current action
+COMMAND_LABEL={"hunt_strike":"J 普攻","hunt_heavy":"K 重擊","guard":"L 防禦","hunt_evade":"空白 閃避"}
 EXTRA=("facing","locks","chain","buffer","dodge","stagger","last_action","sprint","trail")
 def state(w):
     return (w.settlement or {}).get("hunt",{}).get("spatial")
@@ -27,6 +30,12 @@ def enable(w):
         h["windup"]=None; h["strikes"].clear(); h["strike_styles"].clear()
     for key in EXTRA:h["spatial"].setdefault(key,{})
     h["spatial"].setdefault("beast_moves",0)
+    migrate_buffer(h["spatial"])
+def migrate_buffer(s):
+    for cid,v in list(s["buffer"].items()):
+        if isinstance(v,str):s["buffer"][cid]=[{"verb":v,"direction":None}]
+def queued(w,cid):
+    return state(w)["buffer"].get(cid,[])
 def active(w):
     h=(w.settlement or {}).get("hunt",{})
     return state(w) is not None and h.get("phase")=="active" and night_world.form(w) is not None and h.get("beast_hp",0)>0
@@ -72,7 +81,8 @@ def beast_cells(s):
 def status(w,cid):
     s=state(w)
     if not s or cid not in s["positions"]:return ""
-    return stage(w,cid)+("｜已鎖定" if s["locks"].get(cid) else "｜自由瞄準")+("｜連段已預輸入" if cid in s["buffer"] else "")
+    q=queued(w,cid)
+    return stage(w,cid)+("｜已鎖定" if s["locks"].get(cid) else "｜自由面向")+f"｜待執行 {len(q)}/{QUEUE_MAX}"
 def terrain(w):
     blocked=set(night_world.tiles(w)) if night_world.form(w) in ("lava","swamp") else set()
     blocked.update(tuple(o["tile"]) for o in w.objects.values() if o["location"]==WILD and "tile" in o and o["state"] not in ("dropped","natural"))
@@ -122,7 +132,7 @@ def move(w,cid,dx,dy,sprint=False):
     s=state(w)
     if not active(w) or cid not in s["positions"] or (dx,dy) not in DIRS:return False
     t=s["tick"];c=w.characters[cid]
-    if c.hp<=0 or cid in s["pending"] or t<max(s["move_ready"].get(cid,0),s["ready"].get(cid,0),s["stagger"].get(cid,0),s["guard"].get(cid,0)):return False
+    if c.hp<=0 or cid in s["pending"] or queued(w,cid) or t<max(s["move_ready"].get(cid,0),s["ready"].get(cid,0),s["stagger"].get(cid,0),s["guard"].get(cid,0)):return False
     if not s["locks"].get(cid):set_facing(w,cid,(dx,dy))
     p=s["positions"][cid];n=(p[0]+dx,p[1]+dy)
     blocked=terrain(w)|{tuple(v) for k,v in s["positions"].items() if k!=cid}|{tuple(s["beast"])}
@@ -133,27 +143,33 @@ def move(w,cid,dx,dy,sprint=False):
     return True
 def available(w,cid,verb):
     s=state(w)
-    if not active(w) or not s or s["beast"] is None or cid not in s["positions"]:return False
+    return bool(active(w) and s and s["beast"] is not None and cid in s["positions"] and
+                verb in COMMANDS and w.characters[cid].hp>0 and
+                w.current_activity(cid)=="awake" and len(queued(w,cid))<QUEUE_MAX)
+def busy(s,cid):
+    t=s["tick"]
+    return cid in s["pending"] or t<max(s["ready"].get(cid,0),s["guard"].get(cid,0),s["stagger"].get(cid,0),s["dodge"].get(cid,0))
+def submit(w,cid,verb,direction=None):
+    """Accept intentional key edges in FIFO order. Never overwrite or skip earlier commands."""
+    if not available(w,cid,verb):return False
+    if direction is not None and tuple(direction) not in DIRS:return False
+    s=state(w);q=queued(w,cid)
+    if busy(s,cid) or q:
+        s["buffer"].setdefault(cid,[]).append({"verb":verb,"direction":list(direction) if direction is not None else None})
+        return True
+    return execute(w,cid,verb,direction)
+def action(w,cid,verb,direction=None):
+    # NPC direct action: same execution rules, no automatic queue spam.
+    return execute(w,cid,verb,direction)
+def flash(s,cid,text):s["flash"][cid]={"text":text,"until":s["tick"]+9}
+def execute(w,cid,verb,direction=None):
+    s=state(w)
+    if not active(w) or cid not in s["positions"] or verb not in COMMANDS or busy(s,cid):return False
     c=w.characters[cid];t=s["tick"]
     if c.hp<=0 or w.current_activity(cid)!="awake":return False
-    if t<max(s["stagger"].get(cid,0),s["dodge"].get(cid,0)):return False
-    ready=s["ready"].get(cid,0)
     if verb in ATTACKS:
-        spec,_=profile(s,cid,verb)
-        # One buffered command, only during the final 400ms of recovery.
-        return c.stamina>=spec[0] and t>=s["guard"].get(cid,0) and ((cid not in s["pending"] and t>=ready) or (ready-4<=t<ready and cid not in s["buffer"]))
-    if verb=="guard":return c.stamina>=2 and cid not in s["pending"] and t>=max(ready,s["guard"].get(cid,0))
-    if verb=="hunt_evade":return c.stamina>=4 and cid not in s["pending"] and t>=max(s["move_ready"].get(cid,0),ready-3)
-    return False
-def flash(s,cid,text):s["flash"][cid]={"text":text,"until":s["tick"]+9}
-def action(w,cid,verb,direction=None):
-    s=state(w)
-    if not available(w,cid,verb):return False
-    c=w.characters[cid];t=s["tick"]
-    if verb in ATTACKS:
-        if t<s["ready"].get(cid,0):
-            s["buffer"][cid]=verb;return True
         (cost,windup,recovery,reach,power),n=profile(s,cid,verb)
+        if c.stamina<cost:flash(s,cid,"體力不足");return False
         if direction is not None:set_facing(w,cid,direction)
         if s["locks"].get(cid):s["facing"][cid]=list(direction_to(s["positions"][cid],s["beast"]))
         facing=s["facing"].get(cid,list(direction_to(s["positions"][cid],s["beast"])))
@@ -164,9 +180,11 @@ def action(w,cid,verb,direction=None):
         s["last_action"][cid]=t
         return True
     if verb=="guard":
+        if c.stamina<2:flash(s,cid,"體力不足");return False
         c.stamina-=2;s["guard"][cid]=t+8;s["last_action"][cid]=t
         if direction is not None:set_facing(w,cid,direction)
         return True
+    if c.stamina<4:flash(s,cid,"體力不足");return False
     p=s["positions"][cid];b=s["beast"]
     blocked=terrain(w)|{tuple(v) for k,v in s["positions"].items() if k!=cid}|{tuple(b)}
     options=[]
@@ -180,7 +198,7 @@ def action(w,cid,verb,direction=None):
     c.stamina-=4;s["positions"][cid]=list(choice[2]);s["move_ready"][cid]=t+6
     s["dodge"][cid]=t+3;s["ready"][cid]=t+6;s["last_action"][cid]=t
     s["trail"][cid]={"from":list(p),"until":t+4}
-    s["pending"].pop(cid,None);s["buffer"].pop(cid,None);s["chain"].pop(cid,None)
+    s["pending"].pop(cid,None);s["chain"].pop(cid,None)
     flash(s,cid,"閃避");return True
 def tick(w,player_id):
     if not active(w):return
@@ -202,7 +220,7 @@ def tick(w,player_id):
         damage=combat_core.strike(w,h,cid,p["style"],p.get("power",1.0))
         flash(s,"beast",f"-{damage}")
         if h["beast_hp"]<=0:
-            s["swing"]=None;s["pending"].clear();s["target"]=None
+            s["swing"]=None;s["pending"].clear();s["buffer"].clear();s["target"]=None
             for oid in h.get("beast_drops",[]):
                 if oid in w.objects:w.objects[oid]["tile"]=list(s["beast"])
             w.sync();return
@@ -237,8 +255,14 @@ def tick(w,player_id):
         if not victims:flash(s,"beast","落空")
     ensure(w)
     for cid in list(s["positions"]):
-        if cid in s["buffer"] and t>=s["ready"].get(cid,0):
-            verb=s["buffer"].pop(cid);action(w,cid,verb)
+        q=queued(w,cid)
+        if q and not busy(s,cid):
+            cmd=q.pop(0)
+            if not q:s["buffer"].pop(cid,None)
+            if not execute(w,cid,cmd["verb"],cmd["direction"]):
+                # Failed resource/terrain requirement interrupts the chain visibly.
+                s["buffer"].pop(cid,None);s["chain"].pop(cid,None)
+                flash(s,cid,"連段中斷")
         c=w.characters[cid]
         if stage(w,cid)=="可行動" and t-s["last_action"].get(cid,-100)>=10:
             c.stamina=min(c.max_stamina,c.stamina+.3)
@@ -298,5 +322,9 @@ def validate(w,s):
     for key in EXTRA:
         if not isinstance(s[key],dict) or not set(s[key])<=set(w.characters):raise ValueError("Invalid spatial "+key)
     if any(not isinstance(v,list) or tuple(v) not in DIRS for v in s["facing"].values()):raise ValueError("Invalid facing")
-    if any(v not in ATTACKS for v in s["buffer"].values()):raise ValueError("Invalid buffered action")
+    migrate_buffer(s)
+    for q in s["buffer"].values():
+        if not isinstance(q,list) or not 1<=len(q)<=QUEUE_MAX:raise ValueError("Invalid combat queue")
+        for cmd in q:
+            if not isinstance(cmd,dict) or set(cmd)!={"verb","direction"} or cmd["verb"] not in COMMANDS or (cmd["direction"] is not None and (not isinstance(cmd["direction"],list) or tuple(cmd["direction"]) not in DIRS)):raise ValueError("Invalid queued command")
     if any(type(v) is not int or v<0 for key in ("dodge","stagger","last_action") for v in s[key].values()):raise ValueError("Invalid combat timer")
