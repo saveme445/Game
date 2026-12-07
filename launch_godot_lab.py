@@ -4,7 +4,7 @@ from pathlib import Path
 from datetime import datetime
 
 ROOT=Path(__file__).resolve().parent
-def run(godot,log_root,smoke=False,headless=False,model="basic",chapter_replay=False,exported=False,graphics=None,feedback=False,combat_demo=False):
+def run(godot,log_root,smoke=False,headless=False,model="basic",chapter_replay=False,exported=False,graphics=None,feedback=False,combat_demo=False,replay_file=None):
     engine=Path(godot).resolve(strict=True)
     # Unique directory avoids stale readiness files and log overwrites.
     run_dir=Path(log_root).resolve()/datetime.now().strftime("%Y%m%d-%H%M%S-%f")
@@ -17,7 +17,7 @@ def run(godot,log_root,smoke=False,headless=False,model="basic",chapter_replay=F
     bridge=None;client=None
     try:
         with (run_dir/"bridge.log").open("w",encoding="utf-8") as output:
-            bridge=subprocess.Popen([sys.executable,"-u",str(ROOT/"godot_bridge.py"),"--port","0","--ready-file",str(ready),"--save-dir",str(run_dir/"Saves" if smoke or chapter_replay else run_dir.parent.parent/"Saves"),"--model","basic" if smoke or chapter_replay else model]+(["--smoke-fixture"] if smoke else [])+(["--chapter-replay"] if chapter_replay else [])+report_args,cwd=ROOT,stdout=output,stderr=subprocess.STDOUT,creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0) if exported else 0)
+            bridge=subprocess.Popen([sys.executable,"-u",str(ROOT/"godot_bridge.py"),"--port","0","--ready-file",str(ready),"--save-dir",str(run_dir/"Saves" if smoke or chapter_replay else run_dir.parent.parent/"Saves"),"--model","basic" if smoke or chapter_replay else model]+(["--smoke-fixture"] if smoke else [])+(["--chapter-replay"] if chapter_replay else [])+report_args+(["--replay-file",str(Path(replay_file).resolve())] if replay_file else []),cwd=ROOT,stdout=output,stderr=subprocess.STDOUT,creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0) if exported else 0)
             deadline=time.monotonic()+15
             while not ready.is_file():
                 if bridge.poll() is not None:raise RuntimeError(f"Python bridge exited {bridge.returncode}")
@@ -74,5 +74,5 @@ def run(godot,log_root,smoke=False,headless=False,model="basic",chapter_replay=F
                 try:proc.wait(timeout=5)
                 except subprocess.TimeoutExpired:proc.kill();proc.wait()
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("--godot",required=True);p.add_argument("--logs",required=True);p.add_argument("--smoke",action="store_true");p.add_argument("--headless",action="store_true");p.add_argument("--model",default="basic");p.add_argument("--chapter-replay",action="store_true");p.add_argument("--combat-demo",action="store_true");a=p.parse_args()
-    sys.exit(run(a.godot,a.logs,a.smoke,a.headless,a.model,a.chapter_replay,combat_demo=a.combat_demo))
+    p=argparse.ArgumentParser();p.add_argument("--godot",required=True);p.add_argument("--logs",required=True);p.add_argument("--smoke",action="store_true");p.add_argument("--headless",action="store_true");p.add_argument("--model",default="basic");p.add_argument("--chapter-replay",action="store_true");p.add_argument("--combat-demo",action="store_true");p.add_argument("--replay-file");a=p.parse_args()
+    sys.exit(run(a.godot,a.logs,a.smoke,a.headless,a.model,a.chapter_replay,combat_demo=a.combat_demo,replay_file=a.replay_file))

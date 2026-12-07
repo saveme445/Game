@@ -857,6 +857,16 @@ func _unhandled_key_input(event):
 		if DisplayServer.get_name()!="headless":
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if DisplayServer.window_get_mode()==DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)
 		return
+	if snapshot.has("replay_info"):
+		if code==KEY_SPACE:send_command({"action":"replay_pause"})
+		elif code==KEY_LEFT:send_command({"action":"replay_seek","offset":-50})
+		elif code==KEY_RIGHT:send_command({"action":"replay_seek","offset":50})
+		elif code==KEY_1:send_command({"action":"replay_speed","speed":0.5})
+		elif code==KEY_2:send_command({"action":"replay_speed","speed":1})
+		elif code==KEY_3:send_command({"action":"replay_speed","speed":2})
+		elif code==KEY_4:send_command({"action":"replay_speed","speed":4})
+		elif code==KEY_ESCAPE:get_tree().quit()
+		return
 	if snapshot.get("observer","off")!="off":
 		if code==KEY_F11:send_command({"action":"observer_pause"})
 		elif code==KEY_F12:send_command({"action":"observer_takeover"})
@@ -1465,6 +1475,11 @@ func _draw():
 		text_at(Vector2(34,594),str(snapshot.get("observer_note",""))+"｜移動 "+str(snapshot.get("observer_moves",0))+"／拉距 "+str(snapshot.get("observer_retreats",0))+"／施法 "+str(snapshot.get("observer_casts",0)),16,Color("#efd39b"))
 		text_at(Vector2(34,620),"F11 暫停／繼續     F5 返回" if snapshot.get("observer")=="duel" else "F11 暫停／繼續     F12 接管主角     F5 返回",18)
 		if snapshot.get("observer_paused",false):text_at(Vector2(304,115),"觀察已暫停",24,Color("#efd39b"))
+	if snapshot.has("replay_info"):
+		var r:Dictionary=snapshot["replay_info"]
+		draw_rect(Rect2(24,570,918,66),Color("#18232b"))
+		text_at(Vector2(34,594),"戰鬥回放 %.1f / %.1f 秒  ×%s %s" % [float(r["index"])/10,float(r["frames"]-1)/10,str(r["speed"]),"暫停" if r["paused"] else ""],17)
+		text_at(Vector2(34,620),"Space 暫停｜左右鍵 ±5秒｜1~4 倍速｜Esc 離開",16)
 	if snapshot.get("chapter",false):
 		draw_chapter_hud()
 	if snapshot.get("hp",100)<=0 and death_pose_done.get(snapshot.get("actor","a"),false):

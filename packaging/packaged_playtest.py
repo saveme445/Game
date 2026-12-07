@@ -40,6 +40,7 @@ def main():
     p.add_argument("--configure",action="store_true")
     p.add_argument("--feedback",action="store_true")
     p.add_argument("--check-update",action="store_true")
+    p.add_argument("--replay-file",type=Path)
     a=p.parse_args()
     root=Path(__file__).resolve().parent.parent
     default_data=root/"Data" if (root/"portable.flag").is_file() else Path(os.environ["LOCALAPPDATA"])/"Clausus"/"CombatLab"
@@ -76,7 +77,7 @@ def main():
         oldout,olderr=sys.stdout,sys.stderr
         sys.stdout=sys.stderr=log
         try:
-            result=run(root/"Clausus.exe",logs,smoke=a.smoke,headless=a.headless,model="basic",exported=True,graphics=graphics_settings(data),feedback=feedback)
+            result=run(root/"Clausus.exe",logs,smoke=a.smoke,headless=a.headless,model="basic",exported=True,graphics=graphics_settings(data),feedback=feedback,replay_file=a.replay_file)
         except Exception:
             traceback.print_exc();result=1
         finally:
