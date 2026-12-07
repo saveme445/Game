@@ -31,6 +31,8 @@ def candidates(v, style):
     stamina=v["stamina"]; hp=v["hp"]
     missing= max(0,v["max_stamina"]-stamina)
     existing_cast=v.get("cast") or v.get("magic_queue")
+    import tactical_profiles as tuning
+    weights=tuning.weights(v)
     rows=[]
     for spec in v.get("tactical_spells",[]):
         k=spec["id"]; mana=spec["mana"]; ticks=spec["ticks"]
@@ -62,7 +64,7 @@ def candidates(v, style):
         elif spec.get("mode") in ("field","stored_field","breeze"):gate="partial effect not equivalent"
         elif raw<=0:gate=reason
         # Keep a reserve and prefer lower-latency cast when the threat is close.
-        score=raw-1.15*mana-(.8 if d<=3 else .35)*ticks
+        score=raw*weights[tuning.category(k)]-weights["mana"]*mana-weights["time"]*(.8 if d<=3 else .35)*ticks
         if hybrid and spec["hands"] and d<=reach+1:score-=16
         if d<=2 and spec["hands"]:score-=22
         rows.append(dict(id=k,action=spec["action"],score=round(score,2),reason=gate or reason,eligible=gate is None))
@@ -73,7 +75,8 @@ def select(v,style,lanes,note):
     # Preserve true emergency escape, including shadow step.
     if any(a["action"]=="shadow_step" for a in lanes["magic"]):return lanes,note,rows
     lanes["magic"]=[]
-    best=next((x for x in rows if x["eligible"] and x["score"]>=12),None)
+    from tactical_profiles import weights
+    best=next((x for x in rows if x["eligible"] and x["score"]>=weights(v)["minimum"]),None)
     if best:
         lanes["magic"]=[{"action":best["action"],"spell":best["id"]}]
         note += "｜效用術式："+best["id"]

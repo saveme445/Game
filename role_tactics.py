@@ -34,6 +34,14 @@ def apply(v,lanes,note,style):
     if kit=="dagger" and not v.get("beast_open"):options=options[::-1]
     if kit=="spear" and not swing:options=options[::-1]
     if kit=="staff" and swing:options=options[::-1]
+    from tactical_profiles import weights
+    preference=weights(v)["physical"]
+    if preference=="fast":
+        fast={"greatsword":"great_pommel","dagger":"dagger_flurry","staff":"staff_jab","short_sword":"sword_double","spear":"spear_stop"}
+        options.sort(key=lambda k:k!=fast.get(kit))
+    elif preference=="control":
+        control={"greatsword":"great_break","dagger":"dagger_backcut","staff":"staff_push","spear":"spear_sweep"}
+        options.sort(key=lambda k:k!=control.get(kit))
     verb=next((k for k in options if d<=TECHNIQUES[k][5] and v["stamina"]>=10),None)
     if verb is None and d<={"spear":3,"short_sword":2,"greatsword":2,"staff":2}.get(kit,1):verb="hunt_strike"
     if verb:

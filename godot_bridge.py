@@ -283,14 +283,16 @@ class Lab:
                 if self.tactical_policy=="classic":
                     import classic_tactics
                     self.observer_plan,self.observer_note=classic_tactics.plan(view,self.observer)
-                if self.tactical_policy=="utility":
+                if self.tactical_policy=="utility" or self.tactical_policy.startswith("tuned:"):
+                    from tactical_profiles import name
+                    view["tuning"]=name(self.tactical_policy)
                     self.observer_plan,self.observer_note,self.tactical_audit=lab_tactical.select(view,self.observer,self.observer_plan,self.observer_note)
                     import role_tactics
                     self.observer_plan,self.observer_note=role_tactics.apply(view,self.observer_plan,self.observer_note,self.observer)
                 if s.get("terrain_v2") and not view.get("beast") and not any(x["hostile"] for x in view["people"]):
                     import duel_field
                     self.observer_plan,self.observer_note=duel_field.search(view)
-                if self.tactical_policy in ("utility","classic","bt"):
+                if self.tactical_policy in ("utility","classic","bt") or self.tactical_policy.startswith("tuned:"):
                     import ranged_support
                     self.observer_plan,self.observer_note=ranged_support.augment(view,self.observer_plan,self.observer_note)
                 self.decision_log=[]

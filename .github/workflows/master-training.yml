@@ -1,0 +1,26 @@
+name: Actual tactical weight learning and balance
+on:
+  push:
+    branches: ['dev/alpha11-tactical-training']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  train:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [pve,pvp]
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest -v test_combat_bt test_battle_terrain test_huge_arena
+      - run: python master_training.py --mode ${{ matrix.mode }} --out experience
+      - uses: actions/upload-artifact@v4
+        with:
+          name: master-experience-${{ matrix.mode }}
+          path: experience/experience.json

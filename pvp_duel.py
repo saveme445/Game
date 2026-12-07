@@ -74,16 +74,18 @@ def step(lab):
         if duel["policies"][cid]=="classic":
             import classic_tactics
             lanes,note=classic_tactics.plan(v,style)
-        if duel["policies"][cid]=="utility":
+        if duel["policies"][cid]=="utility" or duel["policies"][cid].startswith("tuned:"):
+            from tactical_profiles import name
+            v["tuning"]=name(duel["policies"][cid])
             lanes,note,_=lab_tactical.select(v,style,lanes,note);lanes,note=role_tactics.apply(v,lanes,note,style)
         if s.get("duel_field"):
             import duel_field
-            if duel["policies"][cid] in ("utility","classic","bt"):lanes,note=duel_field.augment(v,lanes,note)
+            if (duel["policies"][cid] in ("utility","classic","bt") or duel["policies"][cid].startswith("tuned:")):lanes,note=duel_field.augment(v,lanes,note)
             elif not any(x["hostile"] for x in v["people"]):lanes,note=duel_field.search(v)
         if duel["builds"][cid]=="lancer":
             for a in lanes["operation"]:
                 if a["action"]=="move_intent" and a["direction"]!=[0,0]:a["sprint"]=True
-        if duel["policies"][cid] in ("utility","classic","bt"):
+        if (duel["policies"][cid] in ("utility","classic","bt") or duel["policies"][cid].startswith("tuned:")):
             import ranged_support
             lanes,note=ranged_support.augment(v,lanes,note)
         plans[cid]=lanes;duel["notes"][cid]=note

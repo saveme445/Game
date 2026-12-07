@@ -7,7 +7,7 @@ import spatial_combat as sc, pvp_duel, arena_monsters
 from pvp_trials import run as duel
 from experience_digest import summarize
 
-def hunt_trial(role,monster,policy,seed,opening):
+def hunt_trial(role,monster,policy,seed,opening,limit=600):
     l=Lab(lobby=True,seed=seed);l.tactical_policy=policy
     for action,value in (("lab_preset",role),("lab_kit",pvp_duel.BUILDS[role]),("lab_monster",monster)):
         assert l.command({"action":action,"id":value})
@@ -15,13 +15,13 @@ def hunt_trial(role,monster,policy,seed,opening):
     s=sc.state(l.w);h=l.w.settlement["hunt"];c=l.w.characters["a"]
     if role in ("lancer","vanguard","archer","sniper"):l.observer="blade"
     events=Counter();cursor=len(l.w.life_events);actions=Counter();dist=0;n=0
-    for _ in range(600):
+    for _ in range(limit):
         if c.hp<=0 or h["beast_hp"]<=0:break
         l.step()
         events.update(e["type"] for e in l.w.life_events[cursor:]);cursor=len(l.w.life_events)
         actions.update(a["command"]["action"] for a in l.decision_log if a["accepted"])
         if "a" in s["positions"]:dist+=sc.distance(s["positions"]["a"],s["beast"]);n+=1
-    return {"preset":role,"monster":monster,"policy":policy,"opening":opening,"seed":seed,"result":"player_win" if h["beast_hp"]<=0 else "monster_win" if c.hp<=0 else "timeout","hp":c.hp,"beast_hp":h["beast_hp"],"shots":events["arrow_release"],"hits":events["arrow_hit"],"monster_hits":events["beast_encounter"],"mean_distance":round(dist/max(n,1),2),"ticks":s["tick"]}
+    return {"preset":role,"monster":monster,"policy":policy,"opening":opening,"seed":seed,"result":"player_win" if h["beast_hp"]<=0 else "monster_win" if c.hp<=0 else "timeout","hp":c.hp,"beast_hp":h["beast_hp"],"shots":events["arrow_release"],"hits":events["arrow_hit"],"monster_hits":events["beast_encounter"],"mean_distance":round(dist/max(n,1),2),"ticks":s["tick"],"actions":dict(actions),"magic_events":{k:v for k,v in events.items() if "magic" in k or "cast" in k}}
 
 def main():
     p=argparse.ArgumentParser();p.add_argument("--mode",choices=["pvp","pve"],required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--engine",required=True);a=p.parse_args();a.out.mkdir(parents=True,exist_ok=False)
