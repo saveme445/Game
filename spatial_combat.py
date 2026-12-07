@@ -150,6 +150,9 @@ def pending_cells(w,s,cid,p):
         cells={(x+dx*i-dy*j,y+dy*i+dx*j) for i in (1,2) for j in (-1,0,1)}
     elif p.get("verb")=="staff_circle":
         cells={(origin[0]+dx,origin[1]+dy) for dx,dy in DIRS}
+    if s.get("terrain_v2"):
+        import battle_terrain
+        return battle_terrain.contact(s,origin,cells)[0]
     return {q for q in cells if legal(q,terrain(w),dimensions(s))}
 def beast_cells(s):
     swing=s["swing"]
@@ -232,6 +235,11 @@ def move(w,cid,dx,dy,sprint=False):
         other=next((k for k,v in s["positions"].items() if k!=cid and tuple(v)==n),None)
         if not (s.get("chapter_scene") and not beast_present(w) and other and n not in terrain(w) and not busy(s,cid) and not busy(s,other) and s.get("hostile",{}).get(other)!=cid and s.get("hostile",{}).get(cid)!=other):return False
         s["positions"][other]=list(p)
+    terrain_extra=0
+    if s.get("terrain_v2"):
+        import battle_terrain
+        terrain_extra=battle_terrain.move_extra(s,p,n)
+        if terrain_extra is None:return False
     sprint=bool(sprint and c.stamina>=1)
     if s.get("responsive") and not magic.allow_move(w,s,cid,sprint):
         # Movement wins a real resource conflict, not an attempted walk into a wall.
@@ -243,7 +251,7 @@ def move(w,cid,dx,dy,sprint=False):
     if (cid=="a" or s.get("duel")) and s.get("lab_custom_stats"):
         speed_ticks=-1 if c.effective("SPD")>=75 else 1 if c.effective("SPD")<35 else 0
         if c.effective("BAL")>=75:burden_ticks=max(0,burden_ticks-1)
-    extra=burden_ticks+speed_ticks+(2 if fusion.active(s,n,"ice") else 0)
+    extra=terrain_extra+burden_ticks+speed_ticks+(2 if fusion.active(s,n,"ice") else 0)
     s.setdefault("moved_at",{})[cid]=t
     s["positions"][cid]=list(n);s["move_ready"][cid]=t+max(1,(1 if sprint else 2)+extra-(1 if magic.active_effect(s,cid,"stride") else 0))
     cost=(1+load if sprint else load*.5)
@@ -297,7 +305,7 @@ def execute(w,cid,verb,direction=None):
     c=w.characters[cid];t=s["tick"]
     if c.hp<=0 or w.current_activity(cid)!="awake" or not magic.allow_physical(w,s,cid,verb):return False
     if verb in WEAPON_TECHNIQUES and not weapon_technique_allowed(w,s,cid,verb):return False
-    if verb=="sniper_shot" and cid not in s.get("sniper_actors",[]):return False
+    if verb=="sniper_shot" and (cid not in s.get("sniper_actors",[]) or (s.get("terrain_v2") and c.skills.get("elevation_sense",0)<40)):return False
     if verb in ATTACKS:
         if ranged.equipped(w,s,cid) and verb not in ranged.SPECS:return False
         if verb in ranged.SPECS and not ranged.ammo(w,cid):flash(s,cid,"箭矢不足");return False
@@ -434,6 +442,17 @@ def tick(w,player_id):
         facing=p.get("facing",[1,0])
         origin=s["positions"][cid] if s.get("responsive") else p["origin"]
         cells=pending_cells(w,s,cid,p)
+        if s.get("terrain_v2"):
+            import battle_terrain
+            raw=attack_cells(origin,facing,p.get("reach",1),p.get("wide",False),dimensions(s))
+            _,obstacles=battle_terrain.contact(s,origin,raw)
+            if obstacles:
+                strength=c.effective("STR");amount=round(strength*p.get("power",1)*.5)
+                for obstacle in sorted(obstacles):
+                    result=battle_terrain.damage(w,s,cid,obstacle,amount)
+                    if result=="武器撞擊" and p.get("verb") in ("great_cleave","great_break","hunt_heavy"):
+                        s["ready"][cid]=max(s["ready"].get(cid,0),t+8)
+                flash(s,cid,"武器碰撞地形")
         presentation.emit(s,"strike",cid,origin=list(origin),facing=list(facing),reach=p.get("reach",1),heavy=p["style"]=="heavy",verb=p.get("verb","hunt_strike"),cells=[list(q) for q in sorted(cells)])
         if not s.get("responsive") and s["positions"][cid]!=p["origin"]:
             flash(s,cid,"揮空");continue

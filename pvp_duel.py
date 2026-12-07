@@ -4,7 +4,7 @@ from collections import Counter
 import spatial_combat as sc,parallel_magic as magic,lab_builds,lab_observer,lab_tactical,role_tactics
 import equipment_model as gear
 from game import WILD
-BUILDS={"vanguard":"greatsword","skirmisher":"dagger","arcanist":"staff","spellblade":"short_sword","archer":"bow","sniper":"bow"}
+BUILDS={"vanguard":"greatsword","skirmisher":"dagger","arcanist":"staff","spellblade":"short_sword","archer":"bow","sniper":"bow","lancer":"spear"}
 def configure(lab,build_a="spellblade",build_b="archer",policy_a="baseline",policy_b="utility",opening="near",swap=False):
     w=lab.w;s=sc.state(w);s["duel"]=True;s["lab_custom_stats"]=True;s["lab_talent"]="none"
     # Same initial attributes/conditioning/skills/resources except declared preset.
@@ -13,6 +13,7 @@ def configure(lab,build_a="spellblade",build_b="archer",policy_a="baseline",poli
     for cid,preset in (("a",build_a),("b",build_b)):
         c=w.characters[cid];c.attributes=dict(attrs);c.conditioning={k:1. for k in attrs};c.skills={"blade":30,"archery":30}
         c.location=WILD;c.hp=100;c.stress=0;c.hunger=0
+        if preset=="sniper":c.skills["elevation_sense"]=60
         lab_builds.apply(c,lab_builds.PRESETS[preset])
         # Remove asymmetric original story gear and cargo; replace with declared loadout only.
         for oid,o in list(w.objects.items()):
@@ -27,6 +28,8 @@ def configure(lab,build_a="spellblade",build_b="archer",policy_a="baseline",poli
         s["duel_field"]=True;s["trap_charges"]={"a":2,"b":2};s["traps"]=[]
         import arena_grid
         s["arena_size"]=list(arena_grid.LARGE);s["range_v2"]=True;s["arena_terrain"]=arena_grid.obstacles()
+        import battle_terrain
+        battle_terrain.setup(s)
     pos={"near":([11,9],[16,9]),"far":([5,9],[22,9]),"offset":([8,6],[21,11]),"long":([185,125],[305,125]),"long_offset":([185,112],[305,135])}[opening]
     if swap:pos=pos[::-1]
     s["positions"]={"a":list(pos[0]),"b":list(pos[1])};s["hostile"]={"a":"b","b":"a"}
@@ -48,7 +51,9 @@ def view(lab,cid):
         for k in ("duel","observer_plan","tactical_audit","tactical_context"):v.pop(k,None)
         if sc.state(lab.w).get("duel_field"):
             import duel_field
-            return duel_field.percept(lab.w,sc.state(lab.w),cid,deepcopy(v))
+            import battle_terrain
+            v=duel_field.percept(lab.w,sc.state(lab.w),cid,deepcopy(v))
+            return battle_terrain.perceive(lab.w,sc.state(lab.w),cid,v)
         return deepcopy(v)
     finally:
         for k,x in old.items():setattr(lab,k,x)
@@ -57,7 +62,7 @@ def step(lab):
     if any(w.characters[cid].hp<=0 for cid in ("a","b")):return
     plans={}
     for cid in ("a","b"):
-        v=view(lab,cid);style="blade" if duel["builds"][cid] in ("vanguard","archer","sniper") else "mixed"
+        v=view(lab,cid);style="blade" if duel["builds"][cid] in ("vanguard","archer","sniper","lancer") else "mixed"
         lanes,note=lab_observer.plan(v,style)
         if duel["policies"][cid]=="utility":
             lanes,note,_=lab_tactical.select(v,style,lanes,note);lanes,note=role_tactics.apply(v,lanes,note,style)
@@ -73,7 +78,7 @@ def step(lab):
             for a in plans[cid][lane]:
                 verb=a["action"]
                 if verb=="move_intent":
-                    step=tuple(a["direction"]);ok=step==(0,0) or sc.move(w,cid,*step)
+                    step=tuple(a["direction"]);ok=step==(0,0) or sc.move(w,cid,*step,sprint=a.get("sprint",False))
                 elif verb=="aim":ok=sc.aim(w,cid,a["direction"])
                 elif verb=="magic":ok=magic.submit(w,s,cid,a["spell"])
                 elif verb=="magic_fusion":ok=magic.fusion_submit(w,s,cid,a["spell"])

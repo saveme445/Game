@@ -9,12 +9,21 @@ def equipped(w,s,cid):
     return bool(o and o["kind"]=="bow")
 def ammo(w,cid):
     return sorted(oid for oid,o in w.objects.items() if o["owner"]==cid and o["state"]=="carried" and o["kind"]=="arrow")
+def reach_at(s,cid,p):
+    base=p["reach"]
+    if not s.get("terrain_v2"):return base
+    import battle_terrain as bt
+    return bt.range_at_height(base,bt.elevation(s,s["positions"][cid]))
+
 def ray(w,s,cid,p):
     import spatial_combat as sc
     x,y=s["positions"][cid];dx,dy=p["facing"];blocked=sc.terrain(w);result=[]
-    for i in range(1,p["reach"]+1):
+    for i in range(1,reach_at(s,cid,p)+1):
         q=(x+i*dx,y+i*dy)
         if not sc.legal(q,blocked,sc.dimensions(s)):break
+        if s.get("terrain_v2"):
+            import battle_terrain as bt
+            if bt.elevation(s,q)>bt.elevation(s,(x,y))+2:break
         result.append(q)
     return result
 def release(w,s,cid,p):
@@ -28,7 +37,7 @@ def release(w,s,cid,p):
     s.setdefault("revealed_until",{})[cid]=s["tick"]+30
     power=max(1,round((.16*c.effective("DEX")+.035*c.effective("STR")+.04*c.skills.get("archery",0))*p["power"]*magic.on_hit(s,cid)))
     if p.get("concealed_opening"):power=round(power*1.6)
-    row={"id":oid,"actor":cid,"tile":list(s["positions"][cid]),"facing":list(p["facing"]),"left":p["reach"],"damage":power,"verb":p["verb"]}
+    row={"id":oid,"actor":cid,"tile":list(s["positions"][cid]),"facing":list(p["facing"]),"left":reach_at(s,cid,p),"start_height":__import__("battle_terrain").elevation(s,s["positions"][cid]),"damage":power,"verb":p["verb"]}
     s.setdefault("projectiles",[]).append(row)
     fx.emit(s,"arrow_release",cid,origin=row["tile"][:],facing=row["facing"],verb=p["verb"])
     w.life_events.append({"type":"arrow_release","actor":cid,"verb":p["verb"],"minute":w.minute})
@@ -45,6 +54,7 @@ def tick(w,s):
             if row["left"]<=0:break
             q=tuple(a+b for a,b in zip(row["tile"],row["facing"]))
             if not sc.legal(q,blocked,sc.dimensions(s)):row["left"]=0;break
+            if s.get("terrain_v2") and __import__("battle_terrain").elevation(s,q)>row.get("start_height",0)+2:row["left"]=0;break
             row["tile"]=list(q);row["left"]-=1
             target=next((k for k,p in s["positions"].items() if k!=cid and tuple(p)==q and w.characters[k].hp>0),None)
             if target:
