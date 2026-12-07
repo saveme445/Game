@@ -1,0 +1,5 @@
+# dev.29 integration
+NPC direction: retain thought_network personal experiences, goals, needs and individual attention; a shared optional LLM worker serves individual NPC minds. Future world manager proposal review must not mutate authoritative world directly. Unknown actions should be queued as proposals and validated; no claim that generic review already exists.
+Cache: 16-cell terrain chunks, bounded per-world visibility cache, global terrain revision invalidation; top-level delta negotiated with periodic full snapshots and mismatch recovery. Legacy clients receive full messages. Not yet full hierarchical navigation or NPC spatial scheduling.
+Feedback: client collects in RAM only on explicit session consent, POSTs aggregate allowlisted data on exit to configured HTTPS service. No endpoint has been provided or deployed; feature unavailable in public packages until then. No identifier or raw logs, no retry; server/proxy must manage IP logging, access and retention. Old local-export API retained only for developer tests.
+Combat demo: actual Godot screenshots from automated live PvP and PvE, not simulated illustrations. 

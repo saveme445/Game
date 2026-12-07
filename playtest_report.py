@@ -1,4 +1,4 @@
-"""Opt-in, local-only, bounded summaries. No names, chat, raw commands, saves, paths or device IDs."""
+"""Opt-in bounded summaries, memory-only until explicit HTTPS submission."""
 import json,math
 from pathlib import Path
 from collections import Counter
@@ -15,8 +15,8 @@ def enum(x,allowed):return x if isinstance(x,str) and x in allowed else "other"
 def num(x):
     return round(x,2) if isinstance(x,(int,float)) and math.isfinite(x) else 0
 class Report:
-    def __init__(self,path):
-        self.path=Path(path);self.groups={};self.current=None;self.previous_tick=-1;self.samples=0;self.previous_shots=0;self.previous_hits=0;self.outcome=None
+    def __init__(self,path=None,endpoint=None):
+        self.path=Path(path) if path else None;self.endpoint=endpoint;self.groups={};self.current=None;self.previous_tick=-1;self.samples=0;self.previous_shots=0;self.previous_hits=0;self.outcome=None
     def observe(self,v,ms,wire_bytes):
         if v.get("lobby"):
             self.current=None;self.previous_tick=-1;return
@@ -36,11 +36,29 @@ class Report:
         if v.get("hp",1)<=0 and self.outcome is None:row["player_ko"]+=1;self.outcome="player_ko"
         elif v.get("beast") is not None and v.get("beast_hp",1)<=0 and self.outcome is None and key[0] in ("solo","group"):row["beast_ko"]+=1;self.outcome="beast_ko"
         self.samples+=1
-        if self.samples%50==0:self.flush()
-    def flush(self):
+        # Never write periodic player feedback to disk.
+        if self.path is not None and self.samples%50==0:self.flush()
+    def document(self):
         rows=[]
         for key,row in sorted(self.groups.items()):
             rows.append({"context":list(key),**row,"mean_ms":round(row["sum_ms"]/max(1,row["samples"]),2)})
-        self.path.parent.mkdir(parents=True,exist_ok=True);tmp=self.path.with_suffix(".tmp")
-        tmp.write_text(json.dumps({"schema":1,"version":version(),"consent":"local export only; share manually if desired","groups":rows},ensure_ascii=False,indent=2),encoding="utf-8")
-        tmp.replace(self.path)
+        return {"schema":1,"version":version(),"consent":"explicit session opt-in","groups":rows}
+    def flush(self):
+        if self.path is not None: # legacy developer fixture only
+            self.path.parent.mkdir(parents=True,exist_ok=True);tmp=self.path.with_suffix(".tmp")
+            tmp.write_text(json.dumps(self.document(),ensure_ascii=False),encoding="utf-8");tmp.replace(self.path)
+        elif self.endpoint and self.samples:
+            submit(self.endpoint,self.document())
+
+def submit(endpoint,doc,opener=None):
+    import urllib.request,urllib.parse
+    u=urllib.parse.urlsplit(endpoint)
+    if u.scheme!="https" or not u.hostname or u.username or u.password or u.fragment:raise ValueError("HTTPS endpoint required")
+    data=json.dumps(doc,ensure_ascii=False,separators=(",",":")).encode("utf-8")
+    if len(data)>65536:raise ValueError("Report too large")
+    # Refuse redirects to avoid sharing with another destination.
+    class NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self,*args,**kw):return None
+    req=urllib.request.Request(endpoint,data=data,headers={"Content-Type":"application/json"},method="POST")
+    with (opener or urllib.request.build_opener(NoRedirect()).open)(req,timeout=5) as r:
+        if r.status not in (200,201,202,204):raise OSError("Report rejected")

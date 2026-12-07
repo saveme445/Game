@@ -37,6 +37,11 @@ var attribute_signature=""
 var monster_picker:OptionButton
 var ai_pickers:Dictionary={}
 var ai_options:Dictionary={}
+var combat_demo=false
+var demo_stage=0
+var demo_last_tick=-1
+var demo_frame=0
+var demo_busy=false
 var wire_requested=false
 var wire_serial=-1
 var monster_signature=""
@@ -102,8 +107,9 @@ func _ready():
 	terrain_layer.queue_redraw()
 	build_lobby()
 	build_chapter_panel()
+	combat_demo="--combat-demo" in OS.get_cmdline_user_args()
 	replay_mode="--chapter-replay" in OS.get_cmdline_user_args()
-	smoke = "--smoke" in OS.get_cmdline_user_args() or replay_mode
+	smoke = "--smoke" in OS.get_cmdline_user_args() or replay_mode or combat_demo
 	if replay_mode:
 		Engine.max_fps=120
 		if DisplayServer.get_name()!="headless":
@@ -998,6 +1004,8 @@ func _process(delta):
 			if d!=Vector2i.ZERO or d!=last_direction:
 				send_command({"action":"move_intent","direction":[d.x,d.y],"sprint":Input.is_physical_key_pressed(KEY_SHIFT)})
 			last_direction=d
+		if combat_demo:
+			drive_combat_demo();return
 		if replay_mode:
 			replay_frames+=1
 			replay_max_delta=maxf(replay_max_delta,delta)
@@ -1485,3 +1493,39 @@ func draw_chapter_hud():
 	draw_rect(Rect2(24,31,918,48),Color("#172126"))
 	text_at(Vector2(24,50),str(snapshot.get("objective","")).substr(0,49),17,Color("#efd39b"))
 	text_at(Vector2(24,74),str(snapshot.get("notice","")).substr(0,52),17)
+
+func drive_combat_demo():
+	if demo_busy or snapshot.is_empty():return
+	if clock>230:
+		push_error("combat demo timeout");get_tree().quit(2);return
+	if snapshot.get("lobby",false):
+		if demo_stage==0:
+			demo_stage=1
+			send_command({"action":"duel_self","id":"spellblade"})
+			send_command({"action":"duel_opponent","id":"lancer"})
+			send_command({"action":"duel_policy_a","id":"utility"})
+			send_command({"action":"duel_policy_b","id":"bt"})
+			send_command({"action":"enter","scenario":"pvp"})
+		elif demo_stage==2:
+			demo_stage=3
+			send_command({"action":"lab_preset","id":"lancer"})
+			send_command({"action":"lab_policy","id":"utility"})
+			send_command({"action":"lab_monster","id":"sentinel"})
+			send_command({"action":"enter","scenario":"observe_large"})
+		return
+	var t=int(snapshot.get("tick",0))
+	if t==demo_last_tick:return
+	demo_last_tick=t
+	demo_busy=true
+	await RenderingServer.frame_post_draw
+	if replay_capture_dir!="" and DisplayServer.get_name()!="headless":
+		var image=get_viewport().get_texture().get_image()
+		var prefix="pvp" if demo_stage==1 else "pve"
+		if image==null or image.is_empty() or image.save_png(replay_capture_dir.path_join("%s-%04d.png" % [prefix,demo_frame]))!=OK:
+			push_error("combat demo capture failed");get_tree().quit(2);return
+	demo_frame+=1
+	demo_busy=false
+	if demo_stage==1 and (t>=200 or float(snapshot.get("hp",100))<=0):
+		demo_stage=2;demo_frame=0;demo_last_tick=-1;send_command({"action":"reset"})
+	elif demo_stage==3 and (t>=200 or float(snapshot.get("hp",100))<=0 or float(snapshot.get("beast_hp",100))<=0):
+		print("GODOT_COMBAT_DEMO_OK");get_tree().quit(0)

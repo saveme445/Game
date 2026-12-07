@@ -61,8 +61,13 @@ def main():
         except (OSError,ValueError) as exc:print("Update check/download failed. Visit https://saveme445.github.io/Game/playtest.html");return 1
     feedback=False
     if a.feedback:
-        print("Collect anonymous game statistics locally for this session only. No upload, names, dialogue, device IDs or saves. Review the JSON in Feedback and share it manually if desired.")
-        try:feedback=input("Enable local report? [y/N] ").strip().lower()=="y"
+        # Release configuration must name a real developer-controlled HTTPS endpoint.
+        try:cfg=json.loads((root/"feedback-config.json").read_text(encoding="utf-8"));endpoint=cfg["endpoint"]
+        except (OSError,ValueError,KeyError,TypeError):print("Feedback service is not configured. No data collected.");return 0
+        from urllib.parse import urlsplit
+        if not isinstance(endpoint,str) or urlsplit(endpoint).scheme!="https":print("Invalid feedback service.");return 0
+        print("This session sends aggregate game/performance statistics to "+endpoint+" at exit. No local feedback file; no chat, saves or device IDs. Server receives ordinary network metadata. No retry if unavailable.")
+        try:feedback=endpoint if input("Allow submission for this session? [y/N] ").strip().lower()=="y" else False
         except EOFError:pass
         if not feedback:return 0
     logs=data/"Logs";logs.mkdir(exist_ok=True)

@@ -398,7 +398,7 @@ def _serve(port,ready_file=None,smoke_fixture=False,save_dir=None,model="basic",
                     payload=(json.dumps(stream.encode(snap) if delta_enabled else snap,ensure_ascii=True,separators=(",",":"))+"\n").encode()
                     if report is not None:
                         try:report.observe(snap,(time.perf_counter_ns()-started_at)/1e6,len(payload))
-                        except OSError:print("CLAUSUS_REPORT_WRITE_FAILED",flush=True)
+                        except (OSError,ValueError):print("CLAUSUS_REPORT_NOT_SENT",flush=True)
                     try:
                         # A short read-poll interval is not a safe send deadline on Windows.
                         conn.settimeout(2.0)
@@ -411,13 +411,13 @@ def _serve(port,ready_file=None,smoke_fixture=False,save_dir=None,model="basic",
                         return
                     finally:conn.settimeout(.015)
                     next_tick=now+.1
-def serve(port,ready_file=None,smoke_fixture=False,save_dir=None,model="basic",replay=False,report_file=None):
+def serve(port,ready_file=None,smoke_fixture=False,save_dir=None,model="basic",replay=False,report_file=None,report_endpoint=None):
     from playtest_report import Report
-    report=Report(report_file) if report_file and not smoke_fixture and not replay else None
+    report=Report(report_file,report_endpoint) if (report_file or report_endpoint) and not smoke_fixture and not replay else None
     try:return _serve(port,ready_file,smoke_fixture,save_dir,model,replay,report)
     finally:
         if report is not None:
             try:report.flush()
-            except OSError:print("CLAUSUS_REPORT_WRITE_FAILED",flush=True)
+            except (OSError,ValueError):print("CLAUSUS_REPORT_NOT_SENT",flush=True)
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("--port",type=int,default=18765);p.add_argument("--ready-file");p.add_argument("--smoke-fixture",action="store_true");p.add_argument("--save-dir");p.add_argument("--model",default="basic");p.add_argument("--chapter-replay",action="store_true");p.add_argument("--report-file");args=p.parse_args();serve(args.port,args.ready_file,args.smoke_fixture,args.save_dir,args.model,args.chapter_replay,args.report_file)
+    p=argparse.ArgumentParser();p.add_argument("--port",type=int,default=18765);p.add_argument("--ready-file");p.add_argument("--smoke-fixture",action="store_true");p.add_argument("--save-dir");p.add_argument("--model",default="basic");p.add_argument("--chapter-replay",action="store_true");p.add_argument("--report-file");p.add_argument("--report-endpoint");args=p.parse_args();serve(args.port,args.ready_file,args.smoke_fixture,args.save_dir,args.model,args.chapter_replay,args.report_file,args.report_endpoint)
