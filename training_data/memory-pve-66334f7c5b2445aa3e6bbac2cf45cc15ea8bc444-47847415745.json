@@ -1,0 +1,1476 @@
+{
+  "schema": 2,
+  "engine": "66334f7c5b2445aa3e6bbac2cf45cc15ea8bc444",
+  "mode": "pve",
+  "fights": 84,
+  "memories": [
+    {
+      "context": [
+        "arcanist",
+        "elder",
+        "classic",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "arcanist",
+        "elder",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "arcanist",
+        "pursuer",
+        "classic",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "arcanist",
+        "pursuer",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 39,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "arcanist",
+        "ridgeback",
+        "classic",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "arcanist",
+        "ridgeback",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "arcanist",
+        "sentinel",
+        "classic",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 24,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "arcanist",
+        "sentinel",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 39,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "arcanist",
+        "spell_hunter",
+        "classic",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "arcanist",
+        "spell_hunter",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "arcanist",
+        "stalker",
+        "classic",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "arcanist",
+        "stalker",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "archer",
+        "elder",
+        "classic",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 23,
+        "hits": 14
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "archer",
+        "elder",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 23,
+        "hits": 14
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "archer",
+        "pursuer",
+        "classic",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 61,
+        "shots": 11,
+        "hits": 3
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗",
+        "射擊成功率低：驗證視線、出招時機與遊戲彈道"
+      ]
+    },
+    {
+      "context": [
+        "archer",
+        "pursuer",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 61,
+        "shots": 11,
+        "hits": 3
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗",
+        "射擊成功率低：驗證視線、出招時機與遊戲彈道"
+      ]
+    },
+    {
+      "context": [
+        "archer",
+        "ridgeback",
+        "classic",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 12,
+        "hits": 5
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "archer",
+        "ridgeback",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 12,
+        "hits": 5
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "archer",
+        "sentinel",
+        "classic",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 40,
+        "shots": 24,
+        "hits": 15
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "archer",
+        "sentinel",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 40,
+        "shots": 24,
+        "hits": 15
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "archer",
+        "spell_hunter",
+        "classic",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 15,
+        "hits": 6
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "archer",
+        "spell_hunter",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 15,
+        "hits": 6
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "archer",
+        "stalker",
+        "classic",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 14,
+        "hits": 5
+      },
+      "reflection": [
+        "射擊成功率低：驗證視線、出招時機與遊戲彈道"
+      ]
+    },
+    {
+      "context": [
+        "archer",
+        "stalker",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 14,
+        "hits": 5
+      },
+      "reflection": [
+        "射擊成功率低：驗證視線、出招時機與遊戲彈道"
+      ]
+    },
+    {
+      "context": [
+        "lancer",
+        "elder",
+        "classic",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "lancer",
+        "elder",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "lancer",
+        "pursuer",
+        "classic",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "lancer",
+        "pursuer",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "lancer",
+        "ridgeback",
+        "classic",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "lancer",
+        "ridgeback",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "lancer",
+        "sentinel",
+        "classic",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "lancer",
+        "sentinel",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "lancer",
+        "spell_hunter",
+        "classic",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "lancer",
+        "spell_hunter",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "lancer",
+        "stalker",
+        "classic",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "lancer",
+        "stalker",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "skirmisher",
+        "elder",
+        "classic",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "skirmisher",
+        "elder",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 90.0,
+        "enemy_hp_sum": 0,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "skirmisher",
+        "pursuer",
+        "classic",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "skirmisher",
+        "pursuer",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "skirmisher",
+        "ridgeback",
+        "classic",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "skirmisher",
+        "ridgeback",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 98.0,
+        "enemy_hp_sum": 0,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "skirmisher",
+        "sentinel",
+        "classic",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 65.0,
+        "enemy_hp_sum": 0,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "skirmisher",
+        "sentinel",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 69.0,
+        "enemy_hp_sum": 0,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "skirmisher",
+        "spell_hunter",
+        "classic",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "skirmisher",
+        "spell_hunter",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "skirmisher",
+        "stalker",
+        "classic",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "skirmisher",
+        "stalker",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "sniper",
+        "elder",
+        "classic",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 4,
+        "hits": 3
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "sniper",
+        "elder",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 4,
+        "hits": 3
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "sniper",
+        "pursuer",
+        "classic",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 38,
+        "shots": 2,
+        "hits": 1
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "sniper",
+        "pursuer",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 38,
+        "shots": 2,
+        "hits": 1
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "sniper",
+        "ridgeback",
+        "classic",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 2,
+        "hits": 2
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "sniper",
+        "ridgeback",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 2,
+        "hits": 2
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "sniper",
+        "sentinel",
+        "classic",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 35,
+        "shots": 6,
+        "hits": 4
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "sniper",
+        "sentinel",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 35,
+        "shots": 6,
+        "hits": 4
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "sniper",
+        "spell_hunter",
+        "classic",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 5,
+        "hits": 3
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "sniper",
+        "spell_hunter",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 5,
+        "hits": 3
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "sniper",
+        "stalker",
+        "classic",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 4,
+        "hits": 2
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "sniper",
+        "stalker",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 4,
+        "hits": 2
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "spellblade",
+        "elder",
+        "classic",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 93.0,
+        "enemy_hp_sum": 0,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "spellblade",
+        "elder",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 94.0,
+        "enemy_hp_sum": 0,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "spellblade",
+        "pursuer",
+        "classic",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "spellblade",
+        "pursuer",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "spellblade",
+        "ridgeback",
+        "classic",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "spellblade",
+        "ridgeback",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "spellblade",
+        "sentinel",
+        "classic",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 75.0,
+        "enemy_hp_sum": 0,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "spellblade",
+        "sentinel",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 63.0,
+        "enemy_hp_sum": 0,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "spellblade",
+        "spell_hunter",
+        "classic",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "spellblade",
+        "spell_hunter",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "spellblade",
+        "stalker",
+        "classic",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "spellblade",
+        "stalker",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "vanguard",
+        "elder",
+        "classic",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 120,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "vanguard",
+        "elder",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 104,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "vanguard",
+        "pursuer",
+        "classic",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 95,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "vanguard",
+        "pursuer",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 95,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "vanguard",
+        "ridgeback",
+        "classic",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 94.0,
+        "enemy_hp_sum": 0,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "vanguard",
+        "ridgeback",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "vanguard",
+        "sentinel",
+        "classic",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "hp_sum": 92.0,
+        "enemy_hp_sum": 142,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "vanguard",
+        "sentinel",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "hp_sum": 88.0,
+        "enemy_hp_sum": 18,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "vanguard",
+        "spell_hunter",
+        "classic",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "vanguard",
+        "spell_hunter",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "vanguard",
+        "stalker",
+        "classic",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "vanguard",
+        "stalker",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "hp_sum": 100.0,
+        "enemy_hp_sum": 0,
+        "shots": 0,
+        "hits": 0
+      },
+      "reflection": []
+    }
+  ]
+}
