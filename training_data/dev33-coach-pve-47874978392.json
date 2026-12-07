@@ -1,0 +1,77 @@
+{
+  "engine": "658592ef2cfaed5836a8ad6e35371075fe6c37e8",
+  "run": 47874978392,
+  "kind": "COACH33_SUMMARY",
+  "data": {
+    "schema": 1,
+    "mode": "pve",
+    "summary": {
+      "fights": 13,
+      "initial_wins": 6,
+      "reviews": 1,
+      "heldout_better": 1,
+      "rematch_wins": 0,
+      "loss_to_win": 0
+    },
+    "memories": [
+      {
+        "role": "vanguard",
+        "opponent": "stalker",
+        "reflection": "retain winning policy; no loss review",
+        "policy": "utility"
+      },
+      {
+        "role": "skirmisher",
+        "opponent": "sentinel",
+        "reflection": "retain winning policy; no loss review",
+        "policy": "utility"
+      },
+      {
+        "role": "arcanist",
+        "opponent": "pursuer",
+        "issues": [
+          "unresolved engagement"
+        ],
+        "scores": {
+          "utility": 0.3973684210526316,
+          "tuned:pressure": 0.43157894736842106,
+          "tuned:control": 0.3973684210526316,
+          "tuned:advanced": 0.3605263157894737,
+          "tuned:disciplined": 0.3605263157894737
+        },
+        "candidate": "tuned:pressure",
+        "initial": "timeout",
+        "heldout_before": "timeout",
+        "heldout_after": "timeout",
+        "heldout_delta": 0.0342,
+        "reflection": "candidate requires repeated independent validation"
+      },
+      {
+        "role": "spellblade",
+        "opponent": "ironhorn",
+        "reflection": "retain winning policy; no loss review",
+        "policy": "utility"
+      },
+      {
+        "role": "archer",
+        "opponent": "spell_hunter",
+        "reflection": "retain winning policy; no loss review",
+        "policy": "utility"
+      },
+      {
+        "role": "sniper",
+        "opponent": "ridgeback",
+        "reflection": "retain winning policy; no loss review",
+        "policy": "utility"
+      },
+      {
+        "role": "lancer",
+        "opponent": "elder",
+        "reflection": "retain winning policy; no loss review",
+        "policy": "utility"
+      }
+    ],
+    "promoted": false
+  },
+  "reflection": "No promotion; distinct geometry review."
+}

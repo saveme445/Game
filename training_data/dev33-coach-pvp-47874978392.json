@@ -1,0 +1,148 @@
+{
+  "engine": "658592ef2cfaed5836a8ad6e35371075fe6c37e8",
+  "run": 47874978392,
+  "kind": "COACH33_SUMMARY",
+  "data": {
+    "schema": 1,
+    "mode": "pvp",
+    "summary": {
+      "fights": 43,
+      "reviews": 6,
+      "heldout_same": 6,
+      "rematch_wins": 0,
+      "loss_to_win": 0,
+      "initial_wins": 1
+    },
+    "memories": [
+      {
+        "role": "vanguard",
+        "opponent": "arcanist",
+        "issues": [
+          "unresolved engagement"
+        ],
+        "scores": {
+          "utility": 0.1675,
+          "tuned:pressure": 0.1675,
+          "tuned:control": 0.1675,
+          "tuned:advanced": 0.1675,
+          "tuned:disciplined": 0.1675
+        },
+        "candidate": "utility",
+        "initial": "timeout",
+        "heldout_before": "timeout",
+        "heldout_after": "timeout",
+        "heldout_delta": 0,
+        "reflection": "retain original; no proven improvement"
+      },
+      {
+        "role": "skirmisher",
+        "opponent": "spellblade",
+        "reflection": "retain winning policy; no loss review",
+        "policy": "utility"
+      },
+      {
+        "role": "arcanist",
+        "opponent": "archer",
+        "issues": [
+          "unresolved engagement",
+          "low aggregate hit conversion"
+        ],
+        "scores": {
+          "utility": 0.08250000000000002,
+          "tuned:pressure": 0.09250000000000003,
+          "tuned:control": 0.03,
+          "tuned:advanced": 0.08250000000000002,
+          "tuned:disciplined": 0.08250000000000002
+        },
+        "candidate": "tuned:pressure",
+        "initial": "timeout",
+        "heldout_before": "loss",
+        "heldout_after": "loss",
+        "heldout_delta": 0,
+        "reflection": "retain original; no proven improvement"
+      },
+      {
+        "role": "spellblade",
+        "opponent": "sniper",
+        "issues": [
+          "unresolved engagement",
+          "low aggregate hit conversion"
+        ],
+        "scores": {
+          "utility": 0.25,
+          "tuned:pressure": 0.25,
+          "tuned:control": 0.25,
+          "tuned:advanced": 0.25,
+          "tuned:disciplined": 0.25
+        },
+        "candidate": "utility",
+        "initial": "timeout",
+        "heldout_before": "timeout",
+        "heldout_after": "timeout",
+        "heldout_delta": 0,
+        "reflection": "retain original; no proven improvement"
+      },
+      {
+        "role": "archer",
+        "opponent": "lancer",
+        "issues": [
+          "unresolved engagement",
+          "low aggregate hit conversion"
+        ],
+        "scores": {
+          "utility": 0.385,
+          "tuned:pressure": 0.385,
+          "tuned:control": 0.385,
+          "tuned:advanced": 0.385,
+          "tuned:disciplined": 0.385
+        },
+        "candidate": "utility",
+        "initial": "timeout",
+        "heldout_before": "timeout",
+        "heldout_after": "timeout",
+        "heldout_delta": 0,
+        "reflection": "retain original; no proven improvement"
+      },
+      {
+        "role": "sniper",
+        "opponent": "vanguard",
+        "issues": [
+          "unresolved engagement"
+        ],
+        "scores": {
+          "utility": 0.3625,
+          "tuned:pressure": 0.3625,
+          "tuned:control": 0.3625,
+          "tuned:advanced": 0.3625,
+          "tuned:disciplined": 0.3625
+        },
+        "candidate": "utility",
+        "initial": "timeout",
+        "heldout_before": "timeout",
+        "heldout_after": "timeout",
+        "heldout_delta": 0,
+        "reflection": "retain original; no proven improvement"
+      },
+      {
+        "role": "lancer",
+        "opponent": "skirmisher",
+        "issues": [],
+        "scores": {
+          "utility": -0.2325,
+          "tuned:pressure": 0.31,
+          "tuned:control": -0.2325,
+          "tuned:advanced": -0.2325,
+          "tuned:disciplined": -0.2325
+        },
+        "candidate": "tuned:pressure",
+        "initial": "loss",
+        "heldout_before": "timeout",
+        "heldout_after": "timeout",
+        "heldout_delta": 0,
+        "reflection": "retain original; no proven improvement"
+      }
+    ],
+    "promoted": false
+  },
+  "reflection": "No promotion; distinct geometry review."
+}

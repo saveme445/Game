@@ -1,0 +1,53 @@
+{
+  "engine": "658592ef2cfaed5836a8ad6e35371075fe6c37e8",
+  "run": 47874978392,
+  "kind": "MIXED_SUMMARY",
+  "data": [
+    {
+      "seed": 42,
+      "ticks": 200,
+      "initial_bodies": 19,
+      "alive": {
+        "1": 3,
+        "2": 3,
+        "3": 2
+      },
+      "friendly_hits": 6,
+      "friendly_damage": 89,
+      "radio_messages": 102,
+      "step_p95_ms": 125.314,
+      "mean_ms": 82.071
+    },
+    {
+      "seed": 123,
+      "ticks": 200,
+      "initial_bodies": 19,
+      "alive": {
+        "1": 3,
+        "2": 3,
+        "3": 1
+      },
+      "friendly_hits": 0,
+      "friendly_damage": 0,
+      "radio_messages": 120,
+      "step_p95_ms": 127.468,
+      "mean_ms": 83.336
+    },
+    {
+      "seed": 2026,
+      "ticks": 200,
+      "initial_bodies": 19,
+      "alive": {
+        "1": 3,
+        "2": 3,
+        "wild": 1
+      },
+      "friendly_hits": 1,
+      "friendly_damage": 9,
+      "radio_messages": 112,
+      "step_p95_ms": 135.663,
+      "mean_ms": 89.123
+    }
+  ],
+  "reflection": "19-body adapter fixture; no friendly immunity. p95 exceeds 100ms; optimize before scale."
+}

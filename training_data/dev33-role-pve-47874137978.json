@@ -1,0 +1,44 @@
+{
+  "engine": "98271438accf14620c38738061b9cb542a23936f",
+  "run": 47874137978,
+  "kind": "SHOW_SUMMARY",
+  "data": {
+    "pairs": 21,
+    "results": {
+      "same": 15,
+      "old_wins": 16,
+      "new_wins": 15,
+      "worse": 6
+    },
+    "events": {
+      "monster_windup": 148,
+      "strike": 169,
+      "hit": 183,
+      "defeat": 10,
+      "guard": 16,
+      "block": 13,
+      "armor_break": 1,
+      "magic": 53,
+      "enchanted_hit": 19,
+      "interrupt": 1,
+      "commit_start": 7,
+      "commit_start:sequence": 5,
+      "commit_beat": 18,
+      "commit_beat:sequence": 14,
+      "commit_fail": 4,
+      "dodge": 26,
+      "commit_start:rhythm": 2,
+      "commit_beat:rhythm": 4,
+      "perfect_guard": 1,
+      "silent_cast": 3,
+      "arrow_release": 48,
+      "arrow_hit": 19,
+      "commit_release": 3,
+      "commit_release:sequence": 3,
+      "commit_hit": 2,
+      "commit_hit:sequence": 2,
+      "interrupt_hit": 3
+    }
+  },
+  "reflection": "Role gates reduce spam; no approved skill improvement."
+}

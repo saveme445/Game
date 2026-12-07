@@ -1,0 +1,37 @@
+{
+  "engine": "98271438accf14620c38738061b9cb542a23936f",
+  "run": 47874137978,
+  "kind": "SHOW_SUMMARY",
+  "data": {
+    "pairs": 21,
+    "results": {
+      "same": 16,
+      "old_wins": 5,
+      "new_wins": 5,
+      "worse": 1,
+      "better": 4
+    },
+    "events": {
+      "magic": 115,
+      "strike": 209,
+      "hit": 124,
+      "enchanted_hit": 6,
+      "defeat": 12,
+      "interrupt": 25,
+      "arrow_release": 116,
+      "arrow_hit": 44,
+      "commit_start": 5,
+      "commit_start:sequence": 5,
+      "commit_beat": 17,
+      "commit_beat:sequence": 17,
+      "commit_fail": 4,
+      "dodge": 19,
+      "concealed_hit": 2,
+      "commit_release": 1,
+      "commit_release:sequence": 1,
+      "guard": 2,
+      "block": 2
+    }
+  },
+  "reflection": "Role gates reduce spam; no approved skill improvement."
+}
