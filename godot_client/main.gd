@@ -28,6 +28,13 @@ var detail_list: VBoxContainer
 var current_tab = "技能"
 var lobby_loaded = false
 var smoke_entered = false
+var bindings=preload("res://skill_bindings.gd").new()
+var capture_id=""
+var binding_warning:Label
+var binding_buttons:Dictionary={}
+var settings_path="user://skill_keys.cfg"
+var last_spin_at=0.0
+var carry_signature=""
 
 func _ready():
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -45,8 +52,10 @@ func _ready():
 	smoke = "--smoke" in OS.get_cmdline_user_args()
 	var port = 18765
 	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--settings="):settings_path=arg.substr(11)
 		if arg.begins_with("--port="):
 			port = int(arg.substr(7))
+	if not smoke:bindings.load_file(settings_path)
 	var err = sock.connect_to_host("127.0.0.1",port)
 	if err != OK:
 		status_line = "無法連線，請先啟動 Python 引擎"
@@ -76,6 +85,10 @@ func build_lobby():
 	desc.text="先查看你的測試人物與能力，再選擇要進入的遭遇。入口不會開始戰鬥。"
 	desc.add_theme_font_size_override("font_size",18)
 	column.add_child(desc)
+	binding_warning=Label.new()
+	binding_warning.add_theme_color_override("font_color",Color("#ff8e81"))
+	binding_warning.add_theme_font_size_override("font_size",18)
+	column.add_child(binding_warning)
 	var tabs=HBoxContainer.new()
 	column.add_child(tabs)
 	for category in ["技能","裝備","道具","天賦","人物"]:
@@ -86,7 +99,7 @@ func build_lobby():
 		button.pressed.connect(select_tab.bind(category))
 		tabs.add_child(button)
 	var scroll=ScrollContainer.new()
-	scroll.custom_minimum_size=Vector2(850,290)
+	scroll.custom_minimum_size=Vector2(850,265)
 	scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	column.add_child(scroll)
 	detail_list=VBoxContainer.new()
@@ -104,8 +117,25 @@ func build_lobby():
 		entries.add_child(button)
 	lobby_panel.hide()
 
+func refresh_binding_rows():
+	var conflicts:Dictionary=bindings.conflicts()
+	for id in binding_buttons:
+		var button:Button=binding_buttons[id]
+		button.text="請按鍵…" if capture_id==id else bindings.label(id)
+		button.modulate=Color("#ff7777") if conflicts.has(id) else Color.WHITE
+	binding_warning.text="請修正紅色重複／保留鍵，才能離開技能頁。" if not conflicts.is_empty() else "按快捷鍵欄可重新設定；Backspace 清除，Esc 取消。" if current_tab=="技能" else ""
+func begin_capture(id:String):
+	capture_id=id
+	refresh_binding_rows()
+func clear_binding(id:String):
+	bindings.assign(id,0);capture_id="";refresh_binding_rows()
 func select_tab(category:String):
+	if category!="技能" and not bindings.valid():
+		refresh_binding_rows();return
+	if category!="技能" and not smoke:bindings.save_file(settings_path)
+	capture_id=""
 	current_tab=category
+	binding_buttons.clear()
 	for child in detail_list.get_children():
 		detail_list.remove_child(child)
 		child.queue_free()
@@ -125,7 +155,7 @@ func select_tab(category:String):
 		detail_list.add_child(branch_label)
 		var branches=HBoxContainer.new()
 		detail_list.add_child(branches)
-		for item in tree.slice(1):
+		for item in tree.slice(1,3):
 			var panel=PanelContainer.new()
 			panel.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 			branches.add_child(panel)
@@ -141,20 +171,73 @@ func select_tab(category:String):
 			explanation.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 			explanation.add_theme_font_size_override("font_size",19)
 			col.add_child(explanation)
+		for item in tree.slice(3):
+			var extra=Label.new()
+			extra.text=str(item["name"])+"｜"+str(item["detail"])
+			extra.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+			extra.add_theme_font_size_override("font_size",19)
+			detail_list.add_child(extra)
+		refresh_binding_rows()
+		return
+	if category=="道具":
+		build_carry()
+		refresh_binding_rows()
 		return
 	for item in snapshot.get("catalog",{}).get(category,[]):
 		var title=Label.new()
-		title.text=item["name"]
+		title.text=str(item["name"])+("  ["+str(item.get("type",""))+"]" if category=="技能" else "")
 		title.add_theme_font_size_override("font_size",22)
 		title.add_theme_color_override("font_color",Color("#f1d59d"))
-		detail_list.add_child(title)
+		var row=HBoxContainer.new()
+		detail_list.add_child(row)
+		title.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		row.add_child(title)
+		if category=="技能" and item.has("id"):
+			var id:String=item["id"]
+			var button=Button.new()
+			button.custom_minimum_size=Vector2(130,32)
+			button.pressed.connect(begin_capture.bind(id))
+			row.add_child(button);binding_buttons[id]=button
+			var clear=Button.new()
+			clear.text="清除";clear.pressed.connect(clear_binding.bind(id))
+			row.add_child(clear)
 		var desc=Label.new()
 		desc.text=item["detail"]
 		desc.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 		desc.add_theme_font_size_override("font_size",19)
 		detail_list.add_child(desc)
+	refresh_binding_rows()
 
+func build_carry():
+	var data:Dictionary=snapshot.get("carry",{})
+	var summary=Label.new()
+	summary.text="總負重 %.1f / %.1f｜超額負擔 %.0f%%" % [data.get("load",0),data.get("capacity",0),100*data.get("burden",0)]
+	summary.add_theme_font_size_override("font_size",22)
+	detail_list.add_child(summary)
+	for bag in data.get("containers",[]):
+		var label=Label.new()
+		label.text="%s｜自身重量 %.1f｜夾層 %.1f / %.1f｜%s受擊可能掉落" % [bag["name"],bag["weight"],bag["used"],bag["capacity"],"背面" if bag["side"]=="rear" else "正面"]
+		label.add_theme_font_size_override("font_size",19);detail_list.add_child(label)
+	for item in data.get("items",[]):
+		var row=HBoxContainer.new();detail_list.add_child(row)
+		var label=Label.new()
+		label.text="%s ×1｜重量 %.1f%s" % [item["name"],item["weight"],"｜記號："+str(item["mark"]) if item.get("mark")!=null else ""]
+		label.add_theme_font_size_override("font_size",19);label.size_flags_horizontal=Control.SIZE_EXPAND_FILL;row.add_child(label)
+		var choose=OptionButton.new();row.add_child(choose)
+		var choices:Array=[null]
+		choose.add_item("手持／外露")
+		for bag in data.get("containers",[]):
+			choices.append(bag["id"]);choose.add_item(bag["name"])
+		choose.select(maxi(0,choices.find(item.get("container"))))
+		choose.item_selected.connect(pack_item.bind(item["id"],choices))
+func pack_item(index:int,id:String,choices:Array):
+	send_command({"action":"pack","id":id,"container":choices[index]})
 func enter_arena(mode:String):
+	if not bindings.valid():
+		refresh_binding_rows();return
+	if not smoke and not bindings.save_file(settings_path):
+		binding_warning.text="無法儲存鍵位設定。";return
+	capture_id=""
 	send_command({"action":"enter","scenario":mode})
 	get_viewport().gui_release_focus()
 
@@ -171,6 +254,13 @@ func send_command(command: Dictionary):
 	if sock.get_status()==StreamPeerTCP.STATUS_CONNECTED:
 		sock.put_data((JSON.stringify(command)+"\n").to_utf8_buffer())
 
+func _input(event):
+	if capture_id=="" or not snapshot.get("lobby",false) or not event is InputEventKey or not event.pressed or event.echo:return
+	var code:int=event.physical_keycode
+	if code!=KEY_ESCAPE:bindings.assign(capture_id,0 if code==KEY_BACKSPACE else code)
+	capture_id="";refresh_binding_rows()
+	get_viewport().set_input_as_handled()
+
 func _unhandled_key_input(event):
 	if not event is InputEventKey or not event.pressed or event.echo: return
 	var code = event.physical_keycode
@@ -178,17 +268,29 @@ func _unhandled_key_input(event):
 	var turns={KEY_Q:-1,KEY_E:1}
 	var aims={KEY_UP:[0,-1],KEY_DOWN:[0,1],KEY_LEFT:[-1,0],KEY_RIGHT:[1,0]}
 	if turns.has(code):
-		send_command({"action":"turn","amount":turns[code]});return
+		send_command({"action":"turn","amount":turns[code]});last_spin_at=clock;return
 	if aims.has(code):
 		send_command({"action":"aim","direction":aims[code]});return
 	if code==KEY_C:
 		send_command({"action":"auto_face"});return
-	if code==KEY_F or code==KEY_G:
-		send_command({"action":"special","mode":"sequence" if code==KEY_F else "rhythm"});return
-	var actions = {KEY_J:"hunt_strike",KEY_K:"hunt_heavy",KEY_L:"guard",KEY_SPACE:"hunt_evade",KEY_TAB:"lock",KEY_F5:"reset",KEY_ENTER:"start"}
-	var spells = {KEY_1:"enchant",KEY_2:"ward",KEY_3:"disrupt"}
-	if actions.has(code): send_command({"action":actions[code]})
-	elif spells.has(code): send_command({"action":"magic","spell":spells[code]})
+	if code==KEY_P:
+		var hero_tile:Array=[]
+		for person in snapshot.get("people",[]):
+			if person["id"]==snapshot["actor"]:hero_tile=person["tile"]
+		if hero_tile.size()==2:
+			for drop in snapshot.get("drops",[]):
+				if absf(drop["tile"][0]-hero_tile[0])+absf(drop["tile"][1]-hero_tile[1])<=1:
+					send_command({"action":"pickup","id":drop["id"]});break
+		return
+	if code==KEY_F5:send_command({"action":"reset"});return
+	if snapshot.get("special")!=null:
+		if code in [KEY_J,KEY_K,KEY_L,KEY_SPACE]:send_command({"action":"special_press","key":OS.get_keycode_string(code)})
+		return
+	if code==KEY_TAB:send_command({"action":"lock"});return
+	var action=bindings.action_for(code)
+	if action in ["sequence","rhythm"]:send_command({"action":"special","mode":action})
+	elif action in ["enchant","ward","disrupt"]:send_command({"action":"magic","spell":action})
+	elif action!="":send_command({"action":action})
 
 func _process(delta):
 	clock += delta
@@ -211,6 +313,9 @@ func _process(delta):
 				if lobby_panel.visible and not lobby_loaded:
 					select_tab(current_tab);lobby_loaded=true
 				elif not lobby_panel.visible:lobby_loaded=false
+				var new_carry=str(snapshot.get("carry",{}))
+				if lobby_panel.visible and current_tab=="道具" and new_carry!=carry_signature:select_tab("道具")
+				carry_signature=new_carry
 				last_snapshot_at = clock
 				status_line = "已連線｜本地世界引擎"
 	elif sock.get_status()==StreamPeerTCP.STATUS_ERROR or sock.get_status()==StreamPeerTCP.STATUS_NONE:
@@ -231,6 +336,11 @@ func _process(delta):
 		if snapshot.get("beast")!=null:
 			var target = tile(snapshot["beast"])
 			drawn["beast"] = drawn.get("beast",target).lerp(target,minf(1.0,delta*14))
+		if not smoke and not snapshot.get("lobby",true) and get_window().has_focus() and clock-last_spin_at>=.2:
+			var left=Input.is_physical_key_pressed(KEY_Q)
+			var right=Input.is_physical_key_pressed(KEY_E)
+			if left!=right:
+				send_command({"action":"turn","amount":-1 if left else 1});last_spin_at=clock
 		elapsed_move += delta
 		if elapsed_move>=0.10 and not smoke and not snapshot.get("lobby",true):
 			elapsed_move = 0
@@ -248,7 +358,16 @@ func _process(delta):
 			select_tab("技能")
 			if detail_list.get_child_count()<2:get_tree().quit(6);return
 			select_tab("天賦")
-			if detail_list.get_child_count()!=3:get_tree().quit(7);return
+			if detail_list.get_child_count()<6:get_tree().quit(7);return
+			select_tab("技能")
+			bindings.assign("guard",KEY_J)
+			select_tab("人物")
+			if current_tab!="技能" or bindings.action_for(KEY_J)!="":get_tree().quit(8);return
+			bindings.assign("guard",0)
+			if not bindings.valid():get_tree().quit(9);return
+			bindings.assign("guard",KEY_L)
+			select_tab("道具")
+			if detail_list.get_child_count()<3:get_tree().quit(10);return
 			enter_arena("solo")
 		if smoke and not snapshot.get("lobby",true) and not smoke_sent:
 			smoke_sent=true
@@ -360,7 +479,7 @@ func _draw():
 	text_at(Vector2(764,225),"魔力 %.0f" % snapshot["mana"])
 	bar(Vector2(764,234),164,snapshot["mana"],snapshot["max_mana"],Color("#9fa9ec"))
 	text_at(Vector2(764,275),"下一個戰技",19,Color("#efd39b"))
-	var labels={"hunt_strike":"J 普攻","hunt_heavy":"K 重擊","guard":"L 防禦","hunt_evade":"空白 閃避","enchant":"附魔","ward":"防護屏障","disrupt":"干擾"}
+	var labels={"hunt_strike":bindings.label("hunt_strike")+" 普攻","hunt_heavy":bindings.label("hunt_heavy")+" 重擊","guard":bindings.label("guard")+" 防禦","hunt_evade":bindings.label("hunt_evade")+" 閃避","enchant":"附魔","ward":"防護屏障","disrupt":"干擾"}
 	var y=301
 	if snapshot.get("queue",[]).is_empty():text_at(Vector2(764,y),"—",17,Color("#81969a"))
 	for v in snapshot.get("queue",[]):
@@ -377,7 +496,7 @@ func _draw():
 	text_at(Vector2(36,556),movement+"  ｜  "+str(snapshot.get("stage","")),19,Color("#efd39b"))
 	var attempt=snapshot.get("special")
 	if attempt!=null:
-		draw_rect(Rect2(155,118,455,98),Color("#172126e8"))
+		draw_rect(Rect2(155,118,455,122),Color("#172126f5"))
 		var i=int(attempt["index"])
 		var prompt=" → ".join(PackedStringArray(attempt["pattern"]))
 		if attempt["mode"]=="rhythm":
@@ -386,7 +505,12 @@ func _draw():
 		text_at(Vector2(175,151),prompt,24,Color("#ffe09a"))
 		var remaining_total=maxi(0,int(attempt["deadline"])-int(snapshot["tick"]))
 		text_at(Vector2(175,185),"完成 %d / 3　剩餘 %.1f 秒" % [i,remaining_total*.1],20)
+		var fraction=clampf(float(remaining_total)/maxf(1,float(attempt["deadline"])-float(attempt["start"])),0,1)
+		bar(Vector2(175,204),405,fraction,1,Color("#ed675a") if fraction<.3 else Color("#efc36f"))
 	elif snapshot.get("special_ready",false):
-		text_at(Vector2(36,505),"F 迴旋破勢    G 節奏爆發｜可發動",20,Color("#ffe09a"))
-	text_at(Vector2(24,580),"WASD 移動   Q/E 旋轉   方向鍵 面向   C 自動轉向   J/K 攻擊   L 防禦",18)
-	text_at(Vector2(24,609),"Space 閃避   1 附魔   2 防護屏障   3 干擾   F5 返回入口",18,Color("#c4b1ed"))
+		text_at(Vector2(36,505),bindings.label("sequence")+" 迴旋破勢    "+bindings.label("rhythm")+" 節奏爆發｜可發動",20,Color("#ffe09a"))
+	var spin=int(snapshot.get("rotation",0))
+	if spin!=0:
+		text_at(Vector2(36,530),"旋轉 %d°｜重擊 ×%.2f｜受傷 ×%.2f" % [spin*90,1+.1*absi(spin),snapshot.get("rotation_risk",1)],17,Color("#ffc57c"))
+	text_at(Vector2(24,580),"WASD 移動   Q/E 持續旋轉   方向鍵 面向   C 自動面向   P 拾取",18)
+	text_at(Vector2(24,609),"%s 普攻  %s 重擊  %s 防禦  %s 閃避  %s 附魔  %s 屏障  %s 干擾  F5 返回" % [bindings.label("hunt_strike"),bindings.label("hunt_heavy"),bindings.label("guard"),bindings.label("hunt_evade"),bindings.label("enchant"),bindings.label("ward"),bindings.label("disrupt")],16,Color("#c4b1ed"))

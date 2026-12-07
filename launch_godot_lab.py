@@ -24,7 +24,7 @@ def run(godot,log_root,smoke=False,headless=False):
             args=[str(engine),"--path",str(ROOT/"godot_client"),"--log-file",str(run_dir/"godot.log")]
             if headless:args+=["--headless"]
             if smoke:args+=["--audio-driver","Dummy"]
-            args+=["--",f"--port={port}"]
+            args+=["--",f"--port={port}",f"--settings={run_dir.parent/'skill_keys.cfg'}"]
             if smoke:args+=["--smoke"]
             print(f"CLAUSUS_LAUNCH port={port}",flush=True)
             env=os.environ.copy()

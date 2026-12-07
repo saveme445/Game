@@ -8,6 +8,7 @@ import combat_core
 import world_drops
 import night_world
 import parallel_magic as magic
+import carry_combat as carry
 
 TICK_SECONDS=.1
 WIDTH,HEIGHT=30,18
@@ -61,20 +62,28 @@ def set_facing(w,cid,direction):
         s["facing"][cid]=list(direction)
         pending=s["pending"].get(cid)
         if s.get("responsive") and pending:
-            ring=((0,-1),(1,0),(0,1),(-1,0))
-            delta=(ring.index(tuple(direction))-ring.index(old))%4
-            delta=-1 if delta==3 else delta
-            pending["spin"]=max(-2,min(2,pending.get("spin",0)+delta))
             pending["facing"]=list(direction)
 def turn(w,cid,amount):
     s=state(w)
     if not active(w) or cid not in s["positions"] or amount not in (-1,1) or w.characters[cid].hp<=0 or s["tick"]<s["stagger"].get(cid,0):return False
     ring=((0,-1),(1,0),(0,1),(-1,0))
     old=tuple(s["facing"].get(cid,(1,0)))
+    c=w.characters[cid]
+    if c.stamina<2:return False
+    c.stamina-=2;s["last_action"][cid]=s["tick"]
+    momentum=s.setdefault("rotation",{}).setdefault(cid,{"quarters":0,"last":s["tick"]})
+    if s["tick"]-momentum["last"]>5 and cid not in s["pending"]:momentum["quarters"]=0
+    momentum["quarters"]+=amount;momentum["last"]=s["tick"]
+    pending=s["pending"].get(cid)
+    if pending:pending["spin"]=momentum["quarters"]
     s["locks"].pop(cid,None)
     s.setdefault("manual_face",{})[cid]=True
     set_facing(w,cid,ring[(ring.index(old)+amount)%4])
     return True
+def rotation_risk(s,cid):
+    return 1+.06*abs(s.get("rotation",{}).get(cid,{}).get("quarters",0))
+def clear_rotation(s,cid):
+    s.get("rotation",{}).pop(cid,None)
 def aim(w,cid,direction):
     s=state(w)
     if not active(w) or cid not in s["positions"] or tuple(direction) not in DIRS or w.characters[cid].hp<=0 or s["tick"]<s["stagger"].get(cid,0):return False
@@ -172,8 +181,11 @@ def move(w,cid,dx,dy,sprint=False):
     if s.get("responsive") and not magic.allow_move(w,s,cid,sprint):
         # Movement wins a real resource conflict, not an attempted walk into a wall.
         magic.interrupted(s,cid)
-    s["positions"][cid]=list(n);s["move_ready"][cid]=t+(1 if sprint else 2)
-    if sprint:c.stamina-=1;s["last_action"][cid]=t
+    load=carry.burden(w,s,cid) if cid in s.get("equipment",{}) else 0
+    extra=round(load*2)
+    s["positions"][cid]=list(n);s["move_ready"][cid]=t+(1 if sprint else 2)+extra
+    cost=(1+load if sprint else load*.5)
+    if cost:c.stamina=max(0,c.stamina-cost);s["last_action"][cid]=t
     return True
 def available(w,cid,verb):
     s=state(w)
@@ -214,7 +226,8 @@ def execute(w,cid,verb,direction=None):
         if s["locks"].get(cid):s["facing"][cid]=list(direction_to(s["positions"][cid],s["beast"]))
         facing=s["facing"].get(cid,list(direction_to(s["positions"][cid],s["beast"])))
         c.stamina-=cost
-        s["pending"][cid]={"due":t+windup,"style":"heavy" if verb=="hunt_heavy" else "normal","origin":list(s["positions"][cid]),"facing":list(facing),"reach":reach,"power":power,"wide":verb=="hunt_heavy" or n==2,"chain":n+1 if verb=="hunt_strike" else 0}
+        momentum=s.get("rotation",{}).get(cid,{}).get("quarters",0)
+        s["pending"][cid]={"due":t+windup,"style":"heavy" if verb=="hunt_heavy" else "normal","origin":list(s["positions"][cid]),"facing":list(facing),"reach":reach,"power":power,"wide":verb=="hunt_heavy" or n==2,"chain":n+1 if verb=="hunt_strike" else 0,"spin":momentum}
         s["ready"][cid]=t+recovery
         s["chain"][cid]={"next":(n+1)%3,"until":t+recovery+5} if verb=="hunt_strike" else {}
         s["last_action"][cid]=t
@@ -236,7 +249,7 @@ def execute(w,cid,verb,direction=None):
     choice=next((o for o in options if direction and o[:2]==tuple(direction)),None)
     if direction and choice is None:return False
     if choice is None:choice=max(options,key=lambda o:distance(o[2],b))
-    c.stamina-=4;s["positions"][cid]=list(choice[2]);s["move_ready"][cid]=t+6
+    c.stamina-=4;clear_rotation(s,cid);s["positions"][cid]=list(choice[2]);s["move_ready"][cid]=t+6
     s["dodge"][cid]=t+3;s["ready"][cid]=t+6;s["last_action"][cid]=t
     s["trail"][cid]={"from":list(p),"until":t+4}
     s["pending"].pop(cid,None);s["chain"].pop(cid,None)
@@ -244,12 +257,13 @@ def execute(w,cid,verb,direction=None):
 def human_hit(w,s,attacker,victim,style,power):
     c=w.characters[victim];t=s["tick"]
     guarded=s["guard"].get(victim,0)>t and forward(s["positions"][victim],s["positions"][attacker],s["facing"].get(victim,(1,0)))
-    damage=max(1,round(combat_core.attack_damage(w.characters[attacker],style,power)*(1-.004*c.effective("CON"))*(.5 if guarded else 1)*magic.ward(s,victim)))
+    damage=max(1,round(combat_core.attack_damage(w.characters[attacker],style,power)*(1-.004*c.effective("CON"))*(.5 if guarded else 1)*magic.ward(s,victim)*rotation_risk(s,victim)))
     damage=min(c.hp,damage);c.hp=max(0,c.hp-damage);c.stress=min(100,c.stress+3)
     s.setdefault("hostile",{})[victim]=attacker
     s["stagger"][victim]=t+(2 if guarded else 5)
     s["pending"].pop(victim,None);s["buffer"].pop(victim,None);s["chain"].pop(victim,None)
-    magic.interrupted(s,victim);flash(s,victim,f"-{damage:g}")
+    magic.interrupted(s,victim);clear_rotation(s,victim);flash(s,victim,f"-{damage:g}")
+    if carry.impact(w,s,victim,s["positions"][attacker],damage):flash(s,victim,f"-{damage:g} 道具掉落")
     from daily_life import interrupt
     interrupt(w.daily[victim],w.minute)
     w.life_events.append({"type":"human_spatial_hit","minute":w.minute,"actor":attacker,"target":victim,"damage":damage})
@@ -264,6 +278,8 @@ def tick(w,player_id):
     ensure(w)
     s=state(w);h=w.settlement["hunt"];s["tick"]+=1;t=s["tick"]
     if "magic" in s:magic.tick(w,s)
+    for cid,spin in list(s.get("rotation",{}).items()):
+        if cid not in s["positions"] or (cid not in s["pending"] and t-spin["last"]>5):clear_rotation(s,cid)
     for cid,v in list(s["flash"].items()):
         if v["until"]<=t:del s["flash"][cid]
     # Responsive strikes follow the current tile, while preserving startup facing.
@@ -284,9 +300,10 @@ def tick(w,player_id):
         people_hit=[other for other,pos in s["positions"].items() if other!=cid and w.characters[other].hp>0 and tuple(pos) in cells and t>=s["dodge"].get(other,0)] if s.get("responsive") else []
         # No faction immunity. Intent selects aim, never filters physical hits.
         if not beast_hit and not people_hit:
-            flash(s,cid,"揮空");continue
+            clear_rotation(s,cid);flash(s,cid,"揮空");continue
         rotation=1+.10*abs(p.get("spin",0)) if p["style"]=="heavy" else 1.0
         power=p.get("power",1.0)*rotation*magic.on_hit(s,cid)
+        clear_rotation(s,cid)
         for other in people_hit:human_hit(w,s,cid,other,p["style"],power)
         if beast_hit:
             damage=combat_core.strike(w,h,cid,p["style"],power)
@@ -310,13 +327,9 @@ def tick(w,player_id):
             old_evade=h["evade_until"].pop(cid,None)
             guarded=s["guard"].get(cid,0)>t and forward(s["positions"][cid],s["beast"],s["facing"].get(cid,(1,0)))
             w.settlement["guard_until"][cid]=w.minute+1 if guarded else w.minute
-            previous_hp=c.hp
-            dmg=combat_core.hit(w,h,cid)
-            reduction=magic.ward(s,cid) if dmg else 1.0
-            if reduction<1:
-                dmg=max(1,round(dmg*reduction));c.hp=max(0,previous_hp-dmg)
-                w.life_events[-1]["damage"]=dmg
-            if dmg:magic.interrupted(s,cid)
+            dmg=combat_core.hit(w,h,cid,magic.ward(s,cid)*rotation_risk(s,cid))
+            dropped=carry.impact(w,s,cid,s["beast"],dmg)
+            if dmg:magic.interrupted(s,cid);clear_rotation(s,cid)
             if old_guard is None:w.settlement["guard_until"].pop(cid,None)
             else:w.settlement["guard_until"][cid]=old_guard
             if old_evade is not None:h["evade_until"][cid]=old_evade
@@ -325,7 +338,7 @@ def tick(w,player_id):
                 s["buffer"].pop(cid,None);s["chain"].pop(cid,None)
             if dmg and cid in s["pending"]:
                 s["pending"].pop(cid,None);flash(s,cid,"攻擊中斷")
-            else:flash(s,cid,f"-{dmg}")
+            else:flash(s,cid,f"-{dmg}"+(" 道具掉落" if dropped else ""))
             if c.hp<=0:
                 s["corpses"][cid]=list(s["positions"][cid])
                 for o in w.objects.values():

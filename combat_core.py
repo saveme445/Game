@@ -5,12 +5,12 @@ from game import WILD
 
 ATTACKS={"normal":{"cost":8,"windup":5,"recovery":10,"power":1.0},"heavy":{"cost":14,"windup":10,"recovery":20,"power":1.65}}
 
-def hit(w,s,cid):
+def hit(w,s,cid,multiplier=1.0):
     c=w.characters[cid]
     if c.hp<=0 or c.location!=WILD: return 0
     evade=s["evade_until"].get(cid,0)>w.minute
     guard=w.settlement["guard_until"].get(cid,0)>w.minute
-    damage=0 if evade else max(1,round((10-.055*c.effective("CON"))*(.5 if guard else 1)))
+    damage=0 if evade else max(1,round((10-.055*c.effective("CON"))*(.5 if guard else 1)*multiplier))
     c.hp=max(0,c.hp-damage)
     c.stress=min(100,c.stress+3)
     if damage:
