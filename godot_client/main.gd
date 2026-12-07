@@ -6,6 +6,8 @@ const HERO = ["..hhh...",".hhhh...","..ss....",".bbbb...","bbbbb...","..bb....",
 const BEAST = ["..w.w.w.....",".wwwwwwww...","..gggggggg..","tgggggggegg.","..gggggggg..","..d.d..d.d..","..d.d..d.d.."]
 var fx=preload("res://combat_fx.gd").new()
 var fx_ring_frames=0
+var observer_smoke_stage=0
+var observer_pause_tick=-1
 var sock = StreamPeerTCP.new()
 var incoming = PackedByteArray()
 var snapshot: Dictionary = {}
@@ -926,12 +928,25 @@ func _process(delta):
 		if smoke and not smoke_death_requested and int(snapshot.get("move_attack_ticks",0))>0 and int(snapshot.get("parallel_ticks",0))>0 and (snapshot.get("effects",{}).has("enchant") or snapshot.get("magic_note","")=="附魔完成"):
 			smoke_death_requested=true
 			send_command({"action":"smoke_death_probe"})
-		if smoke and smoke_death_requested and snapshot.get("hp",100)<=0 and death_pose_done.get(snapshot.get("actor","a"),false) and hud_draw_count>=3 and fx_ring_frames>0:
-			print("GODOT_BRIDGE_OK: remapped keyboard, parallel cast, snapshots, magic ring and death pose; overlap_ticks=",snapshot["parallel_ticks"])
+		if smoke and observer_smoke_stage==0 and smoke_death_requested and snapshot.get("hp",100)<=0 and death_pose_done.get(snapshot.get("actor","a"),false) and hud_draw_count>=3 and fx_ring_frames>0:
+			observer_smoke_stage=1
+			send_command({"action":"reset"})
+		if smoke and observer_smoke_stage==1 and snapshot.get("lobby",false):
+			observer_smoke_stage=2
+			enter_arena("observe")
+		if smoke and observer_smoke_stage==2 and snapshot.get("observer","off")=="mixed" and snapshot.get("cast_visual")!=null and int(snapshot.get("observer_actions",0))>0:
+			observer_smoke_stage=3
+			send_command({"action":"observer_pause"})
+		if smoke and observer_smoke_stage==3 and snapshot.get("observer_paused",false):
+			observer_smoke_stage=4
+			observer_pause_tick=int(snapshot["tick"])
+			send_command({"action":"observer_takeover"})
+		if smoke and observer_smoke_stage==4 and snapshot.get("observer","off")=="off" and int(snapshot.get("tick",0))>observer_pause_tick:
+			print("GODOT_BRIDGE_OK: remapped keyboard, parallel cast, magic ring, death pose, observer pause and takeover")
 			get_tree().quit(0)
 	if smoke:
 		smoke_timeout+=delta
-		if smoke_timeout>24:
+		if smoke_timeout>34:
 			push_error("Godot bridge smoke timed out: "+str(snapshot))
 			get_tree().quit(3)
 	queue_redraw()

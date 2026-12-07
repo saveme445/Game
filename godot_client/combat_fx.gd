@@ -1,13 +1,73 @@
 extends RefCounted
 # All progress uses server ticks. The client never decides a hit.
 const ICONS={"fire_source":"火","gas_flow":"風","energy_transfer":"導","magic_circle":"陣","amplify":"增","compress":"聚","reshape":"形","heat_extract":"冷","water_control":"水","phase_change":"冰","material_bind":"合","energy_store":"蓄","trigger":"印","force_field":"盾","impulse":"力","dissipate":"吸","sense":"感","phase_mod":"波","counter_field":"逆","bio_sense":"生","tissue_repair":"癒","metabolic":"息","bio_energy":"能","pressure":"壓","feedback":"迴","attention":"心"}
+func glyph(canvas:Node2D,p:Vector2,node:String,c:Color):
+	# Tiny original vector pictograms; less than one tile in screen space.
+	var x=Vector2(5,0)
+	var y=Vector2(0,5)
+	match node:
+		"fire_source":
+			canvas.draw_colored_polygon(PackedVector2Array([p-y*1.3,p+Vector2(5,1),p+Vector2(3,5),p+Vector2(-3,5),p+Vector2(-5,0),p+Vector2(-1,-2)]),c)
+		"water_control":
+			canvas.draw_colored_polygon(PackedVector2Array([p-y*1.2,p+Vector2(4,0),p+Vector2(4,4),p+Vector2(0,6),p+Vector2(-4,4),p+Vector2(-4,0)]),c)
+		"phase_change","heat_extract":
+			for i in range(3):
+				var d=Vector2.from_angle(i*PI/3)*6
+				canvas.draw_line(p-d,p+d,c,1.5,true)
+		"gas_flow","pressure":
+			for i in range(3):
+				canvas.draw_line(p+Vector2(-6,i*4-4),p+Vector2(5,i*4-5),c,1.4,true)
+			if node=="pressure":canvas.draw_line(p+y,p-y,c,1.3,true)
+		"energy_transfer","bio_energy":
+			canvas.draw_polyline(PackedVector2Array([p+Vector2(1,-6),p+Vector2(-4,0),p+Vector2(3,0),p+Vector2(-1,6)]),c,1.7,true)
+		"magic_circle","feedback":
+			canvas.draw_arc(p,5,0,TAU,18,c,1.4,true)
+			if node=="magic_circle":canvas.draw_polyline(PackedVector2Array([p-y,p+x,p+y,p-x,p-y]),c,1.2,true)
+			else:canvas.draw_line(p+x,p+Vector2(1,-3),c,1.5,true)
+		"force_field","dissipate":
+			canvas.draw_polyline(PackedVector2Array([p+Vector2(-5,-5),p+Vector2(5,-5),p+Vector2(4,2),p+y,p+Vector2(-4,2),p+Vector2(-5,-5)]),c,1.4,true)
+			if node=="dissipate":canvas.draw_line(p-x,p+x,c,1.3,true)
+		"amplify","impulse":
+			var d=Vector2.UP if node=="amplify" else Vector2.RIGHT
+			var side=d.rotated(PI/2)
+			canvas.draw_line(p-d*5,p+d*5,c,1.7,true)
+			canvas.draw_polyline(PackedVector2Array([p+d*1+side*4,p+d*5,p+d*1-side*4]),c,1.7,true)
+		"compress","energy_store":
+			canvas.draw_circle(p,2,c)
+			for i in range(4):
+				var d=Vector2.from_angle(i*PI/2)
+				canvas.draw_line(p+d*7,p+d*3,c,1.5,true)
+			if node=="energy_store":canvas.draw_rect(Rect2(p-Vector2(6,6),Vector2(12,12)),c,false,1)
+		"reshape","material_bind":
+			canvas.draw_polyline(PackedVector2Array([p-y,p+x,p+y,p-x,p-y]),c,1.4,true)
+			if node=="material_bind":canvas.draw_line(p-x,p+x,c,1.4,true)
+		"sense","bio_sense":
+			canvas.draw_arc(p,5,0,TAU,18,c,1.2,true)
+			canvas.draw_circle(p,2,c)
+			if node=="bio_sense":canvas.draw_line(p-y,p+y,c,1.2,true)
+		"phase_mod","counter_field":
+			var wave=PackedVector2Array()
+			for i in range(13):wave.append(p+Vector2(i-6,sin(i*PI/4)*3))
+			canvas.draw_polyline(wave,c,1.5,true)
+			if node=="counter_field":canvas.draw_line(p-y,p+y,c,1,true)
+		"tissue_repair":
+			canvas.draw_line(p-x,p+x,c,2.5,true)
+			canvas.draw_line(p-y,p+y,c,2.5,true)
+		"metabolic":
+			canvas.draw_polyline(PackedVector2Array([p-x,p+Vector2(-2,0),p+Vector2(0,-5),p+Vector2(2,4),p+x]),c,1.5,true)
+		"attention","trigger":
+			canvas.draw_circle(p,2,c)
+			canvas.draw_rect(Rect2(p-Vector2(5,5),Vector2(10,10)),c,false,1.3)
+			if node=="trigger":canvas.draw_line(p,p+y,c,1.5,true)
+		_:
+			canvas.draw_circle(p,3,c)
 func tint(spell:String)->Color:
 	if spell in ["ember","fire_source","fire_fan","enchant"]:return Color("#ffc078")
 	if spell in ["frost","frost_lance","ice_floor","heat_extract","phase_change"]:return Color("#a9e2ff")
 	if spell in ["mist","gas_flow","stride"]:return Color("#c5e5e8")
 	if spell in ["mend","vigor","tissue_repair","bio_energy"]:return Color("#bde79e")
 	return Color("#d2b4ff")
-func ring(canvas:Node2D,center:Vector2,cast:Dictionary,t:float,font:Font):
+func ring(canvas:Node2D,center:Vector2,cast:Dictionary,t:float,_font:Font):
 	var ratio=clampf((t-float(cast["start"]))/maxf(1,float(cast["due"])-float(cast["start"])),0,1)
 	var col=tint(str(cast["spell"]))
 	var layer_index=0
@@ -33,7 +93,7 @@ func ring(canvas:Node2D,center:Vector2,cast:Dictionary,t:float,font:Font):
 			var node=str(layer["nodes"][i])
 			canvas.draw_circle(pos,9,Color("#182433"),true,-1,true)
 			canvas.draw_arc(pos,9,0,TAU*progress,20,col,1.5,true)
-			canvas.draw_string(font,pos+Vector2(-6,4),str(ICONS.get(node,"?")),HORIZONTAL_ALIGNMENT_LEFT,-1,12,col)
+			glyph(canvas,pos,node,col)
 		layer_index+=1
 func event(canvas:Node2D,e:Dictionary,origin:Vector2,age:float,cell:float):
 	if age<0 or age>.65:return
@@ -55,6 +115,11 @@ func event(canvas:Node2D,e:Dictionary,origin:Vector2,age:float,cell:float):
 			# Short release streak, not a second independently simulated projectile.
 			canvas.draw_line(origin+face*12,origin+face*(18+age*48),col,5,true)
 		else:canvas.draw_arc(origin,12+age*42,0,TAU,32,col,3,true)
+	elif k=="hit":
+		var c=Color(1,.85,.53,1-age/.65)
+		for i in range(6):
+			var d=Vector2.from_angle(i*TAU/6)
+			canvas.draw_line(origin+d*(3+age*16),origin+d*(9+age*23),c,2,true)
 	elif k=="guard":canvas.draw_arc(origin,19+age*8,0,TAU,24,Color(0.65,0.9,1,1-age/.65),2,true)
 	elif k=="dodge":
 		var dest=Vector2(e["destination"][0]-e["origin"][0],e["destination"][1]-e["origin"][1])*cell

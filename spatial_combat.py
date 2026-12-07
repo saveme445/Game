@@ -356,10 +356,13 @@ def tick(w,player_id):
         power=p.get("power",1.0)*rotation*magic.on_hit(s,cid)*(1+.1*proficiency/100)
         clear_rotation(s,cid)
         technique_practice(w,s,cid,p.get("verb",""))
-        for other in people_hit:human_hit(w,s,cid,other,p["style"],power)
+        for other in people_hit:
+            presentation.emit(s,"hit",other,origin=list(s["positions"][other]))
+            human_hit(w,s,cid,other,p["style"],power)
         if beast_hit:
             damage=combat_core.strike(w,h,cid,p["style"],power)
             flash(s,"beast",f"-{damage}")
+            presentation.emit(s,"hit","beast",origin=list(s["beast"]))
             if h["beast_hp"]<=0:
                 s["swing"]=None;s["target"]=None;s["locks"].clear()
                 for oid in h.get("beast_drops",[]):
@@ -389,6 +392,7 @@ def tick(w,player_id):
             else:w.settlement["guard_until"][cid]=old_guard
             if old_evade is not None:h["evade_until"][cid]=old_evade
             if dmg:
+                presentation.emit(s,"hit",cid,origin=list(p))
                 s["stagger"][cid]=t+(2 if guarded else 5);s["last_action"][cid]=t
                 s["buffer"].pop(cid,None);s["chain"].pop(cid,None)
             if dmg and cid in s["pending"]:
