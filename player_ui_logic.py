@@ -4,6 +4,11 @@ from agent import compact_observation, clip_declaration
 from observer import event_sentence
 
 ERRORS={
+    "Pack full":"背包負荷已滿。",
+    "Storage full":"此處空間不足。",
+    "Item already marked":"物品已有刻印。",
+    "Item not stored here":"物品並不在這裡。",
+    "No accessible item":"沒有可爭奪的物品。",
     "Parcel unavailable":"糧袋已被其他人取得。",
     "You do not hold the parcel":"你沒有持有這袋糧食。",
     "Not enough mature plots":"成熟農田不足",
@@ -46,6 +51,11 @@ def player_feedback(event):
     if verb=="manor_punish": return f"管事毆打你！傷害 {event['damage']}，剩餘生命 {event['target_hp']:.0f}"
     if verb=="attack": return f"{event['name']} 攻擊 {event['target_name']}：傷害 {event['damage']}"
     if verb=="give": return f"{event['name']} 贈送 {event.get('object_label') or event['action'].get('item')} 給 {event['target_name']}。"
+    if verb=="mark_item": return "在物品上刻下記號。"
+    if verb=="withdraw_item": return "拿取此處物品；原有刻印仍在。"
+    if verb=="store_item": return "存放物品。"
+    if verb=="ship_item": return "貨物已交付運輸。"
+    if verb=="snatch_item": return "爭奪成功。" if event["message"]=="Item seized" else "對方抵抗，未取得物品。"
     if verb=="learn_night": return "取得一項異變知識。"
     if verb=="study_night": return "研究生存技術。"
     if verb=="hunt_evade": return "尋找掩護，暫時避開魔獸。"
