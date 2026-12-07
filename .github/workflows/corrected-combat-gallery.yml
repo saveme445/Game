@@ -27,7 +27,7 @@ jobs:
           unzip -q /tmp/godot.zip -d /tmp/godot
           chmod +x /tmp/godot/Godot_v4.4.1-stable_linux.x86_64
           /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path godot_client --editor --import --quit
-      - run: xvfb-run -a python launch_godot_lab.py --godot /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --logs captures --combat-demo
+      - run: CLAUSUS_CJK_FONT="$HOME/.local/share/fonts/NotoSansCJKtc-Regular.otf" xvfb-run -a python launch_godot_lab.py --godot /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --logs captures --combat-demo
       - name: Verify visible battle activity and encode
         run: |
           set -euo pipefail

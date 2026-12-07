@@ -103,6 +103,11 @@ func _ready():
 	var cjk=SystemFont.new()
 	cjk.font_names=PackedStringArray(["Noto Sans CJK TC","Microsoft JhengHei","PingFang TC","Noto Sans CJK SC"])
 	font=cjk if cjk.has_char(0x6230) else ThemeDB.fallback_font
+	var explicit_font=OS.get_environment("CLAUSUS_CJK_FONT")
+	if explicit_font!="":
+		var loaded=FontFile.new()
+		if loaded.load_dynamic_font(explicit_font)==OK:font=loaded
+	# The actual font file is loaded only on the capture runner; Windows uses system CJK fonts.
 	var ui_theme=Theme.new();ui_theme.default_font=font
 	ThemeDB.get_default_theme().default_font=font
 	if "--combat-demo" in OS.get_cmdline_user_args() and not font.has_char(0x6230):
