@@ -22,8 +22,11 @@ def decide(obs,history=()):
     def pick(verb,predicate=lambda a:True):
         return next((c["action"].copy() for c in choices if c["action"]["action"]==verb and predicate(c["action"])),None)
     a=None
-    if own["hunger"]>=30:
-        a=pick("eat") or pick("buy",lambda a:a.get("item")=="food")
+    h=obs.get("hunt",{})
+    if h.get("incoming") or h.get("pursued"): a=pick("hunt_evade") or pick("guard")
+    if not a and own["hunger"]>=30:
+        local_food={o["id"] for o in obs.get("storage",{}).get("local_stored",[]) if o["kind"]=="food"}
+        a=pick("eat") or pick("withdraw_item",lambda a:a["object_id"] in local_food) or pick("buy",lambda a:a.get("item")=="food")
     if not a and daily.get("sleep_pressure",0)>=65:
         a=pick("sleep")
         if not a:
@@ -36,7 +39,7 @@ def decide(obs,history=()):
     if not a and own["inventory"].get("food",0)<4:
         a=pick("harvest") or pick("sow") or pick("buy",lambda a:a.get("item")=="food")
     if not a:
-        a=next((c["action"].copy() for c in choices if c["action"]["action"] not in ("talk","promise","propose","drop","seize_food","give")),None)
+        a=next((c["action"].copy() for c in choices if c["action"]["action"] not in ("talk","promise","propose","drop","seize_food","give","store_item","ship_item")),None)
     if not a: a=pick("wait") or choices[0]["action"].copy()
     if a["action"] in ("talk","promise","propose"): a["text"]="我先想想。"
     return {"action":a,"focus":"basic","intent":a["action"],"goal":"daily life","expected":"valid action","important_memory":0}
