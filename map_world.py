@@ -9,6 +9,7 @@ import settlement as st
 import opportunities as opp
 import night_world as night
 import hunt
+import storage
 import manor
 from spatial_slots import assign_slots
 import daily_life as dl
@@ -73,7 +74,7 @@ class MapWorld(World):
         choices=list(LINKS[loc])
         if self.settlement is not None and loc==HOME:
             choices.append(LODGE)
-            if actor!=self.settlement["home_owner"]: choices.remove(LIVING)
+            if actor!=self.settlement["home_owner"] or hunt.stripped(self,actor): choices.remove(LIVING)
         if hunt.active(self,actor): choices=[d for d in choices if d!=HOME]
         return choices
 
@@ -111,7 +112,7 @@ class MapWorld(World):
         obs = {"minute":self.minute,"location":c.location,"self":own,
                 "nearby":[{"id":x.id,"name":x.name} for x in self.characters.values() if x.id!=actor and x.location==c.location and x.hp>0],
                 "ground":dict(self.ground[c.location]),"objects":[deepcopy(o) for o in self.objects.values() if o["location"]==c.location],
-                "carried_objects":[deepcopy(o) for o in self.objects.values() if o["owner"]==actor],
+                "carried_objects":[deepcopy(o) for o in self.objects.values() if o["owner"]==actor and o["state"]=="carried"],
                 "relationships":deepcopy(self.bonds.get(actor,{})),
                 "destinations":self.destinations(actor),"actions":["observe","move","gather","pick_up","drop","give","eat","rest","wait","inspect","use","talk","promise"] if c.hp>0 else ["observe"]}
         if self.survival and c.hp>0:
@@ -144,6 +145,8 @@ class MapWorld(World):
             if n: obs["night_world"]=n
             h=hunt.view(self,actor)
             if h: obs["hunt"]=h
+            inv=storage.view(self,actor)
+            if inv: obs["storage"]=inv
         if self.settlement is not None: obs["incoming_interactions"]=received_events(self.minds[actor])
         obs["thought_context"]=attention(self.minds[actor],obs)
         return obs
@@ -192,6 +195,10 @@ class MapWorld(World):
             return result(False,"Finish or interrupt current rest first")
         if self.living and self.current_activity(actor)=="sleep" and verb=="talk": return result(False,"Character is asleep")
         if self.settlement is not None:
+            extra=storage.perform(self,actor,action)
+            if extra is not None:
+                if extra["ok"] and not self.realtime: self.advance_time(extra["minutes"],actor,verb)
+                return extra
             extra=hunt.perform(self,actor,action)
             if extra is not None: return extra
             extra=night.perform(self,actor,action)
@@ -237,17 +244,19 @@ class MapWorld(World):
             else:
                 expected="natural" if verb=="gather" else "dropped"
                 if obj["state"]!=expected: return result(False,"Wrong object interaction")
+                if not storage.can_add(self,actor,storage.weight(obj)): return result(False,"Pack full")
                 mins,cost=(15,4) if verb=="gather" else (5,1)
         elif verb in ("drop","give","eat"):
             if verb=="eat": item="food"
             if item not in ITEMS: return result(False,"Unknown item")
             if oid is not None:
-                if obj is None or obj["owner"]!=actor or obj["kind"]!=item: return result(False,"Item not carried")
+                if obj is None or obj["owner"]!=actor or obj["kind"]!=item or obj["state"]!="carried": return result(False,"Item not carried")
             else:
-                obj=next((o for o in self.objects.values() if o["owner"]==actor and o["kind"]==item),None)
+                obj=next((o for o in self.objects.values() if o["owner"]==actor and o["kind"]==item and o["state"]=="carried"),None)
             if obj is None: return result(False,"Item unavailable")
             if verb=="give" and (not isinstance(target,str) or target not in self.characters or target==actor or self.characters[target].location!=c.location or self.characters[target].hp<=0):
                 return result(False,"Recipient unavailable")
+            if verb=="give" and not storage.can_add(self,target,storage.weight(obj)): return result(False,"Pack full")
             mins=15 if verb=="eat" else 10
         elif verb in ("talk","promise"):
             speech=action.get("text")
@@ -286,6 +295,7 @@ class MapWorld(World):
                     if "tile" in action: available=[tuple(action["tile"])]
                     if len(available)<units: return result(False,"Not enough free land")
                 if verb=="harvest" and units>len(ready): return result(False,"Not enough mature plots")
+                if verb=="harvest" and not storage.can_add(self,actor,units*(3 if manor.state(self) and actor==manor.state(self)["tenant"] else 4)): return result(False,"Pack full")
                 mins,cost=(60*units,8*units) if verb=="farm" else (30*units,8*units)
         elif verb=="seize_food":
             if not self.survival: return result(False,"Conflict system disabled")
@@ -333,8 +343,8 @@ class MapWorld(World):
             c.hp=max(0,c.hp-(2 if won else 5))
             opponent.hp=max(0,opponent.hp-(5 if won else 2))
             opponent.stamina=max(0,opponent.stamina-4)
-            food=next((o for o in self.objects.values() if o["owner"]==target and o["kind"]=="food"),None)
-            transferred=int(won and food is not None and c.hp>0)
+            food=next((o for o in self.objects.values() if o["owner"]==target and o["kind"]=="food" and o["state"]=="carried"),None)
+            transferred=int(won and food is not None and c.hp>0 and storage.can_add(self,actor,storage.weight(food)))
             if transferred: food["owner"]=actor
             conflict={"won":won,"transferred":transferred,"target":target}
             rel=self.bonds.setdefault(target,{}).setdefault(actor,{"affinity":0.0,"trust":0.0,"gifts":0,"roles":[]})
@@ -388,6 +398,7 @@ class MapWorld(World):
             x.hunger=min(100,raw)
             if self.living and x.hp>0: dl.advance(x,self.daily[x.id],previous,self.minute)
         if self.settlement is not None:
+            storage.advance(self)
             night.exposure(self,previous,self.minute)
             hunt.update(self)
             hunt.encounter(self)
@@ -420,8 +431,9 @@ class MapWorld(World):
             if oid!=o["id"] or not oid.startswith("o") or not oid[1:].isdigit() or int(oid[1:])>w.serial: raise ValueError("Invalid object ID")
             if o["kind"]=="farm_plot" and (type(o.get("ready_minute")) is not int or o["ready_minute"]<0): raise ValueError("Invalid crop timer")
             state=o["state"]
-            if state not in ("natural","dropped","carried","furniture"): raise ValueError("Invalid object state")
-            if state=="carried":
+            if state not in ("natural","dropped","carried","furniture","stored","transit"): raise ValueError("Invalid object state")
+            if state in ("carried","stored","transit"):
+                if state=="stored" and o.get("stored_at") not in LINKS: raise ValueError("Invalid storage location")
                 if o["owner"] not in w.characters or o["location"] is not None or o["kind"] not in ITEMS: raise ValueError("Invalid carried object")
             elif o["owner"] is not None or o["location"] not in LINKS or (state!="furniture" and o["kind"] not in ITEMS):
                 raise ValueError("Invalid scene object")
@@ -431,5 +443,6 @@ class MapWorld(World):
             if not isinstance(s["minds"],dict) or set(s["minds"])!=set(w.characters): raise ValueError("Invalid mind owners")
             w.minds={cid:validate_mind(m) for cid,m in s["minds"].items()}
         if s.get("settlement") is not None: w.settlement=st.validate(w,s["settlement"])
+        if any(o["state"] in ("stored","transit") for o in w.objects.values()) and not storage.state(w): raise ValueError("Missing storage ledger")
         w.sync()
         return w
