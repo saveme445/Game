@@ -1,0 +1,89 @@
+name: Publish validated playtest 2.0 and rendered gallery
+on:
+  push:
+    branches: ['dev/alpha11-ai-website']
+    paths: ['.github/workflows/publish-playtest2-gallery.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: publish-playtest2-validated
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TESTED_SHA: 66334f7c5b2445aa3e6bbac2cf45cc15ea8bc444
+      RELEASE_TAG: combat-lab-playtest-2.0
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+      - name: Verify exact tested source and successful package gate
+        run: |
+          set -euo pipefail
+          for id in 47847415549 47847415570 47847415594 47847415745; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id" | jq -e --arg sha "$TESTED_SHA" '.head_sha==$sha and .conclusion=="success"' >/dev/null
+          done
+      - uses: actions/download-artifact@v4
+        with:
+          name: playtest-2.0-candidate
+          run-id: 47847415549
+          github-token: ${{ github.token }}
+          path: package
+      - uses: actions/download-artifact@v4
+        with:
+          name: godot-logs-ubuntu-latest
+          run-id: 47847415594
+          github-token: ${{ github.token }}
+          path: captures
+      - name: Publish original verified installer and portable files
+        run: |
+          set -euo pipefail
+          cd package
+          sha256sum -c SHA256SUMS.txt
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already exists; no replacement"
+            gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json tagName,isDraft,assets
+          else
+            gh release create "$RELEASE_TAG" CLAUSUS-CombatLab-Windows-x64-Setup.exe CLAUSUS-CombatLab-Windows-x64-Portable.zip SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$TESTED_SHA" --title "CLAUSUS Offline Playtest 2.0 (dev.26b)" --notes "Validated Windows x64 offline preview. Source $TESTED_SHA. Installer and portable smoke, full Python and Godot regression, 84 PvE and 112 PvP experiments passed. Unsigned. This release does not include dev.27 experimental changes." --prerelease --draft
+            gh release edit "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --draft=false
+          fi
+          gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json url,assets,isDraft,isPrerelease
+      - name: Install real rendered captures in public gallery
+        run: |
+          set -euo pipefail
+          mkdir -p gallery
+          for name in village hunt night dawn returned; do
+            file=$(find captures -type f -name "$name.png" | head -n 1)
+            test -n "$file"
+            cp "$file" "gallery/$name.png"
+          done
+          python - <<'PY'
+          from pathlib import Path
+          import struct
+          names=[("village","村莊"),("hunt","狩獵戰鬥"),("night","夜間"),("dawn","黎明"),("returned","返回村莊")]
+          items=[]
+          for name,label in names:
+              data=Path(f"gallery/{name}.png").read_bytes()
+              assert data[:8]==b'\x89PNG\r\n\x1a\n'
+              width,height=struct.unpack(">II",data[16:24])
+              assert width>0 and height>0
+              items.append(f'<figure class="card"><a href="gallery/{name}.png"><img src="gallery/{name}.png" alt="{label}實際 Godot 回放截圖" loading="lazy" width="{width}" height="{height}"></a><figcaption>{label} · dev.26b 實際畫面</figcaption></figure>')
+          p=Path("systems.html")
+          s=p.read_text(encoding="utf-8")
+          start=s.index('<div id="actual-gallery">')
+          end=s.index('</section>',start)
+          s=s[:start]+'<div id="actual-gallery"><h3>實際遊戲場景</h3><p>以下畫面來自 dev.26b 已驗收的 Linux Godot 完整章節回放，非概念圖。<a href="https://github.com/saveme445/Game/actions/runs/47847415594">來源及驗收紀錄</a>。</p><div class="grid two gallery">'+''.join(items)+'</div></div>'+s[end:]
+          p.write_text(s,encoding="utf-8")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add gallery systems.html
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish verified dev.26b rendered scene captures"
+            git push origin HEAD:gh-pages
+          fi
