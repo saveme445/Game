@@ -36,7 +36,7 @@ Get-ChildItem $root -File -Filter "*.py" | Where-Object { $_.Name -notmatch '^(t
 Copy-Item "$root\packaging\packaged_playtest.py","$root\packaging\probe_installed_bridge.py" "$bundle\game"
 Copy-Item "$root\VERSION" "$bundle\VERSION"
 Copy-Item "$root\packaging\CombatLab-README.txt" "$bundle\README.txt"
-Copy-Item "$root\packaging\Start-CLAUSUS.cmd","$root\packaging\Configure-CLAUSUS.cmd" "$bundle"
+Copy-Item "$root\packaging\Start-CLAUSUS.cmd","$root\packaging\Configure-CLAUSUS.cmd","$root\packaging\Feedback-CLAUSUS.cmd","$root\packaging\Update-CLAUSUS.cmd" "$bundle"
 Download "https://raw.githubusercontent.com/godotengine/godot/4.4.1-stable/LICENSE.txt" "$bundle\Licenses\Godot-LICENSE.txt"
 Download "https://raw.githubusercontent.com/godotengine/godot/4.4.1-stable/COPYRIGHT.txt" "$bundle\Licenses\Godot-COPYRIGHT.txt"
 if (!(Test-Path "$bundle\python\LICENSE.txt")) { throw "Python license missing" }

@@ -13,3 +13,22 @@ class OpsTests(unittest.TestCase):
     def test_pve_selection(self):
         l=Lab(lobby=True);self.assertTrue(l.command({"action":"lab_policy","id":"bt"}));l.enter("observe")
         self.assertEqual(l.tactical_policy,"bt")
+    def test_report_allowlist(self):
+        import tempfile,json
+        from pathlib import Path
+        from playtest_report import Report
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d)/"report.json";r=Report(p)
+            v={"scenario":"solo","combat_role":"archer","monster_choice":"ridgeback","tick":1,"hp":100,"secret":"private chat","shot_stats":{"shots":2,"hits":1}}
+            r.observe(v,4,100);r.observe(dict(v,tick=2),6,200);r.flush()
+            doc=json.loads(p.read_text(encoding="utf-8"))
+            self.assertNotIn("private chat",p.read_text(encoding="utf-8"));self.assertEqual(doc["groups"][0]["shots"],2)
+            self.assertEqual(doc["groups"][0]["mean_ms"],5)
+    def test_update_check_no_install(self):
+        import tempfile
+        from pathlib import Path
+        from update_check import check
+        with tempfile.TemporaryDirectory() as d:
+            p=Path(d);(p/"VERSION").write_text("old",encoding="utf-8")
+            self.assertFalse(check(p,lambda:{"schema":1,"version":"new"})["same"])
+            self.assertEqual((p/"VERSION").read_text(encoding="utf-8"),"old")

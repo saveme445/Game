@@ -20,3 +20,5 @@ WASD move, arrows aim, Q/E rotate, J/K attack, L guard, Space dodge.
 Game is a local pre-alpha, not a multiplayer or finished RPG release.
 Godot license and third-party notices are included in Licenses.
 Python distribution license is in python/LICENSE.txt.
+
+Development-only ops candidate: Feedback-CLAUSUS.cmd asks before recording local aggregate JSON; never uploads. Update-CLAUSUS.cmd checks official release metadata on request, never downloads or executes a package. Normal launch stays offline.

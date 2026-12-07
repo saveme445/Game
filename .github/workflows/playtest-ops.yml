@@ -1,0 +1,24 @@
+name: Playtest operations and performance
+on:
+  push:
+    branches: ['dev/alpha11-playtest-ops']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: playtest-ops-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  probe:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest -v test_playtest_ops test_website test_combat_bt
+      - run: python performance_probe.py

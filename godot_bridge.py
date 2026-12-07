@@ -335,7 +335,7 @@ class Lab:
                 result["terrain_view"]=data
         return result
 
-def serve(port,ready_file=None,smoke_fixture=False,save_dir=None,model="basic",replay=False):
+def _serve(port,ready_file=None,smoke_fixture=False,save_dir=None,model="basic",replay=False,report=None):
     from chapter_ai import NPCJobs
     jobs=NPCJobs(model)
     lab=Lab(lobby=True,smoke_fixture=smoke_fixture,model=model)
@@ -385,9 +385,14 @@ def serve(port,ready_file=None,smoke_fixture=False,save_dir=None,model="basic",r
                 now=time.monotonic()
                 if (replay and replay_send) or (not replay and now>=next_tick):
                     session=chapter if chapter is not None else lab
+                    started_at=time.perf_counter_ns()
                     if not replay:session.step()
                     replay_send=False
-                    payload=(json.dumps((session.snapshot(render=True) if session is lab else session.snapshot()),ensure_ascii=True,separators=(",",":"))+"\n").encode()
+                    snap=session.snapshot(render=True) if session is lab else session.snapshot()
+                    payload=(json.dumps(snap,ensure_ascii=True,separators=(",",":"))+"\n").encode()
+                    if report is not None:
+                        try:report.observe(snap,(time.perf_counter_ns()-started_at)/1e6,len(payload))
+                        except OSError:print("CLAUSUS_REPORT_WRITE_FAILED",flush=True)
                     try:
                         # A short read-poll interval is not a safe send deadline on Windows.
                         conn.settimeout(2.0)
@@ -400,5 +405,13 @@ def serve(port,ready_file=None,smoke_fixture=False,save_dir=None,model="basic",r
                         return
                     finally:conn.settimeout(.015)
                     next_tick=now+.1
+def serve(port,ready_file=None,smoke_fixture=False,save_dir=None,model="basic",replay=False,report_file=None):
+    from playtest_report import Report
+    report=Report(report_file) if report_file and not smoke_fixture and not replay else None
+    try:return _serve(port,ready_file,smoke_fixture,save_dir,model,replay,report)
+    finally:
+        if report is not None:
+            try:report.flush()
+            except OSError:print("CLAUSUS_REPORT_WRITE_FAILED",flush=True)
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("--port",type=int,default=18765);p.add_argument("--ready-file");p.add_argument("--smoke-fixture",action="store_true");p.add_argument("--save-dir");p.add_argument("--model",default="basic");p.add_argument("--chapter-replay",action="store_true");args=p.parse_args();serve(args.port,args.ready_file,args.smoke_fixture,args.save_dir,args.model,args.chapter_replay)
+    p=argparse.ArgumentParser();p.add_argument("--port",type=int,default=18765);p.add_argument("--ready-file");p.add_argument("--smoke-fixture",action="store_true");p.add_argument("--save-dir");p.add_argument("--model",default="basic");p.add_argument("--chapter-replay",action="store_true");p.add_argument("--report-file");args=p.parse_args();serve(args.port,args.ready_file,args.smoke_fixture,args.save_dir,args.model,args.chapter_replay,args.report_file)

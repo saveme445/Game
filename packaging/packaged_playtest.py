@@ -38,19 +38,31 @@ def main():
     p.add_argument("--headless",action="store_true")
     p.add_argument("--data-dir",type=Path)
     p.add_argument("--configure",action="store_true")
+    p.add_argument("--feedback",action="store_true")
+    p.add_argument("--check-update",action="store_true")
     a=p.parse_args()
     root=Path(__file__).resolve().parent.parent
     default_data=root/"Data" if (root/"portable.flag").is_file() else Path(os.environ["LOCALAPPDATA"])/"Clausus"/"CombatLab"
     data=(a.data_dir or default_data).resolve()
     data.mkdir(parents=True,exist_ok=True)
     if a.configure:return configure(data)
+    if a.check_update:
+        from update_check import check
+        try:check(root);return 0
+        except (OSError,ValueError) as exc:print("Update check unavailable. Visit https://saveme445.github.io/Game/playtest.html");return 1
+    feedback=False
+    if a.feedback:
+        print("Collect anonymous game statistics locally for this session only. No upload, names, dialogue, device IDs or saves. Review the JSON in Feedback and share it manually if desired.")
+        try:feedback=input("Enable local report? [y/N] ").strip().lower()=="y"
+        except EOFError:pass
+        if not feedback:return 0
     logs=data/"Logs";logs.mkdir(exist_ok=True)
     launcher_log=logs/("launcher-"+datetime.now().strftime("%Y%m%d-%H%M%S-%f")+".log")
     with launcher_log.open("w",encoding="utf-8") as log:
         oldout,olderr=sys.stdout,sys.stderr
         sys.stdout=sys.stderr=log
         try:
-            result=run(root/"Clausus.exe",logs,smoke=a.smoke,headless=a.headless,model="basic",exported=True,graphics=graphics_settings(data))
+            result=run(root/"Clausus.exe",logs,smoke=a.smoke,headless=a.headless,model="basic",exported=True,graphics=graphics_settings(data),feedback=feedback)
         except Exception:
             traceback.print_exc();result=1
         finally:
