@@ -19,13 +19,21 @@ def available_actions(obs):
     if obs.get("daily",{}).get("activity","awake")!="awake": return [{"action":"wake"}]
     from opportunities import available as parcel_actions
     result = [{"action": "rest"}, {"action": "wait"}]+parcel_actions(obs)
+    inv=obs.get("storage",{})
+    if inv and any(p["local"] for p in inv["locations"]):
+        result.extend({"action":"withdraw_item","object_id":o["id"]} for o in inv["local_stored"] if inv["load"]+o["weight"]<=inv["capacity"])
+        result.extend({"action":"store_item","object_id":o["id"]} for o in obs.get("carried_objects",[])[:12])
+        for o in inv["local_stored"][:6]:
+            if c["id"] and obs.get("economy",{}).get("coins",0)>0:
+                result.extend({"action":"ship_item","object_id":o["id"],"destination":p["location"]} for p in inv["locations"] if not p["local"] and p["used"]+o["weight"]<=inv["room_capacity"])
     n=obs.get("night_world",{})
     result.extend({"action":"learn_night","target":p} for p in n.get("teachers",[]))
     if n.get("knowledge") and c["stamina"]>=3: result.append({"action":"study_night"})
     h=obs.get("hunt",{})
     if h.get("danger") or h.get("pursued"):
         if h.get("can_evade"): result.append({"action":"hunt_evade"})
-        if h.get("danger") and c["stamina"]>=8: result.append({"action":"hunt_strike"})
+        if h.get("danger") and h.get("strike_ready") and c["stamina"]>=8: result.append({"action":"hunt_strike"})
+        if h.get("incoming") and c["stamina"]>=2: result.append({"action":"guard"})
     if "farm" in obs.get("actions",[]):
         production=obs["food_production"]
         result.extend({"action":"farm","units":n} for n in production["farm_batches"])
