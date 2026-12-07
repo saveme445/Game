@@ -35,6 +35,8 @@ var detail_list: VBoxContainer
 var current_tab = "技能"
 var attribute_signature=""
 var monster_picker:OptionButton
+var ai_pickers:Dictionary={}
+var ai_options:Dictionary={}
 var monster_signature=""
 var research_selected:Array=[]
 var research_label:Label
@@ -201,8 +203,21 @@ func build_lobby():
 	monster_picker.add_item("重甲棘脊獵獸")
 	monster_picker.add_item("疾影裂爪獸")
 	monster_picker.add_item("斷詠獵獸")
-	monster_picker.item_selected.connect(func(i):send_command({"action":"lab_monster","id":["ridgeback","elder","stalker","spell_hunter"][i]}))
+	monster_picker.add_item("岩脊守衛獸")
+	monster_picker.add_item("疾風追獵獸")
+	monster_picker.item_selected.connect(func(i):send_command({"action":"lab_monster","id":["ridgeback","elder","stalker","spell_hunter","sentinel","pursuer"][i]}))
 	column.add_child(monster_picker)
+	var ai_row=HBoxContainer.new()
+	column.add_child(ai_row)
+	var policy_ids=["baseline","classic","bt","utility"]
+	var policy_names=["舊基準","經典","行為樹","職業"]
+	for setting in [["lab_policy","PvE",policy_ids,policy_names],["duel_policy_a","PvP A",policy_ids,policy_names],["duel_policy_b","PvP B",policy_ids,policy_names],["duel_opponent","B 職業",["vanguard","skirmisher","arcanist","spellblade","archer","sniper","lancer"],["重裝","游擊","魔術","魔劍","弓手","狙擊","槍士"]]]:
+		var label=Label.new();label.text=setting[1];ai_row.add_child(label)
+		var picker=OptionButton.new();picker.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		var key:String=setting[0];var ids:Array=setting[2]
+		for name in setting[3]:picker.add_item(name)
+		picker.item_selected.connect(func(i):send_command({"action":key,"id":ids[i]}))
+		ai_pickers[key]=picker;ai_options[key]=ids;ai_row.add_child(picker)
 	var observer_entries=HBoxContainer.new()
 	column.add_child(observer_entries)
 	for entry in [["observe","AI 示範"],["observe_rival","AI 決鬥"],["large","大型場"],["observe_large","大型 AI"],["pvp","AI PvP"],["pvp_large","遠距 PvP"]]:
@@ -923,7 +938,11 @@ func _process(delta):
 				if lobby_panel.visible and current_tab=="人物" and signature!=attribute_signature:select_tab("人物")
 				attribute_signature=signature
 				var monster_id=str(snapshot.get("monster_choice","ridgeback"))
-				if monster_picker!=null and monster_id!=monster_signature:monster_picker.select(maxi(0,["ridgeback","elder","stalker","spell_hunter"].find(monster_id)))
+				if snapshot.get("lobby",false):
+					for key in ai_pickers:
+						var selected=ai_options[key].find(snapshot.get("ai_settings",{}).get(key,""))
+						if selected>=0:ai_pickers[key].select(selected)
+				if monster_picker!=null and monster_id!=monster_signature:monster_picker.select(maxi(0,["ridgeback","elder","stalker","spell_hunter","sentinel","pursuer"].find(monster_id)))
 				monster_signature=monster_id
 				last_snapshot_at = clock
 				status_line = "已連線｜本地世界引擎"
