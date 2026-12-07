@@ -2,6 +2,7 @@
 Only explicitly granted fixture knowledge can use these original test effects.
 """
 import magic_physics as physics
+import magic_composition as composition
 SPELLS={
  "enchant":{"name":"附魔","ticks":12,"mana":8,"focus":25,"hands":False},
  "ward":{"name":"護持","ticks":8,"mana":6,"focus":20,"hands":False},
@@ -13,17 +14,23 @@ SPELLS={
  "stride":{"name":"輕風步","ticks":8,"mana":8,"focus":22,"hands":False},
  "focus":{"name":"凝神","ticks":10,"mana":10,"focus":20,"hands":False}}
 SPELLS.update(physics.PRIMITIVES)
+SPELLS.update(composition.NEW)
 LIMIT=3
 def knows(s,cid,spell):
     known=init(s)["known"].get(cid,[])
-    return spell in known and (spell!="ember" or set(physics.FIRE_ARROW)<=set(known))
+    return spell in known and (spell not in composition.RECIPES or composition.plan(spell,known)["valid"])
+def variant(s,cid,spell):
+    return composition.plan(spell,init(s)["known"].get(cid,[])) if spell in composition.RECIPES else None
+def cost(s,cid,spell):
+    spec=SPELLS[spell];v=variant(s,cid,spell)
+    return spec["mana"] if v is None else max(1,round(spec["mana"]*v["strength"]))
 def init(s):
     return s.setdefault("magic",{"known":{},"queue":{},"casting":{},"effects":{},"notice":{}})
 def capacity(c):return 25+.65*c.effective("FOC")+.10*c.effective("MANA_CTL")
 def active_effect(s,cid,key):
     return init(s)["effects"].get(cid,{}).get(key,0)>s["tick"]
 def effective_capacity(w,s,cid):
-    return capacity(w.characters[cid])+(15 if active_effect(s,cid,"focus") else 0)
+    return capacity(w.characters[cid])+(15*init(s).get("strength",{}).get(cid,{}).get("focus",1) if active_effect(s,cid,"focus") else 0)
 def physical_focus(s,cid):
     return 30 if cid in s["pending"] or cid in s.get("special_attempt",{}) else 15 if s["tick"]<s["ready"].get(cid,0) else 10 if s["tick"]<s["guard"].get(cid,0) else 0
 def allow_physical(w,s,cid,verb):
@@ -47,29 +54,29 @@ def interrupted(s,cid):
     m["queue"].pop(cid,None)
 def on_hit(s,cid):
     e=init(s)["effects"].get(cid,{})
-    if e.pop("enchant",None) is not None:return 1.35
+    if e.pop("enchant",None) is not None:return 1+.35*init(s).get("strength",{}).get(cid,{}).get("enchant",1)
     return 1.0
 def ward(s,cid):
     e=init(s)["effects"].get(cid,{})
     if e.get("ward",0)>s["tick"]:
-        e.pop("ward",None);return .5
+        e.pop("ward",None);return 1-.5*init(s).get("strength",{}).get(cid,{}).get("ward",1)
     return 1.0
 def resolve_ray(w,s,cid,spell):
     import spatial_combat as sc
     import combat_core
     spec=SPELLS[spell];t=s["tick"];x,y=s["positions"][cid];dx,dy=s["facing"].get(cid,[1,0])
+    v=variant(s,cid,spell)
+    if not v or not v["valid"]:return False
+    if v["mode"]=="field":return physics.cast_primitive(w,s,cid,"fire_source")
     blocked=sc.terrain(w);h=w.settlement["hunt"];target=None
-    for i in range(1,spec["range"]+1):
+    for i in range(1,v["range"]+1):
         p=(x+i*dx,y+i*dy)
         if not sc.legal(p,blocked):break
         if sc.beast_present(w) and h["beast_hp"]>0 and s["beast"] is not None and tuple(s["beast"])==p:target="beast";break
         target=next((other for other,pos in s["positions"].items() if other!=cid and w.characters[other].hp>0 and tuple(pos)==p),None)
         if target:break
     if target is None:return False
-    base=spec["damage"]
-    if spell=="ember":
-        try:base=physics.arrow_damage(physics.compile_fire_arrow(init(s)["known"].get(cid,[]),(dx,dy)))
-        except ValueError:return False
+    base=v["damage"] if spell=="ember" else max(1,round(spec["damage"]*v["strength"]))
     power=max(1,round(base*(.5+w.characters[cid].effective("MANA_OUT")/100)))
     if target=="beast":
         damage=combat_core.beast_damage(w,h,cid,power,kind="magic_strike")
@@ -81,10 +88,10 @@ def resolve_ray(w,s,cid,spell):
     else:
         if t<s["dodge"].get(target,0):return False
         sc.human_hit(w,s,cid,target,"normal",1,direct_damage=power)
-    if spell=="frost":s["move_ready"][target]=max(s["move_ready"].get(target,0),t+14)
+    if spell=="frost" and "phase_change" in v["used"]:s["move_ready"][target]=max(s["move_ready"].get(target,0),t+max(1,round(14*v["strength"])))
     return True
 def tick(w,s):
-    m=init(s);t=s["tick"];physics.tick_fields(s)
+    m=init(s);t=s["tick"];physics.tick_fields(s);composition.tick(s)
     for cid,c in w.characters.items():
         if cid not in s["positions"] or c.hp<=0 or w.current_activity(cid)!="awake":
             interrupted(s,cid);continue
@@ -95,20 +102,26 @@ def tick(w,s):
         if cast and t>=cast["due"]:
             spell=cast["spell"];m["casting"].pop(cid)
             hit=True
+            v=variant(s,cid,spell)
+            strength=v["strength"] if v else 1
+            if v and not v["valid"]:m["notice"][cid]="術式已失效";continue
+            m.setdefault("strength",{}).setdefault(cid,{})[spell]=strength
             if spell in physics.PRIMITIVES:hit=physics.cast_primitive(w,s,cid,spell)
-            elif spell=="enchant":e["enchant"]=t+100
-            elif spell=="ward":e["ward"]=t+60
+            elif spell in composition.NEW:hit=composition.cast_node(w,s,cid,spell)
+            elif spell=="enchant":e["enchant"]=t+max(1,round(100*strength))
+            elif spell=="ward":e["ward"]=t+max(1,round(60*strength))
             elif spell=="disrupt":
                 if s["swing"] and s["beast"] is not None and sum(abs(a-b) for a,b in zip(s["positions"][cid],s["beast"]))<=5:
-                    s["swing"]["due"]+=4
+                    s["swing"]["due"]+=max(1,round(4*strength))
+                else:hit=False
             elif spell in ("ember","frost"):
                 hit=resolve_ray(w,s,cid,spell)
                 if not hit:m["notice"][cid]=SPELLS[spell]["name"]+"落空"
-            elif spell=="mend":c.hp=min(100,c.hp+10)
-            elif spell=="vigor":c.stamina=min(c.max_stamina,c.stamina+16)
-            elif spell=="stride":e["stride"]=t+60
-            elif spell=="focus":e["focus"]=t+80
-            m["notice"][cid]=SPELLS[spell]["name"]+("完成" if hit else "未形成有效術式")
+            elif spell=="mend":c.hp=min(100,c.hp+10*strength)
+            elif spell=="vigor":c.stamina=min(c.max_stamina,c.stamina+16*strength)
+            elif spell=="stride":e["stride"]=t+max(1,round(60*strength))
+            elif spell=="focus":e["focus"]=t+max(1,round(80*strength))
+            m["notice"][cid]=SPELLS[spell]["name"]+("（重構）" if v and not v["full"] else "")+("完成" if hit else "未形成有效術式")
             if s.get("chapter_scene"):
                 from skill_model import practice_gain
                 key="spell_"+spell
@@ -119,9 +132,10 @@ def tick(w,s):
         spell=q[0];spec=SPELLS[spell]
         if not knows(s,cid,spell):q.pop(0);m["notice"][cid]="缺少必要術式知識";continue
         if spec["focus"]+physical_focus(s,cid)>effective_capacity(w,s,cid) or (spec["hands"] and physical_focus(s,cid)>0):continue
-        if c.mana<spec["mana"]:
+        mana=cost(s,cid,spell)
+        if c.mana<mana:
             m["queue"].pop(cid,None);m["notice"][cid]="魔力不足";continue
-        q.pop(0);c.mana-=spec["mana"]
+        q.pop(0);c.mana-=mana
         m["casting"][cid]={"spell":spell,"due":t+spec["ticks"]}
         m["notice"][cid]=SPEC_LABEL(spell)+"詠唱中"
 def SPEC_LABEL(spell):return SPELLS[spell]["name"]

@@ -31,9 +31,9 @@ class PhysicalMagic(unittest.TestCase):
     def test_composite_knowledge_required(self):
         lab=Lab();s=sc.state(lab.w)
         known=m.init(s)["known"]["a"]
-        known.remove("reshape")
+        known.remove("fire_source")
         self.assertFalse(lab.command({"action":"magic","spell":"ember"}))
-        known.append("reshape")
+        known.append("fire_source")
         self.assertTrue(lab.command({"action":"magic","spell":"ember"}))
 
     def test_each_operation_independent_and_no_free_energy(self):

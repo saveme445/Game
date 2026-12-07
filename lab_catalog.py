@@ -1,6 +1,7 @@
 """Read-only descriptions of actual laboratory mechanics, not grants to the story hero."""
 from parallel_magic import SPELLS
 from magic_physics import PRIMITIVES
+from magic_composition import NEW
 SKILLS=[
 {"name":"普通攻擊｜J","detail":"消耗 8／7／10 體力。三段連擊，前搖 0.4／0.3／0.5 秒；末段射程兩格。一般攻擊只保留最後 0.3 秒內的一個指令。"},
 {"name":"蓄力重擊｜K","detail":"消耗 14 體力，前搖 0.8 秒，總動作 1.8 秒，前方兩格及近側格。出招期間可移動與轉向；只有本次重擊準備期間的同向旋轉每 90 度暫加 10% 命中傷害、6% 受傷，消耗 2 體力；至少間隔 0.2 秒，無角度上限。持續旋轉延後出招，停止後完成本次重擊；空轉不儲存傷害，下一招重新計算。Q/E 旋轉；方向鍵獨立面向，C 恢復自動面向。"},
@@ -26,7 +27,7 @@ SKILLS.extend([
 {"id":"stride","type":"主動","name":"輕風步","detail":"8 魔力；0.8 秒詠唱，6 秒內移動間隔減少 0.1 秒（最短 0.1 秒）。"},
 {"id":"focus","type":"主動","name":"凝神","detail":"10 魔力；1 秒詠唱，8 秒內專注容量 +15，不增加並行通道數。"},
 ])
-SKILLS.extend({"id":key,"type":"主動","name":spec["name"],"detail":f'{spec["mana"]} 魔力；{spec["ticks"]/10:g} 秒。'+spec["detail"]} for key,spec in PRIMITIVES.items())
+SKILLS.extend({"id":key,"type":"主動","name":spec["name"],"detail":f'{spec["mana"]} 魔力；{spec["ticks"]/10:g} 秒。'+spec["detail"]} for key,spec in {**PRIMITIVES,**NEW}.items())
 SKILLS.extend([{"name":"負重影響（基礎規則）","type":"被動","detail":"總負重包含穿戴與內容物，超過承載力35%後逐步減速、增加移動體力消耗。"}])
 TALENTS=[{"name":"基本行動","detail":"移動優先；一般物理 1 通道＋魔法 1 通道，目前已實作。"},{"name":"魔法多通道才能（未解鎖）","detail":"設計中：同時詠唱 3–5 種魔法，仍需魔力、專注與施法條件。"},{"name":"物理多通道才能（未解鎖）","detail":"設計中：雙刀／暗器等 3–5 通道，仍受手部、武器與體力限制。與魔法多通道才能互斥。"}]
 TALENTS.extend([{"name":"生活","detail":"設計分支：農業、製作、搬運、交易等。未實裝。"},{"name":"興趣","detail":"設計分支：音樂、閱讀、觀察、探索等。未實裝。"},{"name":"混合天賦／未知","detail":"至少兩個大類別的相關節點才可能衍生混合天賦；未知節點透過實踐、研究與驗證發現，不自動授予。尚未實裝。"}])

@@ -247,12 +247,10 @@ func show_chapter_skills():
 		var learned=bool(item.get("known",false))
 		var key=bindings.label(id) if item.has("id") else "被動"
 		line.text="%s  %s  %s" % [item["name"],"已掌握" if learned else "未習得",key]
-		if id=="ember" and not learned:
-			var known:Array=snapshot.get("knowledge",{}).get("known",[])
-			var count=0
-			for req in snapshot.get("knowledge",{}).get("requirements",{}).get("ember",[]):
-				if req in known:count+=1
-			line.text+="（基礎術式 %d / 7）" % count
+		var v=snapshot.get("knowledge",{}).get("variants",{}).get(id)
+		if v!=null:
+			line.text+="（%d / %d 術式%s）" % [v["used"].size(),v["used"].size()+v["missing"].size(),"・重構" if learned and not v["full"] else ""]
+			if learned and not v["full"]:line.add_theme_color_override("font_color",Color("#c8a6e5"))
 		elif understood.has(id) and not learned:line.text+="（已研讀 %d 項）" % understood[id].size()
 		line.add_theme_font_size_override("font_size",21)
 		line.add_theme_color_override("font_color",Color("#efd39b") if learned else Color("#87969b"))
@@ -580,7 +578,7 @@ func _unhandled_key_input(event):
 	if code==KEY_TAB:send_command({"action":"lock"});return
 	var action=bindings.action_for(code)
 	if action in ["sequence","rhythm"]:send_command({"action":"special","mode":action})
-	elif action in ["enchant","ward","disrupt","ember","frost","mend","vigor","stride","focus","fire_source","gas_flow","energy_transfer","magic_circle","amplify","compress","reshape"]:send_command({"action":"magic","spell":action})
+	elif action in ["enchant","ward","disrupt","ember","frost","mend","vigor","stride","focus","fire_source","gas_flow","energy_transfer","magic_circle","amplify","compress","reshape","heat_extract","water_control","phase_change","material_bind","energy_store","trigger","force_field","impulse","dissipate","sense","phase_mod","counter_field","bio_sense","tissue_repair","metabolic","bio_energy","pressure","feedback","attention"]:send_command({"action":"magic","spell":action})
 	elif action!="":send_command({"action":action})
 
 func _process(delta):
@@ -853,6 +851,9 @@ func _draw():
 		var flow=Vector2(field["flow"][0],field["flow"][1])
 		if flow!=Vector2.ZERO:draw_line(p,p+flow*15,Color("#91d6df"),2)
 		if field["shape"]=="arrow" and heat>0:draw_line(p-Vector2(6,0),p+Vector2(6,0),Color("#ffe0a3"),3)
+	for field in snapshot.get("typed_magic_fields",[]):
+		var p=tile(field["tile"])
+		draw_arc(p,9,0,TAU,16,Color("#b3a0d2"),1.5)
 	var swing=snapshot.get("swing")
 	if swing!=null:
 		for p in swing.get("cells",[swing["tile"]]):

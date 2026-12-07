@@ -4,7 +4,7 @@ import spatial_combat as sc,parallel_magic as m
 class ExpandedContent(unittest.TestCase):
     def test_real_spells_and_physical_profiles(self):
         lab=Lab();s=sc.state(lab.w);c=lab.w.characters["a"]
-        self.assertEqual(len(m.SPELLS),16)
+        self.assertEqual(len(m.SPELLS),35)
         c.hp=50;c.stamina=30
         self.assertTrue(lab.command({"action":"magic","spell":"mend"}))
         for _ in range(15):lab.step()

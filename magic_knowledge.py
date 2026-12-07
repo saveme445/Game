@@ -4,19 +4,20 @@ All chapters may be studied in any order, and casting needs the coupled set.
 """
 import parallel_magic as magic
 import magic_physics as physics
+import magic_composition as composition
 import spatial_combat as sc
 from game import HOME,WILD
 
 CONCEPTS=("principle","control","application")
 CONCEPT_NAMES={"principle":"原理","control":"控制","application":"術式","practice":"獨立術式","composition":"複合結構"}
 def parts_for(spell):
-    if spell in physics.PRIMITIVES:return ("practice",)
-    if spell=="ember":return ("composition",)
+    if spell in physics.PRIMITIVES or spell in composition.NEW:return ("practice",)
+    if spell in composition.RECIPES:return ("composition",)
     return CONCEPTS
 SOURCE_SPECS={
- "village":("基礎術式手稿",HOME,("ward","mend","vigor","magic_circle","energy_transfer")),
- "craft":("物質與氣流筆記",HOME,("enchant","stride","focus","gas_flow","amplify","compress","reshape")),
- "wilderness":("元素術式殘頁",WILD,("ember","frost","disrupt","fire_source"))}
+ "village":("基礎術式手稿",HOME,("ward","mend","vigor","magic_circle","energy_transfer","force_field","impulse","dissipate","trigger","bio_sense","tissue_repair","metabolic","bio_energy")),
+ "craft":("物質與氣流筆記",HOME,("enchant","stride","focus","gas_flow","amplify","compress","reshape","material_bind","energy_store","pressure","feedback","attention")),
+ "wilderness":("元素術式殘頁",WILD,("ember","frost","disrupt","fire_source","heat_extract","water_control","phase_change","sense","phase_mod","counter_field"))}
 def state(s):return s.setdefault("study_magic",{"understood":{},"active":{}})
 def seed_sources(w):
     for source,(label,loc,spells) in SOURCE_SPECS.items():
@@ -66,11 +67,11 @@ def tick(w,s,cid,combat=False):
     if set(parts_for(spell))<=set(known):
         entries=magic.init(s)["known"].setdefault(cid,[])
         if spell not in entries:entries.append(spell)
-        if spell=="ember" and not magic.knows(s,cid,spell):return "已理解火矢結構；仍需七種基礎術式"
+        if spell in composition.RECIPES and not magic.knows(s,cid,spell):return "已理解複合結構；仍缺有效核心術式"
         return "已習得 "+magic.SPELLS[spell]["name"]
     return "理解 "+magic.SPELLS[spell]["name"]+"・"+CONCEPT_NAMES[part]
 def view(s,cid):
-    return {"known":[spell for spell in magic.init(s)["known"].get(cid,[]) if magic.knows(s,cid,spell)],"requirements":{"ember":list(physics.FIRE_ARROW)},"sections":state(s)["understood"].get(cid,{}),"active":state(s)["active"].get(cid)}
+    return {"known":[spell for spell in magic.init(s)["known"].get(cid,[]) if magic.knows(s,cid,spell)],"requirements":composition.requirements(),"variants":{spell:composition.plan(spell,magic.init(s)["known"].get(cid,[])) for spell in composition.RECIPES},"sections":state(s)["understood"].get(cid,{}),"active":state(s)["active"].get(cid)}
 def validate(w,s):
     data=s.get("study_magic")
     if data is None:return
