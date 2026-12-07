@@ -9,6 +9,7 @@ import world_drops
 import night_world
 import parallel_magic as magic
 import carry_combat as carry
+import equipment_model as gear
 
 TICK_SECONDS=.1
 WIDTH,HEIGHT=30,18
@@ -166,12 +167,12 @@ def ensure(w,positions=None):
         p=s["positions"].get(cid,positions.get(cid,(3+4*i,15)))
         if not legal(p,blocked) or tuple(p) in occupied:p=near_open(p,blocked|occupied)
         s["positions"][cid]=list(p);occupied.add(tuple(p))
-        s["facing"].setdefault(cid,[1,0])
         if beast_present(w) and s["beast"] is not None:
             s["facing"].setdefault(cid,list(direction_to(p,s["beast"])))
             if s["locks"].get(cid):
                 if distance(p,s["beast"])>14:s["locks"].pop(cid,None)
                 elif s.get("responsive") or cid not in s["pending"]:set_facing(w,cid,direction_to(p,s["beast"]))
+        else:s["facing"].setdefault(cid,[1,0])
 def step_toward(start,target,blocked):
     start=tuple(start);target=tuple(target)
     if distance(start,target)<=1:return start
@@ -207,7 +208,7 @@ def move(w,cid,dx,dy,sprint=False):
     if s.get("responsive") and not magic.allow_move(w,s,cid,sprint):
         # Movement wins a real resource conflict, not an attempted walk into a wall.
         magic.interrupted(s,cid)
-    load=carry.burden(w,s,cid) if cid in s.get("equipment",{}) else 0
+    load=carry.burden(w,s,cid) if s.get("chapter_scene") or cid in s.get("equipment",{}) else 0
     extra=round(load*2)
     s["positions"][cid]=list(n);s["move_ready"][cid]=t+(1 if sprint else 2)+extra
     cost=(1+load if sprint else load*.5)
@@ -246,13 +247,14 @@ def execute(w,cid,verb,direction=None):
     c=w.characters[cid];t=s["tick"]
     if c.hp<=0 or w.current_activity(cid)!="awake" or not magic.allow_physical(w,s,cid,verb):return False
     if verb in ATTACKS:
-        (cost,windup,recovery,reach,power),n=profile(s,cid,verb)
+        base,n=profile(s,cid,verb)
+        cost,windup,recovery,reach,power,weapon,wide=gear.attack(w,s,cid,base)
         if c.stamina<cost:flash(s,cid,"體力不足");return False
         if direction is not None:set_facing(w,cid,direction)
         if s["locks"].get(cid):s["facing"][cid]=list(direction_to(s["positions"][cid],s["beast"]))
         facing=s["facing"].get(cid,[1,0])
         c.stamina-=cost
-        s["pending"][cid]={"due":t+windup,"style":"heavy" if verb=="hunt_heavy" else "normal","origin":list(s["positions"][cid]),"facing":list(facing),"reach":reach,"power":power,"wide":verb=="hunt_heavy" or n==2,"chain":n+1 if verb=="hunt_strike" else 0,"spin":0}
+        s["pending"][cid]={"due":t+windup,"style":"heavy" if verb=="hunt_heavy" else "normal","origin":list(s["positions"][cid]),"facing":list(facing),"reach":reach,"power":power,"wide":wide or verb=="hunt_heavy" or n==2,"chain":n+1 if verb=="hunt_strike" else 0,"spin":0,"weapon":weapon}
         s["ready"][cid]=t+recovery
         s["chain"][cid]={"next":(n+1)%3,"until":t+recovery+5} if verb=="hunt_strike" else {}
         s["last_action"][cid]=t
@@ -282,7 +284,7 @@ def execute(w,cid,verb,direction=None):
 def human_hit(w,s,attacker,victim,style,power):
     c=w.characters[victim];t=s["tick"]
     guarded=s["guard"].get(victim,0)>t and forward(s["positions"][victim],s["positions"][attacker],s["facing"].get(victim,(1,0)))
-    damage=max(1,round(combat_core.attack_damage(w.characters[attacker],style,power)*(1-.004*c.effective("CON"))*(.5 if guarded else 1)*magic.ward(s,victim)*rotation_risk(s,victim)))
+    damage=max(1,round(combat_core.attack_damage(w.characters[attacker],style,power)*(1-.004*c.effective("CON"))*(.5 if guarded else 1)*magic.ward(s,victim)*rotation_risk(s,victim)*gear.protection(w,s,victim)))
     damage=min(c.hp,damage);c.hp=max(0,c.hp-damage);c.stress=min(100,c.stress+3)
     s.setdefault("hostile",{})[victim]=attacker
     s["stagger"][victim]=t+(2 if guarded else 5)
@@ -313,6 +315,7 @@ def tick(w,player_id):
         del s["pending"][cid]
         c=w.characters[cid]
         if c.hp<=0 or cid not in s["positions"] or w.current_activity(cid)!="awake":continue
+        if not gear.valid_attack(w,s,cid,p):flash(s,cid,"武器已不在手中");continue
         facing=p.get("facing",[1,0])
         origin=s["positions"][cid] if s.get("responsive") else p["origin"]
         cells=attack_cells(origin,facing,p.get("reach",1),p.get("wide",False))
@@ -352,7 +355,7 @@ def tick(w,player_id):
             old_evade=h["evade_until"].pop(cid,None)
             guarded=s["guard"].get(cid,0)>t and forward(s["positions"][cid],s["beast"],s["facing"].get(cid,(1,0)))
             w.settlement["guard_until"][cid]=w.minute+1 if guarded else w.minute
-            dmg=combat_core.hit(w,h,cid,magic.ward(s,cid)*rotation_risk(s,cid))
+            dmg=combat_core.hit(w,h,cid,magic.ward(s,cid)*rotation_risk(s,cid)*gear.protection(w,s,cid))
             dropped=carry.impact(w,s,cid,s["beast"],dmg)
             if dmg:magic.interrupted(s,cid);clear_rotation(s,cid)
             if old_guard is None:w.settlement["guard_until"].pop(cid,None)
@@ -459,6 +462,7 @@ def validate(w,s):
     if isinstance(s,dict):
         for key in EXTRA:s.setdefault(key,{})
         s.setdefault("beast_moves",0)
+    if isinstance(s,dict):gear.validate(w,s)
     if not isinstance(s,dict) or type(s.get("tick")) is not int or s["tick"]<0:raise ValueError("Invalid spatial tick")
     for key in ("positions","pending","ready","move_ready","guard","flash","corpses"):
         if not isinstance(s.get(key),dict):raise ValueError("Invalid spatial "+key)

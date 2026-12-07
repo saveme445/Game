@@ -6,7 +6,7 @@ import random
 ROOM_CAP=60
 CAPACITY={HOME:80,LODGE:120,ROOMS[-1]:40,ROOMS[0]:30,ROOMS[1]:30,ROOMS[2]:12}
 def room_capacity(loc): return CAPACITY.get(loc,0)
-SIZE={"food":1.,"wood":2.,"stone":3.,"ridgeback_scale":1.,"ridgeback_hide":4.,"lab_pack":2.,"lab_coat":3.}
+SIZE={"food":1.,"wood":2.,"stone":3.,"ridgeback_scale":1.,"ridgeback_hide":4.,"lab_pack":2.,"lab_coat":3.,"short_sword":2.5,"spear":3.5,"padded_coat":4.}
 VERBS=("store_item","withdraw_item","ship_item","mark_item","snatch_item")
 def state(w): return (w.settlement or {}).get("storage")
 def weight(o): return SIZE.get(o["kind"],1)*o.get("size",1)

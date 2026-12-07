@@ -23,7 +23,7 @@ FURNITURE = [(LIVING,"sofa","沙發","rest"),(LIVING,"table","桌子",None),
              (KITCHEN,"stove","爐灶",None),(KITCHEN,"counter","料理台",None),
              (BATH,"toilet","馬桶",None),(BATH,"sink","洗手台",None),
              (BED,"bed","床","rest"),(BED,"wardrobe","衣櫃",None)]
-ITEM_NAMES = {"food":"食物","stone":"石頭","wood":"木材","ridgeback_scale":"棘脊獵獸鱗片","ridgeback_hide":"棘脊獵獸獸皮"}
+ITEM_NAMES = {"food":"食物","stone":"石頭","wood":"木材","ridgeback_scale":"棘脊獵獸鱗片","ridgeback_hide":"棘脊獵獸獸皮","short_sword":"短劍","spear":"長槍","padded_coat":"厚布護衣"}
 FARM_CAPACITY=36
 FARM_BATCHES=(1,3,9)
 FARM_GROW_MINUTES=480

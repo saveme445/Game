@@ -201,6 +201,11 @@ func show_chapter_panel():
 	send_command({"action":"move_intent","direction":[0,0]})
 	for child in chapter_list.get_children():
 		chapter_list.remove_child(child);child.queue_free()
+	var equipment_button=Button.new()
+	equipment_button.text="裝備與隨身物品"
+	equipment_button.add_theme_font_size_override("font_size",20)
+	equipment_button.pressed.connect(show_chapter_gear)
+	chapter_list.add_child(equipment_button)
 	for row in snapshot.get("choices",[]):
 		var b=Button.new()
 		b.text=row["label"]
@@ -211,6 +216,15 @@ func show_chapter_panel():
 		var info=Label.new()
 		info.text="目前沒有附近行動。請靠近人物或物品。"
 		chapter_list.add_child(info)
+func show_chapter_gear():
+	for child in chapter_list.get_children():
+		chapter_list.remove_child(child);child.queue_free()
+	build_gear(chapter_list)
+	for item in snapshot.get("carry",{}).get("items",[]):
+		var label=Label.new()
+		label.text="%s｜重量 %.1f" % [item["name"],item["weight"]]
+		label.add_theme_font_size_override("font_size",19)
+		chapter_list.add_child(label)
 func chapter_choose(action:Dictionary):
 	if action["action"]=="talk":
 		dialogue_target=action["target"]
@@ -361,6 +375,10 @@ func select_tab(category:String):
 		build_character()
 		refresh_binding_rows()
 		return
+	if category=="裝備":
+		build_gear(detail_list)
+		refresh_binding_rows()
+		return
 	if category=="道具":
 		build_carry()
 		refresh_binding_rows()
@@ -395,6 +413,25 @@ func select_tab(category:String):
 		stack.add_child(desc)
 	refresh_binding_rows()
 
+func build_gear(parent:VBoxContainer):
+	for slot in snapshot.get("gear",[]):
+		var header=Label.new()
+		header.text=str(slot["name"])+"｜"+str(slot["label"])
+		header.add_theme_font_size_override("font_size",22)
+		header.add_theme_color_override("font_color",Color("#efd39b"))
+		parent.add_child(header)
+		var choose=OptionButton.new()
+		choose.add_theme_font_size_override("font_size",20)
+		parent.add_child(choose)
+		var ids:Array=[null]
+		choose.add_item("卸下")
+		for item in slot["available"]:
+			ids.append(item["id"])
+			choose.add_item(str(item["name"])+"｜"+str(item["detail"]))
+		choose.select(maxi(0,ids.find(slot["equipped"])))
+		choose.item_selected.connect(equip_item.bind(slot["slot"],ids))
+func equip_item(index:int,slot:String,ids:Array):
+	send_command({"action":"equip","slot":slot,"id":ids[index]})
 func build_carry():
 	var data:Dictionary=snapshot.get("carry",{})
 	var summary=Label.new()
@@ -537,7 +574,7 @@ func _process(delta):
 					select_tab(current_tab);lobby_loaded=true
 				elif not lobby_panel.visible:lobby_loaded=false
 				var new_carry=str(snapshot.get("carry",{}))+":"+str(snapshot.get("pack_revision",0))
-				if lobby_panel.visible and current_tab=="道具" and new_carry!=carry_signature:select_tab("道具")
+				if lobby_panel.visible and current_tab in ["道具","裝備"] and new_carry!=carry_signature:select_tab(current_tab)
 				carry_signature=new_carry
 				last_snapshot_at = clock
 				status_line = "已連線｜本地世界引擎"

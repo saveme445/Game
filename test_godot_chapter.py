@@ -54,3 +54,19 @@ class ChapterTest(unittest.TestCase):
         self.assertLess(ch.w.characters["b"].hp,before)
         self.assertEqual(s["hostile"]["b"],"a")
         self.assertIsNone(ch.snapshot()["beast"])
+
+    def test_gear_real_object_and_shared_attack_profile(self):
+        ch=Chapter();ch.scene();s=ch.spatial()
+        import equipment_model as gear
+        self.assertFalse(ch.command({"action":"equip","slot":"weapon","id":"nonexistent"}))
+        oid=ch.w.add("wood",None,"carried",owner="a");ch.w.sync()
+        self.assertTrue(ch.command({"action":"equip","slot":"weapon","id":oid}))
+        self.assertTrue(ch.command({"action":"hunt_strike"}))
+        self.assertEqual(s["pending"]["a"]["weapon"],oid)
+        self.assertGreaterEqual(s["pending"]["a"]["reach"],2)
+        self.assertFalse(ch.command({"action":"equip","slot":"weapon","id":None}))
+        ch.w.objects[oid].update(state="dropped",owner=None,location=HOME)
+        self.assertFalse(gear.valid_attack(ch.w,s,"a",s["pending"]["a"]))
+    def test_death_updates_dawn_result_without_next_minute(self):
+        ch=Chapter();ch.hero.hp=0;ch.step()
+        self.assertEqual(hunt.state(ch.w)["dawn_result"],"dead")

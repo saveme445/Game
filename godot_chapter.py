@@ -5,7 +5,7 @@ from game import HOME,WILD
 from map_world import MapWorld,PLACES
 from scenario_tree import start
 import alpha_story,hunt,night_world,manor,walk_scene as ws,spatial_combat as sc
-import lab_catalog,carry_combat as carry,basic_agent
+import lab_catalog,carry_combat as carry,basic_agent,equipment_model as gear
 
 LABELS={"move":"前往","talk":"交談","manor_serve":"接受勞役","manor_refuse":"拒絕勞役","farm":"開墾","sow":"播種","harvest":"收成","buy":"購買","sell":"出售","pay_tax":"繳納糧稅","gather":"採集","pick_up":"拾取","inspect":"查看","sleep":"睡覺","use":"使用","eat":"進食","rest":"休息","wake":"結束休息／工作","learn_night":"學習夜間知識","parcel_recover":"帶走糧袋","parcel_return":"歸還糧袋","parcel_keep":"打開糧袋"}
 class Chapter:
@@ -13,13 +13,20 @@ class Chapter:
         self.actor="a";self.save_dir=Path(save_dir) if save_dir else None
         self.w=start(seed,480);alpha_story.enable_extended(self.w);sc.enable(self.w)
         self.w.realtime=True
-        self.local={};self.ticks=0;self.seq=0;self.speed=1;self.intent=(0,0);self.deadline=0
+        self.local={};self.ticks=0;self.seq=0;self.speed=1;self.intent=(0,0);self.deadline=0;self.sprint=False
         self.last_move=-10;self.notice="第一章：黎明之前。18:00 狩獵開始。I 查看身邊可進行的行動。"
         self.dialog=None;self.npc_ready={};self.npc_plans={};self.facing=[1,0]
         self.scene_corpses={};self.pursuit_started=False
         self.last_location=self.hero.location
         self.local[self.actor]=[self.hero.location,list(ws.SPAWN)]
         self.init_combat()
+        # Provisional starting gear on the existing trained warrior; not a player grant.
+        warrior=hunt.state(self.w)["warrior"]
+        if warrior:
+            for slot,kind in (("weapon","short_sword"),("armor","padded_coat")):
+                oid=self.w.add(kind,None,"carried",owner=warrior)
+                gear.equip(self.w,self.spatial(),warrior,slot,oid)
+            self.w.sync()
     @property
     def hero(self):return self.w.characters[self.actor]
     def init_combat(self):
@@ -104,7 +111,7 @@ class Chapter:
     def move(self):
         if self.hero.hp<=0 or self.w.current_activity(self.actor)!="awake" or self.dialog:return
         if self.intent==(0,0) or self.ticks>=self.deadline:return
-        sc.move(self.w,self.actor,*self.intent)
+        sc.move(self.w,self.actor,*self.intent,sprint=self.sprint)
         self.scene()
     def npc_step(self):
         w=self.w
@@ -137,14 +144,18 @@ class Chapter:
             self.npc_ready[cid]=w.minute+max(5,e["minutes"])
             if c.location!=old:self.local[cid]=[c.location,list(ws.spawn_for(w,cid,old))]
     def step(self):
-        if self.hero.hp<=0:return
+        if self.hero.hp<=0:
+            hunt.update(self.w);night_world.update(self.w);return
         self.ticks+=1;self.sync_location();self.move()
         sc.tick(self.w,self.actor)
+        if self.hero.hp<=0:
+            hunt.update(self.w);night_world.update(self.w);return
         if self.ticks%10==0:
             # Acceleration cannot jump over the boundary into real-time combat.
             minute=self.w.minute;advance=1 if self.combat() else self.speed
-            if hunt.state(self.w)["phase"]=="active" and self.hero.location==WILD:
-                advance=min(advance,max(1,1200-minute%1440))
+            h=hunt.state(self.w)
+            boundaries=(h["start"],h["start"]+30,h["start"]+120,h["end"])
+            advance=min([advance]+[b-minute for b in boundaries if b>minute])
             self.w.advance_time(advance)
             self.sync_location()
             h=hunt.state(self.w)
@@ -189,6 +200,11 @@ class Chapter:
         if not isinstance(a,dict):return False
         v=a.get("action");s=sc.state(self.w)
         if v=="save":return self.save()
+        if v=="equip":
+            if self.hero.hp<=0 or sc.busy(s,self.actor) or self.w.current_activity(self.actor)!="awake":return False
+            ok=gear.equip(self.w,s,self.actor,a.get("slot"),a.get("id"))
+            self.notice="裝備已更新" if ok else "裝備無效或不在身上"
+            return ok
         if v=="load":return self.load()
         if v=="speed" and type(a.get("value")) is int and a["value"] in (1,5,20):
             self.speed=a["value"];return True
@@ -203,7 +219,7 @@ class Chapter:
         if v=="move_intent":
             d=a.get("direction")
             if not isinstance(d,list) or len(d)!=2 or any(type(n) is not int for n in d) or tuple(d) not in (*sc.DIRS,(0,0)):return False
-            self.intent=tuple(d);self.deadline=self.ticks+4;return True
+            self.intent=tuple(d);self.deadline=self.ticks+4;self.sprint=a.get("sprint") is True;return True
         if v=="pickup" and isinstance(a.get("id"),str):
             if self.combat():return carry.pickup(self.w,s,self.actor,a["id"])
             return self.perform({"action":"pick_up","object_id":a["id"]})
@@ -224,4 +240,4 @@ class Chapter:
         import settlement
         economy=settlement.view(w,self.actor)
         fields={"allocated":sum(settlement.owner_at(w,p)==self.actor for p in settlement.PLOTS),"cultivated":len(economy["owned_plots"]),"coins":economy["coins"],"seed":economy["seed"],"tax":economy["tax"]}
-        return {"fields":fields,"seq":self.seq,"tick":self.ticks,"lobby":False,"started":True,"scenario":"chapter","chapter":True,"location":c.location,"place":PLACES[c.location],"minute":w.minute,"phase":h["phase"],"dawn_result":h["dawn_result"],"returned":self.actor in h["returned"],"objective":alpha_story.objective(w),"notice":self.notice,"activity":w.current_activity(self.actor),"hunger":c.hunger,"speed":1 if combat else self.speed,"combat":combat,"night_form":night_world.form(w) if c.location==WILD else None,"actor":self.actor,"people":people,"objects":objs,"doors":[{"tile":list(p),"label":PLACES[d],"open":d in w.destinations(self.actor)} for d,p in scene["doors"].items()],"choices":self.choices(),"hp":c.hp,"stamina":c.stamina,"max_stamina":c.max_stamina,"mana":c.mana,"max_mana":c.attributes["MANA_CAP"],"beast":s["beast"] if beast_visible else None,"beast_hp":h["beast_hp"],"beast_max":75,"beast_flash":s["flash"].get("beast",{}).get("text",""),"swing":s["swing"] if beast_visible else None,"target":s["target"] if combat else None,"locked":bool(s["locks"].get(self.actor)) if combat else False,"queue":[x["verb"] for x in sc.queued(w,self.actor)],"stage":sc.status(w,self.actor) if w.current_activity(self.actor)=="awake" else w.current_activity(self.actor),"move_intent":list(self.intent) if self.ticks<self.deadline else [0,0],"cast":None,"magic_queue":[],"effects":{},"magic_note":"","rotation":sc.attack_rotation(s,self.actor),"rotation_risk":sc.rotation_risk(s,self.actor),"terrain":[list(p) for p in sorted(sc.terrain(w))] if combat else [],"corpses":s["corpses"],"drops":[o for o in objs if o["state"]=="dropped"],"carry":carry.view(w,s,self.actor),"profile":lab_catalog.profile(c),"catalog":{}}
+        return {"gear":gear.view(w,s,self.actor),"fields":fields,"seq":self.seq,"tick":self.ticks,"lobby":False,"started":True,"scenario":"chapter","chapter":True,"location":c.location,"place":PLACES[c.location],"minute":w.minute,"phase":h["phase"],"dawn_result":h["dawn_result"],"returned":self.actor in h["returned"],"objective":alpha_story.objective(w),"notice":self.notice,"activity":w.current_activity(self.actor),"hunger":c.hunger,"speed":1 if combat else self.speed,"combat":combat,"night_form":night_world.form(w) if c.location==WILD else None,"actor":self.actor,"people":people,"objects":objs,"doors":[{"tile":list(p),"label":PLACES[d],"open":d in w.destinations(self.actor)} for d,p in scene["doors"].items()],"choices":self.choices(),"hp":c.hp,"stamina":c.stamina,"max_stamina":c.max_stamina,"mana":c.mana,"max_mana":c.attributes["MANA_CAP"],"beast":s["beast"] if beast_visible else None,"beast_hp":h["beast_hp"],"beast_max":75,"beast_flash":s["flash"].get("beast",{}).get("text",""),"swing":s["swing"] if beast_visible else None,"target":s["target"] if combat else None,"locked":bool(s["locks"].get(self.actor)) if combat else False,"queue":[x["verb"] for x in sc.queued(w,self.actor)],"stage":sc.status(w,self.actor) if w.current_activity(self.actor)=="awake" else w.current_activity(self.actor),"move_intent":list(self.intent) if self.ticks<self.deadline else [0,0],"cast":None,"magic_queue":[],"effects":{},"magic_note":"","rotation":sc.attack_rotation(s,self.actor),"rotation_risk":sc.rotation_risk(s,self.actor),"terrain":[list(p) for p in sorted(sc.terrain(w))] if combat else [],"corpses":s["corpses"],"drops":[o for o in objs if o["state"]=="dropped"],"carry":carry.view(w,s,self.actor),"profile":lab_catalog.profile(c),"catalog":{}}
