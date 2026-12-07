@@ -1,0 +1,5421 @@
+{
+  "schema": 1,
+  "engine": "c5562ff3ed0a1505cc53c0048b85ce23006f59b9",
+  "summary": {
+    "prior_fights": 330,
+    "same_engine_prior": 0,
+    "new_fights": 84,
+    "pairs": 42,
+    "improved": 10,
+    "unchanged": 27,
+    "worse": 5,
+    "loss_to_win": 3,
+    "promotion": "not approved; requires independent held-out validation and repeated seeds"
+  },
+  "rows": [
+    {
+      "a": "vanguard",
+      "b": "vanguard",
+      "policy_a": "utility",
+      "policy_b": "baseline",
+      "opening": "near",
+      "swap": false,
+      "seed": 123,
+      "winner": "timeout",
+      "winner_policy": "timeout",
+      "hp": {
+        "a": 100,
+        "b": 100
+      },
+      "ticks": 600,
+      "shots": {},
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 0
+      },
+      "actions": {
+        "a": {
+          "move_intent": 514,
+          "aim": 428,
+          "great_pommel": 1,
+          "great_break": 19
+        },
+        "b": {
+          "move_intent": 580,
+          "aim": 559,
+          "great_cleave": 20
+        }
+      },
+      "rejected": {
+        "a": {
+          "move_intent": 86,
+          "guard": 2
+        },
+        "b": {
+          "move_intent": 20
+        }
+      },
+      "mean_distance": 3.7,
+      "close_fraction": 0.0683,
+      "step_p95_ms": 2.3964
+    },
+    {
+      "a": "vanguard",
+      "b": "vanguard",
+      "policy_a": "baseline",
+      "policy_b": "baseline",
+      "opening": "near",
+      "swap": false,
+      "seed": 123,
+      "winner": "timeout",
+      "winner_policy": "timeout",
+      "hp": {
+        "a": 80,
+        "b": 100
+      },
+      "ticks": 600,
+      "shots": {},
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 0
+      },
+      "actions": {
+        "a": {
+          "move_intent": 594,
+          "aim": 572,
+          "great_cleave": 21
+        },
+        "b": {
+          "move_intent": 597,
+          "aim": 577,
+          "great_cleave": 21
+        }
+      },
+      "rejected": {
+        "a": {
+          "move_intent": 6,
+          "guard": 13,
+          "aim": 5
+        },
+        "b": {
+          "move_intent": 3,
+          "guard": 13
+        }
+      },
+      "mean_distance": 3.78,
+      "close_fraction": 0.095,
+      "step_p95_ms": 2.2162
+    },
+    {
+      "a": "vanguard",
+      "b": "vanguard",
+      "policy_a": "utility",
+      "policy_b": "baseline",
+      "opening": "long",
+      "swap": false,
+      "seed": 2026,
+      "winner": "timeout",
+      "winner_policy": "timeout",
+      "hp": {
+        "a": 100,
+        "b": 100
+      },
+      "ticks": 600,
+      "shots": {},
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 0
+      },
+      "actions": {
+        "a": {
+          "move_intent": 482,
+          "place_snare": 2,
+          "aim": 360,
+          "great_break": 16
+        },
+        "b": {
+          "move_intent": 523,
+          "aim": 446,
+          "great_cleave": 16
+        }
+      },
+      "rejected": {
+        "a": {
+          "move_intent": 118
+        },
+        "b": {
+          "move_intent": 77
+        }
+      },
+      "mean_distance": 14.81,
+      "close_fraction": 0.0533,
+      "step_p95_ms": 8.4135
+    },
+    {
+      "a": "vanguard",
+      "b": "vanguard",
+      "policy_a": "utility",
+      "policy_b": "utility",
+      "opening": "long",
+      "swap": false,
+      "seed": 2026,
+      "winner": "timeout",
+      "winner_policy": "timeout",
+      "hp": {
+        "a": 100,
+        "b": 100
+      },
+      "ticks": 600,
+      "shots": {},
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 0
+      },
+      "actions": {
+        "a": {
+          "move_intent": 544,
+          "place_snare": 2,
+          "aim": 463,
+          "great_break": 21
+        },
+        "b": {
+          "move_intent": 544,
+          "place_snare": 2,
+          "aim": 463,
+          "great_break": 21
+        }
+      },
+      "rejected": {
+        "a": {
+          "move_intent": 56
+        },
+        "b": {
+          "move_intent": 56
+        }
+      },
+      "mean_distance": 14.92,
+      "close_fraction": 0.07,
+      "step_p95_ms": 8.5665
+    },
+    {
+      "a": "vanguard",
+      "b": "skirmisher",
+      "policy_a": "utility",
+      "policy_b": "baseline",
+      "opening": "near",
+      "swap": false,
+      "seed": 123,
+      "winner": "b",
+      "winner_policy": "baseline",
+      "hp": {
+        "a": 0,
+        "b": 100
+      },
+      "ticks": 58,
+      "shots": {},
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 0
+      },
+      "actions": {
+        "a": {
+          "move_intent": 5,
+          "aim": 4,
+          "great_break": 1
+        },
+        "b": {
+          "aim": 58,
+          "move_intent": 58,
+          "magic:enchant": 4,
+          "close_slash": 14
+        }
+      },
+      "rejected": {
+        "a": {
+          "move_intent": 53,
+          "aim": 52
+        },
+        "b": {}
+      },
+      "mean_distance": 1.07,
+      "close_fraction": 0.9825,
+      "step_p95_ms": 2.2841
+    },
+    {
+      "a": "vanguard",
+      "b": "skirmisher",
+      "policy_a": "baseline",
+      "policy_b": "baseline",
+      "opening": "near",
+      "swap": false,
+      "seed": 123,
+      "winner": "a",
+      "winner_policy": "baseline",
+      "hp": {
+        "a": 100,
+        "b": 0
+      },
+      "ticks": 240,
+      "shots": {},
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 0
+      },
+      "actions": {
+        "a": {
+          "move_intent": 183,
+          "aim": 238,
+          "great_cleave": 9
+        },
+        "b": {
+          "aim": 224,
+          "move_intent": 232,
+          "magic:enchant": 3,
+          "guard": 18,
+          "close_slash": 24
+        }
+      },
+      "rejected": {
+        "a": {
+          "move_intent": 57
+        },
+        "b": {
+          "guard": 99,
+          "aim": 16,
+          "move_intent": 8
+        }
+      },
+      "mean_distance": 1.28,
+      "close_fraction": 0.9958,
+      "step_p95_ms": 2.1754
+    },
+    {
+      "a": "vanguard",
+      "b": "skirmisher",
+      "policy_a": "utility",
+      "policy_b": "baseline",
+      "opening": "long",
+      "swap": false,
+      "seed": 2026,
+      "winner": "b",
+      "winner_policy": "baseline",
+      "hp": {
+        "a": 0,
+        "b": 100
+      },
+      "ticks": 132,
+      "shots": {},
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 0
+      },
+      "actions": {
+        "a": {
+          "move_intent": 41,
+          "aim": 1,
+          "great_pommel": 1
+        },
+        "b": {
+          "aim": 132,
+          "move_intent": 132,
+          "magic:enchant": 4,
+          "close_slash": 14
+        }
+      },
+      "rejected": {
+        "a": {
+          "move_intent": 91,
+          "aim": 52
+        },
+        "b": {}
+      },
+      "mean_distance": 36.43,
+      "close_fraction": 0.4046,
+      "step_p95_ms": 11.5656
+    },
+    {
+      "a": "vanguard",
+      "b": "skirmisher",
+      "policy_a": "baseline",
+      "policy_b": "baseline",
+      "opening": "long",
+      "swap": false,
+      "seed": 2026,
+      "winner": "b",
+      "winner_policy": "baseline",
+      "hp": {
+        "a": 0,
+        "b": 100
+      },
+      "ticks": 132,
+      "shots": {},
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 0
+      },
+      "actions": {
+        "a": {
+          "move_intent": 41,
+          "aim": 1,
+          "great_cleave": 1
+        },
+        "b": {
+          "aim": 132,
+          "move_intent": 132,
+          "magic:enchant": 4,
+          "close_slash": 14
+        }
+      },
+      "rejected": {
+        "a": {
+          "move_intent": 91,
+          "aim": 52
+        },
+        "b": {}
+      },
+      "mean_distance": 36.43,
+      "close_fraction": 0.4046,
+      "step_p95_ms": 11.146
+    },
+    {
+      "a": "vanguard",
+      "b": "arcanist",
+      "policy_a": "utility",
+      "policy_b": "baseline",
+      "opening": "near",
+      "swap": false,
+      "seed": 123,
+      "winner": "timeout",
+      "winner_policy": "timeout",
+      "hp": {
+        "a": 27,
+        "b": 100
+      },
+      "ticks": 600,
+      "shots": {},
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 0
+      },
+      "actions": {
+        "a": {
+          "move_intent": 474,
+          "aim": 484,
+          "great_break": 19,
+          "great_pommel": 1
+        },
+        "b": {
+          "move_intent": 468,
+          "aim": 334,
+          "magic:ember": 3,
+          "magic_fusion:frost_lance": 6,
+          "hunt_strike": 21,
+          "staff_circle": 1
+        }
+      },
+      "rejected": {
+        "a": {
+          "move_intent": 126,
+          "aim": 40
+        },
+        "b": {
+          "move_intent": 132
+        }
+      },
+      "mean_distance": 3.49,
+      "close_fraction": 0.085,
+      "step_p95_ms": 2.2766
+    },
+    {
+      "a": "vanguard",
+      "b": "arcanist",
+      "policy_a": "baseline",
+      "policy_b": "baseline",
+      "opening": "near",
+      "swap": false,
+      "seed": 123,
+      "winner": "timeout",
+      "winner_policy": "timeout",
+      "hp": {
+        "a": 27,
+        "b": 74
+      },
+      "ticks": 600,
+      "shots": {},
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 0
+      },
+      "actions": {
+        "a": {
+          "move_intent": 485,
+          "aim": 500,
+          "great_cleave": 16
+        },
+        "b": {
+          "move_intent": 446,
+          "aim": 293,
+          "magic:ember": 3,
+          "magic_fusion:frost_lance": 6,
+          "hunt_strike": 18
+        }
+      },
+      "rejected": {
+        "a": {
+          "move_intent": 115,
+          "aim": 40
+        },
+        "b": {
+          "move_intent": 154,
+          "guard": 1,
+          "aim": 5
+        }
+      },
+      "mean_distance": 3.72,
+      "close_fraction": 0.0733,
+      "step_p95_ms": 2.1726
+    },
+    {
+      "a": "vanguard",
+      "b": "arcanist",
+      "policy_a": "utility",
+      "policy_b": "baseline",
+      "opening": "long",
+      "swap": false,
+      "seed": 2026,
+      "winner": "timeout",
+      "winner_policy": "timeout",
+      "hp": {
+        "a": 35,
+        "b": 100
+      },
+      "ticks": 600,
+      "shots": {},
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 0
+      },
+      "actions": {
+        "a": {
+          "move_intent": 436,
+          "place_snare": 2,
+          "aim": 402,
+          "great_break": 16
+        },
+        "b": {
+          "move_intent": 423,
+          "aim": 313,
+          "magic_fusion:frost_lance": 7,
+          "hunt_strike": 16,
+          "magic:ember": 1
+        }
+      },
+      "rejected": {
+        "a": {
+          "move_intent": 164,
+          "aim": 35
+        },
+        "b": {
+          "move_intent": 177
+        }
+      },
+      "mean_distance": 14.59,
+      "close_fraction": 0.0617,
+      "step_p95_ms": 10.9506
+    },
+    {
+      "a": "vanguard",
+      "b": "arcanist",
+      "policy_a": "utility",
+      "policy_b": "utility",
+      "opening": "long",
+      "swap": false,
+      "seed": 2026,
+      "winner": "timeout",
+      "winner_policy": "timeout",
+      "hp": {
+        "a": 67,
+        "b": 100
+      },
+      "ticks": 600,
+      "shots": {},
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 0
+      },
+      "actions": {
+        "a": {
+          "move_intent": 468,
+          "place_snare": 2,
+          "aim": 425,
+          "great_break": 17,
+          "great_pommel": 1
+        },
+        "b": {
+          "move_intent": 480,
+          "magic:stride": 2,
+          "aim": 330,
+          "magic:ward": 4,
+          "place_snare": 2,
+          "magic:ember": 1,
+          "magic:frost": 6,
+          "staff_push": 19
+        }
+      },
+      "rejected": {
+        "a": {
+          "move_intent": 132,
+          "aim": 34
+        },
+        "b": {
+          "move_intent": 120
+        }
+      },
+      "mean_distance": 13.33,
+      "close_fraction": 0.0667,
+      "step_p95_ms": 11.1264
+    },
+    {
+      "a": "vanguard",
+      "b": "spellblade",
+      "policy_a": "utility",
+      "policy_b": "baseline",
+      "opening": "near",
+      "swap": false,
+      "seed": 123,
+      "winner": "timeout",
+      "winner_policy": "timeout",
+      "hp": {
+        "a": 67,
+        "b": 100
+      },
+      "ticks": 600,
+      "shots": {},
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 0
+      },
+      "actions": {
+        "a": {
+          "move_intent": 585,
+          "aim": 559,
+          "great_pommel": 1,
+          "great_break": 26
+        },
+        "b": {
+          "aim": 600,
+          "move_intent": 324,
+          "magic:enchant": 7,
+          "hunt_strike": 28
+        }
+      },
+      "rejected": {
+        "a": {
+          "move_intent": 15,
+          "guard": 1,
+          "aim": 10
+        },
+        "b": {
+          "move_intent": 276
+        }
+      },
+      "mean_distance": 3.34,
+      "close_fraction": 0.1133,
+      "step_p95_ms": 2.2381
+    },
+    {
+      "a": "vanguard",
+      "b": "spellblade",
+      "policy_a": "baseline",
+      "policy_b": "baseline",
+      "opening": "near",
+      "swap": false,
+      "seed": 123,
+      "winner": "timeout",
+      "winner_policy": "timeout",
+      "hp": {
+        "a": 16,
+        "b": 100
+      },
+      "ticks": 600,
+      "shots": {},
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 0
+      },
+      "actions": {
+        "a": {
+          "move_intent": 568,
+          "aim": 549,
+          "great_cleave": 20
+        },
+        "b": {
+          "aim": 600,
+          "move_intent": 333,
+          "magic:enchant": 8,
+          "hunt_strike": 24
+        }
+      },
+      "rejected": {
+        "a": {
+          "move_intent": 32,
+          "guard": 8,
+          "aim": 25
+        },
+        "b": {
+          "move_intent": 267,
+          "guard": 3
+        }
+      },
+      "mean_distance": 3.27,
+      "close_fraction": 0.1333,
+      "step_p95_ms": 2.1964
+    },
+    {
+      "a": "vanguard",
+      "b": "spellblade",
+      "policy_a": "utility",
+      "policy_b": "baseline",
+      "opening": "long",
+      "swap": false,
+      "seed": 2026,
+      "winner": "timeout",
+      "winner_policy": "timeout",
+      "hp": {
+        "a": 100,
+        "b": 100
+      },
+      "ticks": 600,
+      "shots": {},
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 0
+      },
+      "actions": {
+        "a": {
+          "move_intent": 543,
+          "place_snare": 2,
+          "aim": 463,
+          "great_break": 21
+        },
+        "b": {
+          "aim": 600,
+          "move_intent": 300,
+          "magic:enchant": 5,
+          "hunt_strike": 21
+        }
+      },
+      "rejected": {
+        "a": {
+          "move_intent": 57
+        },
+        "b": {
+          "move_intent": 300
+        }
+      },
+      "mean_distance": 14.55,
+      "close_fraction": 0.07,
+      "step_p95_ms": 10.8988
+    },
+    {
+      "a": "vanguard",
+      "b": "spellblade",
+      "policy_a": "utility",
+      "policy_b": "utility",
+      "opening": "long",
+      "swap": false,
+      "seed": 2026,
+      "winner": "b",
+      "winner_policy": "utility",
+      "hp": {
+        "a": 0,
+        "b": 100
+      },
+      "ticks": 155,
+      "shots": {},
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 0
+      },
+      "actions": {
+        "a": {
+          "move_intent": 90,
+          "place_snare": 2,
+          "aim": 33,
+          "great_break": 1,
+          "great_pommel": 1,
+          "guard": 6
+        },
+        "b": {
+          "aim": 153,
+          "move_intent": 129,
+          "magic:stride": 2,
+          "magic:ward": 2,
+          "place_snare": 2,
+          "magic:enchant": 3,
+          "sword_double": 8,
+          "magic:frost": 1,
+          "magic:ember": 1
+        }
+      },
+      "rejected": {
+        "a": {
+          "move_intent": 65,
+          "guard": 8,
+          "aim": 30
+        },
+        "b": {
+          "move_intent": 26
+        }
+      },
+      "mean_distance": 34.58,
+      "close_fraction": 0.2532,
+      "step_p95_ms": 11.1401
+    },
+    {
+      "a": "vanguard",
+      "b": "archer",
+      "policy_a": "utility",
+      "policy_b": "baseline",
+      "opening": "near",
+      "swap": false,
+      "seed": 123,
+      "winner": "a",
+      "winner_policy": "utility",
+      "hp": {
+        "a": 67,
+        "b": 0
+      },
+      "ticks": 581,
+      "shots": {
+        "b": 24
+      },
+      "arrow_hits": {
+        "b": 3
+      },
+      "ammo": {
+        "a": 0,
+        "b": 0
+      },
+      "actions": {
+        "a": {
+          "move_intent": 380,
+          "aim": 183,
+          "great_break": 8
+        },
+        "b": {
+          "aim": 566,
+          "move_intent": 566,
+          "bow_shot": 24
+        }
+      },
+      "rejected": {
+        "a": {
+          "move_intent": 201,
+          "aim": 15
+        },
+        "b": {
+          "aim": 15,
+          "move_intent": 15
+        }
+      },
+      "mean_distance": 7.14,
+      "close_fraction": 0.0397,
+      "step_p95_ms": 1.7848
+    },
+    {
+      "a": "vanguard",
+      "b": "archer",
+      "policy_a": "utility",
+      "policy_b": "utility",
+      "opening": "near",
+      "swap": false,
+      "seed": 123,
+      "winner": "b",
+      "winner_policy": "utility",
+      "hp": {
+        "a": 0,
+        "b": 100
+      },
+      "ticks": 76,
+      "shots": {
+        "b": 13
+      },
+      "arrow_hits": {
+        "b": 13
+      },
+      "ammo": {
+        "a": 0,
+        "b": 11
+      },
+      "actions": {
+        "a": {
+          "move_intent": 62,
+          "aim": 1
+        },
+        "b": {
+          "aim": 76,
+          "move_intent": 76,
+          "bow_quick": 13
+        }
+      },
+      "rejected": {
+        "a": {
+          "move_intent": 14,
+          "aim": 60
+        },
+        "b": {}
+      },
+      "mean_distance": 5.72,
+      "close_fraction": 0.0,
+      "step_p95_ms": 1.5014
+    },
+    {
+      "a": "vanguard",
+      "b": "archer",
+      "policy_a": "utility",
+      "policy_b": "baseline",
+      "opening": "long",
+      "swap": false,
+      "seed": 2026,
+      "winner": "timeout",
+      "winner_policy": "timeout",
+      "hp": {
+        "a": 100,
+        "b": 100
+      },
+      "ticks": 600,
+      "shots": {
+        "b": 24
+      },
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 0
+      },
+      "actions": {
+        "a": {
+          "move_intent": 300,
+          "aim": 36
+        },
+        "b": {
+          "aim": 600,
+          "move_intent": 600,
+          "bow_shot": 24
+        }
+      },
+      "rejected": {
+        "a": {
+          "move_intent": 300
+        },
+        "b": {}
+      },
+      "mean_distance": 72.09,
+      "close_fraction": 0.0,
+      "step_p95_ms": 5.4617
+    },
+    {
+      "a": "vanguard",
+      "b": "archer",
+      "policy_a": "utility",
+      "policy_b": "utility",
+      "opening": "long",
+      "swap": false,
+      "seed": 2026,
+      "winner": "timeout",
+      "winner_policy": "timeout",
+      "hp": {
+        "a": 34,
+        "b": 100
+      },
+      "ticks": 600,
+      "shots": {
+        "b": 24
+      },
+      "arrow_hits": {
+        "b": 7
+      },
+      "ammo": {
+        "a": 0,
+        "b": 0
+      },
+      "actions": {
+        "a": {
+          "move_intent": 315,
+          "aim": 29
+        },
+        "b": {
+          "aim": 600,
+          "move_intent": 600,
+          "bow_power": 7,
+          "bow_shot": 10,
+          "bow_quick": 7
+        }
+      },
+      "rejected": {
+        "a": {
+          "move_intent": 285,
+          "aim": 35
+        },
+        "b": {}
+      },
+      "mean_distance": 85.66,
+      "close_fraction": 0.0,
+      "step_p95_ms": 5.6332
+    },
+    {
+      "a": "vanguard",
+      "b": "sniper",
+      "policy_a": "utility",
+      "policy_b": "baseline",
+      "opening": "near",
+      "swap": false,
+      "seed": 123,
+      "winner": "timeout",
+      "winner_policy": "timeout",
+      "hp": {
+        "a": 100,
+        "b": 100
+      },
+      "ticks": 600,
+      "shots": {
+        "b": 1
+      },
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 23
+      },
+      "actions": {
+        "a": {
+          "move_intent": 305,
+          "aim": 12,
+          "great_pommel": 1
+        },
+        "b": {
+          "aim": 600,
+          "move_intent": 314,
+          "sniper_shot": 1
+        }
+      },
+      "rejected": {
+        "a": {
+          "move_intent": 295
+        },
+        "b": {
+          "move_intent": 286
+        }
+      },
+      "mean_distance": 3.6,
+      "close_fraction": 0.01,
+      "step_p95_ms": 2.4708
+    },
+    {
+      "a": "vanguard",
+      "b": "sniper",
+      "policy_a": "baseline",
+      "policy_b": "baseline",
+      "opening": "near",
+      "swap": false,
+      "seed": 123,
+      "winner": "b",
+      "winner_policy": "baseline",
+      "hp": {
+        "a": 0,
+        "b": 35
+      },
+      "ticks": 525,
+      "shots": {
+        "b": 14
+      },
+      "arrow_hits": {
+        "b": 3
+      },
+      "ammo": {
+        "a": 0,
+        "b": 10
+      },
+      "actions": {
+        "a": {
+          "move_intent": 419,
+          "aim": 331,
+          "great_cleave": 13
+        },
+        "b": {
+          "aim": 513,
+          "move_intent": 430,
+          "sniper_shot": 14,
+          "guard": 2
+        }
+      },
+      "rejected": {
+        "a": {
+          "move_intent": 106,
+          "aim": 10
+        },
+        "b": {
+          "move_intent": 95,
+          "aim": 12
+        }
+      },
+      "mean_distance": 4.02,
+      "close_fraction": 0.229,
+      "step_p95_ms": 1.3852
+    },
+    {
+      "a": "vanguard",
+      "b": "sniper",
+      "policy_a": "utility",
+      "policy_b": "baseline",
+      "opening": "long",
+      "swap": false,
+      "seed": 2026,
+      "winner": "timeout",
+      "winner_policy": "timeout",
+      "hp": {
+        "a": 100,
+        "b": 100
+      },
+      "ticks": 600,
+      "shots": {
+        "b": 8
+      },
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 16
+      },
+      "actions": {
+        "a": {
+          "move_intent": 300,
+          "aim": 16
+        },
+        "b": {
+          "aim": 600,
+          "move_intent": 421,
+          "sniper_shot": 8
+        }
+      },
+      "rejected": {
+        "a": {
+          "move_intent": 300
+        },
+        "b": {
+          "move_intent": 179
+        }
+      },
+      "mean_distance": 34.78,
+      "close_fraction": 0.0,
+      "step_p95_ms": 5.5642
+    },
+    {
+      "a": "vanguard",
+      "b": "sniper",
+      "policy_a": "utility",
+      "policy_b": "utility",
+      "opening": "long",
+      "swap": false,
+      "seed": 2026,
+      "winner": "timeout",
+      "winner_policy": "timeout",
+      "hp": {
+        "a": 100,
+        "b": 100
+      },
+      "ticks": 600,
+      "shots": {
+        "b": 1
+      },
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 23
+      },
+      "actions": {
+        "a": {
+          "move_intent": 300,
+          "aim": 2
+        },
+        "b": {
+          "aim": 503,
+          "move_intent": 315,
+          "sniper_shot": 1
+        }
+      },
+      "rejected": {
+        "a": {
+          "move_intent": 300
+        },
+        "b": {
+          "move_intent": 285
+        }
+      },
+      "mean_distance": 34.1,
+      "close_fraction": 0.0,
+      "step_p95_ms": 5.48
+    },
+    {
+      "a": "skirmisher",
+      "b": "skirmisher",
+      "policy_a": "utility",
+      "policy_b": "baseline",
+      "opening": "near",
+      "swap": false,
+      "seed": 123,
+      "winner": "timeout",
+      "winner_policy": "timeout",
+      "hp": {
+        "a": 100,
+        "b": 100
+      },
+      "ticks": 600,
+      "shots": {},
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 0
+      },
+      "actions": {
+        "a": {
+          "aim": 600,
+          "move_intent": 600,
+          "magic:ember": 1,
+          "magic:enchant": 1,
+          "magic_fusion:counter_shell": 1,
+          "magic:focus": 1,
+          "magic:ward": 5
+        },
+        "b": {
+          "aim": 600,
+          "move_intent": 600,
+          "magic:enchant": 6
+        }
+      },
+      "rejected": {
+        "a": {},
+        "b": {}
+      },
+      "mean_distance": 2.02,
+      "close_fraction": 0.99,
+      "step_p95_ms": 2.3141
+    },
+    {
+      "a": "skirmisher",
+      "b": "skirmisher",
+      "policy_a": "baseline",
+      "policy_b": "baseline",
+      "opening": "near",
+      "swap": false,
+      "seed": 123,
+      "winner": "b",
+      "winner_policy": "baseline",
+      "hp": {
+        "a": 0,
+        "b": 100
+      },
+      "ticks": 47,
+      "shots": {},
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 0
+      },
+      "actions": {
+        "a": {
+          "aim": 3,
+          "move_intent": 47,
+          "magic:enchant": 5,
+          "close_slash": 1
+        },
+        "b": {
+          "aim": 47,
+          "move_intent": 47,
+          "magic:enchant": 3,
+          "close_slash": 12
+        }
+      },
+      "rejected": {
+        "a": {
+          "aim": 44
+        },
+        "b": {}
+      },
+      "mean_distance": 1.04,
+      "close_fraction": 0.9783,
+      "step_p95_ms": 2.109
+    },
+    {
+      "a": "skirmisher",
+      "b": "skirmisher",
+      "policy_a": "utility",
+      "policy_b": "baseline",
+      "opening": "long",
+      "swap": false,
+      "seed": 2026,
+      "winner": "b",
+      "winner_policy": "baseline",
+      "hp": {
+        "a": 0,
+        "b": 100
+      },
+      "ticks": 105,
+      "shots": {},
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 0
+      },
+      "actions": {
+        "a": {
+          "aim": 61,
+          "move_intent": 104,
+          "magic:focus": 1,
+          "magic:stride": 1,
+          "magic:ward": 2,
+          "magic:enchant": 2,
+          "dagger_flurry": 1
+        },
+        "b": {
+          "aim": 105,
+          "move_intent": 105,
+          "magic:enchant": 3,
+          "close_slash": 12
+        }
+      },
+      "rejected": {
+        "a": {
+          "move_intent": 1,
+          "aim": 44
+        },
+        "b": {}
+      },
+      "mean_distance": 34.47,
+      "close_fraction": 0.4423,
+      "step_p95_ms": 13.1607
+    },
+    {
+      "a": "skirmisher",
+      "b": "skirmisher",
+      "policy_a": "baseline",
+      "policy_b": "baseline",
+      "opening": "long",
+      "swap": false,
+      "seed": 2026,
+      "winner": "b",
+      "winner_policy": "baseline",
+      "hp": {
+        "a": 0,
+        "b": 100
+      },
+      "ticks": 105,
+      "shots": {},
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 0
+      },
+      "actions": {
+        "a": {
+          "aim": 61,
+          "move_intent": 104,
+          "magic:enchant": 5,
+          "close_slash": 1
+        },
+        "b": {
+          "aim": 105,
+          "move_intent": 105,
+          "magic:enchant": 3,
+          "close_slash": 12
+        }
+      },
+      "rejected": {
+        "a": {
+          "move_intent": 1,
+          "aim": 44
+        },
+        "b": {}
+      },
+      "mean_distance": 34.47,
+      "close_fraction": 0.4423,
+      "step_p95_ms": 15.2205
+    },
+    {
+      "a": "skirmisher",
+      "b": "arcanist",
+      "policy_a": "utility",
+      "policy_b": "baseline",
+      "opening": "near",
+      "swap": false,
+      "seed": 123,
+      "winner": "a",
+      "winner_policy": "utility",
+      "hp": {
+        "a": 100,
+        "b": 0
+      },
+      "ticks": 28,
+      "shots": {},
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 0
+      },
+      "actions": {
+        "a": {
+          "aim": 28,
+          "move_intent": 28,
+          "magic:ember": 1,
+          "magic:enchant": 2,
+          "dagger_flurry": 9
+        },
+        "b": {
+          "move_intent": 6,
+          "aim": 10,
+          "magic:ember": 1
+        }
+      },
+      "rejected": {
+        "a": {},
+        "b": {
+          "move_intent": 22,
+          "aim": 18
+        }
+      },
+      "mean_distance": 1.74,
+      "close_fraction": 0.7778,
+      "step_p95_ms": 2.5871
+    },
+    {
+      "a": "skirmisher",
+      "b": "arcanist",
+      "policy_a": "utility",
+      "policy_b": "utility",
+      "opening": "near",
+      "swap": false,
+      "seed": 123,
+      "winner": "a",
+      "winner_policy": "utility",
+      "hp": {
+        "a": 100,
+        "b": 0
+      },
+      "ticks": 28,
+      "shots": {},
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 0
+      },
+      "actions": {
+        "a": {
+          "aim": 28,
+          "move_intent": 28,
+          "magic:ember": 1,
+          "magic:enchant": 2,
+          "dagger_flurry": 9
+        },
+        "b": {
+          "move_intent": 6,
+          "aim": 10,
+          "magic:ember": 1,
+          "magic_fusion:counter_shell": 4,
+          "magic:mend": 3,
+          "magic:ward": 1
+        }
+      },
+      "rejected": {
+        "a": {},
+        "b": {
+          "move_intent": 22,
+          "aim": 18
+        }
+      },
+      "mean_distance": 1.74,
+      "close_fraction": 0.7778,
+      "step_p95_ms": 2.5436
+    },
+    {
+      "a": "skirmisher",
+      "b": "arcanist",
+      "policy_a": "utility",
+      "policy_b": "baseline",
+      "opening": "long",
+      "swap": false,
+      "seed": 2026,
+      "winner": "timeout",
+      "winner_policy": "timeout",
+      "hp": {
+        "a": 100,
+        "b": 100
+      },
+      "ticks": 600,
+      "shots": {},
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 0
+      },
+      "actions": {
+        "a": {
+          "aim": 598,
+          "move_intent": 600,
+          "magic:focus": 1,
+          "magic:stride": 1,
+          "magic:ward": 1,
+          "magic:enchant": 1,
+          "place_snare": 2,
+          "dagger_flurry": 124,
+          "magic_fusion:counter_shell": 1
+        },
+        "b": {
+          "move_intent": 306,
+          "aim": 553,
+          "magic_fusion:frost_lance": 2
+        }
+      },
+      "rejected": {
+        "a": {},
+        "b": {
+          "move_intent": 294
+        }
+      },
+      "mean_distance": 9.23,
+      "close_fraction": 0.8417,
+      "step_p95_ms": 8.7311
+    },
+    {
+      "a": "skirmisher",
+      "b": "arcanist",
+      "policy_a": "utility",
+      "policy_b": "utility",
+      "opening": "long",
+      "swap": false,
+      "seed": 2026,
+      "winner": "a",
+      "winner_policy": "utility",
+      "hp": {
+        "a": 88,
+        "b": 0
+      },
+      "ticks": 208,
+      "shots": {},
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 0
+      },
+      "actions": {
+        "a": {
+          "aim": 193,
+          "move_intent": 190,
+          "magic:focus": 1,
+          "magic:stride": 1,
+          "magic:ward": 2,
+          "magic:enchant": 2,
+          "dagger_flurry": 15,
+          "place_snare": 2
+        },
+        "b": {
+          "move_intent": 170,
+          "magic:stride": 2,
+          "aim": 158,
+          "magic:ward": 3,
+          "magic:ember": 1,
+          "magic:frost": 3,
+          "place_snare": 2,
+          "magic_fusion:counter_shell": 2,
+          "staff_push": 3
+        }
+      },
+      "rejected": {
+        "a": {
+          "aim": 13,
+          "move_intent": 18
+        },
+        "b": {
+          "move_intent": 38,
+          "aim": 20
+        }
+      },
+      "mean_distance": 22.86,
+      "close_fraction": 0.4396,
+      "step_p95_ms": 13.4312
+    },
+    {
+      "a": "skirmisher",
+      "b": "spellblade",
+      "policy_a": "utility",
+      "policy_b": "baseline",
+      "opening": "near",
+      "swap": false,
+      "seed": 123,
+      "winner": "a",
+      "winner_policy": "utility",
+      "hp": {
+        "a": 100,
+        "b": 0
+      },
+      "ticks": 31,
+      "shots": {},
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 0
+      },
+      "actions": {
+        "a": {
+          "aim": 31,
+          "move_intent": 31,
+          "magic:ember": 1,
+          "magic:enchant": 2,
+          "dagger_flurry": 10
+        },
+        "b": {
+          "aim": 10,
+          "move_intent": 25,
+          "magic:enchant": 8
+        }
+      },
+      "rejected": {
+        "a": {},
+        "b": {
+          "move_intent": 6,
+          "aim": 21
+        }
+      },
+      "mean_distance": 1.83,
+      "close_fraction": 0.6667,
+      "step_p95_ms": 2.3587
+    },
+    {
+      "a": "skirmisher",
+      "b": "spellblade",
+      "policy_a": "utility",
+      "policy_b": "utility",
+      "opening": "near",
+      "swap": false,
+      "seed": 123,
+      "winner": "a",
+      "winner_policy": "utility",
+      "hp": {
+        "a": 100,
+        "b": 0
+      },
+      "ticks": 31,
+      "shots": {},
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 0
+      },
+      "actions": {
+        "a": {
+          "aim": 31,
+          "move_intent": 31,
+          "magic:ember": 1,
+          "magic:enchant": 2,
+          "dagger_flurry": 10
+        },
+        "b": {
+          "aim": 10,
+          "move_intent": 24,
+          "magic:enchant": 7,
+          "magic:mend": 1
+        }
+      },
+      "rejected": {
+        "a": {},
+        "b": {
+          "move_intent": 7,
+          "aim": 21
+        }
+      },
+      "mean_distance": 1.83,
+      "close_fraction": 0.6667,
+      "step_p95_ms": 2.4683
+    },
+    {
+      "a": "skirmisher",
+      "b": "spellblade",
+      "policy_a": "utility",
+      "policy_b": "baseline",
+      "opening": "long",
+      "swap": false,
+      "seed": 2026,
+      "winner": "a",
+      "winner_policy": "utility",
+      "hp": {
+        "a": 100,
+        "b": 0
+      },
+      "ticks": 100,
+      "shots": {},
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 0
+      },
+      "actions": {
+        "a": {
+          "aim": 100,
+          "move_intent": 100,
+          "magic:focus": 1,
+          "magic:stride": 1,
+          "magic:ward": 1,
+          "magic:enchant": 2,
+          "dagger_flurry": 11
+        },
+        "b": {
+          "aim": 80,
+          "move_intent": 61,
+          "magic:enchant": 8,
+          "hunt_strike": 1
+        }
+      },
+      "rejected": {
+        "a": {},
+        "b": {
+          "move_intent": 39,
+          "aim": 20
+        }
+      },
+      "mean_distance": 47.88,
+      "close_fraction": 0.2121,
+      "step_p95_ms": 13.5205
+    },
+    {
+      "a": "skirmisher",
+      "b": "spellblade",
+      "policy_a": "utility",
+      "policy_b": "utility",
+      "opening": "long",
+      "swap": false,
+      "seed": 2026,
+      "winner": "a",
+      "winner_policy": "utility",
+      "hp": {
+        "a": 100,
+        "b": 0
+      },
+      "ticks": 95,
+      "shots": {},
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 0
+      },
+      "actions": {
+        "a": {
+          "aim": 95,
+          "move_intent": 95,
+          "magic:focus": 1,
+          "magic:stride": 1,
+          "magic:ward": 2,
+          "magic:ember": 1,
+          "magic:enchant": 1,
+          "dagger_flurry": 12
+        },
+        "b": {
+          "aim": 73,
+          "move_intent": 85,
+          "magic:stride": 1,
+          "magic:ward": 1,
+          "magic:enchant": 1,
+          "sword_double": 1,
+          "magic_fusion:counter_shell": 4
+        }
+      },
+      "rejected": {
+        "a": {},
+        "b": {
+          "move_intent": 10,
+          "aim": 22
+        }
+      },
+      "mean_distance": 41.19,
+      "close_fraction": 0.2872,
+      "step_p95_ms": 13.726
+    },
+    {
+      "a": "skirmisher",
+      "b": "archer",
+      "policy_a": "utility",
+      "policy_b": "baseline",
+      "opening": "near",
+      "swap": false,
+      "seed": 123,
+      "winner": "timeout",
+      "winner_policy": "timeout",
+      "hp": {
+        "a": 100,
+        "b": 100
+      },
+      "ticks": 600,
+      "shots": {
+        "b": 3
+      },
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 21
+      },
+      "actions": {
+        "a": {
+          "aim": 600,
+          "move_intent": 600,
+          "magic:ember": 1,
+          "magic:focus": 1,
+          "magic:enchant": 1,
+          "magic_fusion:counter_shell": 1,
+          "magic:stride": 1,
+          "magic:ward": 4
+        },
+        "b": {
+          "aim": 600,
+          "move_intent": 600,
+          "bow_shot": 3
+        }
+      },
+      "rejected": {
+        "a": {},
+        "b": {}
+      },
+      "mean_distance": 3.12,
+      "close_fraction": 0.0217,
+      "step_p95_ms": 1.4752
+    },
+    {
+      "a": "skirmisher",
+      "b": "archer",
+      "policy_a": "baseline",
+      "policy_b": "baseline",
+      "opening": "near",
+      "swap": false,
+      "seed": 123,
+      "winner": "timeout",
+      "winner_policy": "timeout",
+      "hp": {
+        "a": 100,
+        "b": 100
+      },
+      "ticks": 600,
+      "shots": {
+        "b": 1
+      },
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 23
+      },
+      "actions": {
+        "a": {
+          "aim": 600,
+          "move_intent": 600,
+          "magic:enchant": 6
+        },
+        "b": {
+          "aim": 600,
+          "move_intent": 600,
+          "bow_shot": 1
+        }
+      },
+      "rejected": {
+        "a": {},
+        "b": {}
+      },
+      "mean_distance": 3.01,
+      "close_fraction": 0.0,
+      "step_p95_ms": 1.4253
+    },
+    {
+      "a": "skirmisher",
+      "b": "archer",
+      "policy_a": "utility",
+      "policy_b": "baseline",
+      "opening": "long",
+      "swap": false,
+      "seed": 2026,
+      "winner": "timeout",
+      "winner_policy": "timeout",
+      "hp": {
+        "a": 100,
+        "b": 100
+      },
+      "ticks": 600,
+      "shots": {
+        "b": 7
+      },
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 17
+      },
+      "actions": {
+        "a": {
+          "aim": 600,
+          "move_intent": 600,
+          "magic:focus": 2,
+          "magic:stride": 2,
+          "magic:ward": 6
+        },
+        "b": {
+          "aim": 600,
+          "move_intent": 600,
+          "bow_shot": 7
+        }
+      },
+      "rejected": {
+        "a": {},
+        "b": {}
+      },
+      "mean_distance": 16.36,
+      "close_fraction": 0.0,
+      "step_p95_ms": 4.1279
+    },
+    {
+      "a": "skirmisher",
+      "b": "archer",
+      "policy_a": "utility",
+      "policy_b": "utility",
+      "opening": "long",
+      "swap": false,
+      "seed": 2026,
+      "winner": "timeout",
+      "winner_policy": "timeout",
+      "hp": {
+        "a": 79,
+        "b": 100
+      },
+      "ticks": 600,
+      "shots": {
+        "b": 10
+      },
+      "arrow_hits": {
+        "b": 1
+      },
+      "ammo": {
+        "a": 0,
+        "b": 14
+      },
+      "actions": {
+        "a": {
+          "aim": 595,
+          "move_intent": 595,
+          "magic:focus": 2,
+          "magic:stride": 2,
+          "magic:ward": 6
+        },
+        "b": {
+          "aim": 600,
+          "move_intent": 600,
+          "bow_power": 3,
+          "bow_shot": 5,
+          "bow_quick": 2
+        }
+      },
+      "rejected": {
+        "a": {
+          "aim": 5,
+          "move_intent": 5
+        },
+        "b": {}
+      },
+      "mean_distance": 19.76,
+      "close_fraction": 0.0,
+      "step_p95_ms": 7.2715
+    },
+    {
+      "a": "skirmisher",
+      "b": "sniper",
+      "policy_a": "utility",
+      "policy_b": "baseline",
+      "opening": "near",
+      "swap": false,
+      "seed": 123,
+      "winner": "a",
+      "winner_policy": "utility",
+      "hp": {
+        "a": 100,
+        "b": 0
+      },
+      "ticks": 31,
+      "shots": {},
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 0
+      },
+      "actions": {
+        "a": {
+          "aim": 31,
+          "move_intent": 31,
+          "magic:ember": 1,
+          "magic:enchant": 2,
+          "dagger_flurry": 10
+        },
+        "b": {
+          "aim": 13,
+          "move_intent": 13,
+          "sniper_shot": 1
+        }
+      },
+      "rejected": {
+        "a": {},
+        "b": {
+          "aim": 18,
+          "move_intent": 18
+        }
+      },
+      "mean_distance": 1.73,
+      "close_fraction": 0.7667,
+      "step_p95_ms": 1.5816
+    },
+    {
+      "a": "skirmisher",
+      "b": "sniper",
+      "policy_a": "utility",
+      "policy_b": "utility",
+      "opening": "near",
+      "swap": false,
+      "seed": 123,
+      "winner": "a",
+      "winner_policy": "utility",
+      "hp": {
+        "a": 100,
+        "b": 0
+      },
+      "ticks": 31,
+      "shots": {},
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 0
+      },
+      "actions": {
+        "a": {
+          "aim": 31,
+          "move_intent": 31,
+          "magic:ember": 1,
+          "magic:enchant": 2,
+          "dagger_flurry": 10
+        },
+        "b": {
+          "aim": 13,
+          "move_intent": 13,
+          "sniper_shot": 1
+        }
+      },
+      "rejected": {
+        "a": {},
+        "b": {
+          "aim": 18,
+          "move_intent": 18
+        }
+      },
+      "mean_distance": 1.73,
+      "close_fraction": 0.7667,
+      "step_p95_ms": 1.5967
+    },
+    {
+      "a": "skirmisher",
+      "b": "sniper",
+      "policy_a": "utility",
+      "policy_b": "baseline",
+      "opening": "long",
+      "swap": false,
+      "seed": 2026,
+      "winner": "timeout",
+      "winner_policy": "timeout",
+      "hp": {
+        "a": 100,
+        "b": 100
+      },
+      "ticks": 600,
+      "shots": {
+        "b": 4
+      },
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 20
+      },
+      "actions": {
+        "a": {
+          "aim": 598,
+          "move_intent": 600,
+          "magic:focus": 2,
+          "magic:stride": 2,
+          "magic:ward": 2,
+          "place_snare": 2,
+          "dagger_flurry": 116
+        },
+        "b": {
+          "aim": 600,
+          "move_intent": 357,
+          "sniper_shot": 4
+        }
+      },
+      "rejected": {
+        "a": {},
+        "b": {
+          "move_intent": 243
+        }
+      },
+      "mean_distance": 13.92,
+      "close_fraction": 0.7733,
+      "step_p95_ms": 7.3892
+    },
+    {
+      "a": "skirmisher",
+      "b": "sniper",
+      "policy_a": "utility",
+      "policy_b": "utility",
+      "opening": "long",
+      "swap": false,
+      "seed": 2026,
+      "winner": "timeout",
+      "winner_policy": "timeout",
+      "hp": {
+        "a": 100,
+        "b": 100
+      },
+      "ticks": 600,
+      "shots": {
+        "b": 1
+      },
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 23
+      },
+      "actions": {
+        "a": {
+          "aim": 598,
+          "move_intent": 600,
+          "magic:focus": 2,
+          "magic:stride": 2,
+          "magic:ward": 2,
+          "place_snare": 2,
+          "dagger_flurry": 116
+        },
+        "b": {
+          "aim": 555,
+          "move_intent": 316,
+          "sniper_shot": 1,
+          "place_snare": 2
+        }
+      },
+      "rejected": {
+        "a": {},
+        "b": {
+          "move_intent": 284
+        }
+      },
+      "mean_distance": 13.92,
+      "close_fraction": 0.7767,
+      "step_p95_ms": 7.7807
+    },
+    {
+      "a": "arcanist",
+      "b": "arcanist",
+      "policy_a": "utility",
+      "policy_b": "baseline",
+      "opening": "near",
+      "swap": false,
+      "seed": 123,
+      "winner": "timeout",
+      "winner_policy": "timeout",
+      "hp": {
+        "a": 63,
+        "b": 89
+      },
+      "ticks": 600,
+      "shots": {},
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 0
+      },
+      "actions": {
+        "a": {
+          "move_intent": 493,
+          "aim": 456,
+          "magic:ember": 2,
+          "magic:stride": 1,
+          "magic:ward": 3,
+          "magic:frost": 2,
+          "magic_fusion:counter_shell": 3,
+          "staff_push": 40
+        },
+        "b": {
+          "move_intent": 561,
+          "aim": 537,
+          "magic:ember": 3,
+          "magic_fusion:frost_lance": 5,
+          "hunt_strike": 41
+        }
+      },
+      "rejected": {
+        "a": {
+          "aim": 25,
+          "move_intent": 107
+        },
+        "b": {
+          "move_intent": 39,
+          "aim": 5
+        }
+      },
+      "mean_distance": 3.58,
+      "close_fraction": 0.155,
+      "step_p95_ms": 3.1634
+    },
+    {
+      "a": "arcanist",
+      "b": "arcanist",
+      "policy_a": "baseline",
+      "policy_b": "baseline",
+      "opening": "near",
+      "swap": false,
+      "seed": 123,
+      "winner": "timeout",
+      "winner_policy": "timeout",
+      "hp": {
+        "a": 100,
+        "b": 100
+      },
+      "ticks": 600,
+      "shots": {},
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 0
+      },
+      "actions": {
+        "a": {
+          "move_intent": 569,
+          "aim": 508,
+          "magic:ember": 11,
+          "staff_circle": 30
+        },
+        "b": {
+          "move_intent": 569,
+          "aim": 508,
+          "magic:ember": 11,
+          "staff_circle": 30
+        }
+      },
+      "rejected": {
+        "a": {
+          "move_intent": 31
+        },
+        "b": {
+          "move_intent": 31
+        }
+      },
+      "mean_distance": 4.33,
+      "close_fraction": 0.1,
+      "step_p95_ms": 2.4346
+    },
+    {
+      "a": "arcanist",
+      "b": "arcanist",
+      "policy_a": "utility",
+      "policy_b": "baseline",
+      "opening": "long",
+      "swap": false,
+      "seed": 2026,
+      "winner": "timeout",
+      "winner_policy": "timeout",
+      "hp": {
+        "a": 100,
+        "b": 74
+      },
+      "ticks": 600,
+      "shots": {},
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 0
+      },
+      "actions": {
+        "a": {
+          "move_intent": 553,
+          "magic:stride": 3,
+          "aim": 462,
+          "magic:ward": 4,
+          "place_snare": 2,
+          "magic:ember": 3,
+          "magic:frost": 2,
+          "magic_fusion:counter_shell": 1,
+          "staff_push": 33
+        },
+        "b": {
+          "move_intent": 503,
+          "aim": 483,
+          "magic:ember": 2,
+          "magic_fusion:frost_lance": 6,
+          "hunt_strike": 31
+        }
+      },
+      "rejected": {
+        "a": {
+          "move_intent": 47
+        },
+        "b": {
+          "move_intent": 97,
+          "aim": 13
+        }
+      },
+      "mean_distance": 13.39,
+      "close_fraction": 0.1317,
+      "step_p95_ms": 12.8726
+    },
+    {
+      "a": "arcanist",
+      "b": "arcanist",
+      "policy_a": "utility",
+      "policy_b": "utility",
+      "opening": "long",
+      "swap": false,
+      "seed": 2026,
+      "winner": "timeout",
+      "winner_policy": "timeout",
+      "hp": {
+        "a": 100,
+        "b": 94
+      },
+      "ticks": 600,
+      "shots": {},
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 0
+      },
+      "actions": {
+        "a": {
+          "move_intent": 438,
+          "magic:stride": 4,
+          "aim": 248,
+          "magic:ward": 7,
+          "place_snare": 2,
+          "magic:ember": 3,
+          "magic:frost": 2
+        },
+        "b": {
+          "move_intent": 434,
+          "magic:stride": 4,
+          "aim": 259,
+          "magic:ward": 8,
+          "place_snare": 2,
+          "magic:ember": 3,
+          "magic:frost": 1
+        }
+      },
+      "rejected": {
+        "a": {
+          "move_intent": 162
+        },
+        "b": {
+          "aim": 5,
+          "move_intent": 166
+        }
+      },
+      "mean_distance": 11.67,
+      "close_fraction": 0.5733,
+      "step_p95_ms": 13.019
+    },
+    {
+      "a": "arcanist",
+      "b": "spellblade",
+      "policy_a": "utility",
+      "policy_b": "baseline",
+      "opening": "near",
+      "swap": false,
+      "seed": 123,
+      "winner": "timeout",
+      "winner_policy": "timeout",
+      "hp": {
+        "a": 100,
+        "b": 65
+      },
+      "ticks": 600,
+      "shots": {},
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 0
+      },
+      "actions": {
+        "a": {
+          "move_intent": 524,
+          "aim": 453,
+          "magic:ember": 2,
+          "magic:stride": 1,
+          "staff_push": 40,
+          "magic_fusion:counter_shell": 1,
+          "magic:frost": 5,
+          "magic:ward": 2
+        },
+        "b": {
+          "aim": 570,
+          "move_intent": 296,
+          "magic:enchant": 7,
+          "hunt_strike": 41
+        }
+      },
+      "rejected": {
+        "a": {
+          "move_intent": 76
+        },
+        "b": {
+          "move_intent": 304,
+          "aim": 30
+        }
+      },
+      "mean_distance": 3.22,
+      "close_fraction": 0.1483,
+      "step_p95_ms": 4.0871
+    },
+    {
+      "a": "arcanist",
+      "b": "spellblade",
+      "policy_a": "baseline",
+      "policy_b": "baseline",
+      "opening": "near",
+      "swap": false,
+      "seed": 123,
+      "winner": "b",
+      "winner_policy": "baseline",
+      "hp": {
+        "a": 0,
+        "b": 70
+      },
+      "ticks": 346,
+      "shots": {},
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 0
+      },
+      "actions": {
+        "a": {
+          "move_intent": 261,
+          "aim": 281,
+          "magic:ember": 6,
+          "magic_fusion:frost_lance": 3,
+          "hunt_strike": 9,
+          "staff_circle": 2,
+          "magic:mend": 1
+        },
+        "b": {
+          "aim": 331,
+          "move_intent": 194,
+          "magic:enchant": 6,
+          "hunt_strike": 14
+        }
+      },
+      "rejected": {
+        "a": {
+          "move_intent": 85,
+          "guard": 2,
+          "aim": 20
+        },
+        "b": {
+          "move_intent": 152,
+          "aim": 15
+        }
+      },
+      "mean_distance": 3.59,
+      "close_fraction": 0.1507,
+      "step_p95_ms": 2.2138
+    },
+    {
+      "a": "arcanist",
+      "b": "spellblade",
+      "policy_a": "utility",
+      "policy_b": "baseline",
+      "opening": "long",
+      "swap": false,
+      "seed": 2026,
+      "winner": "timeout",
+      "winner_policy": "timeout",
+      "hp": {
+        "a": 100,
+        "b": 61
+      },
+      "ticks": 600,
+      "shots": {},
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 0
+      },
+      "actions": {
+        "a": {
+          "move_intent": 563,
+          "magic:stride": 2,
+          "aim": 480,
+          "magic:ward": 2,
+          "place_snare": 2,
+          "magic:ember": 1,
+          "magic:frost": 6,
+          "staff_push": 38
+        },
+        "b": {
+          "aim": 566,
+          "move_intent": 287,
+          "magic:enchant": 5,
+          "hunt_strike": 37
+        }
+      },
+      "rejected": {
+        "a": {
+          "move_intent": 37
+        },
+        "b": {
+          "move_intent": 313,
+          "aim": 34
+        }
+      },
+      "mean_distance": 13.09,
+      "close_fraction": 0.13,
+      "step_p95_ms": 12.8464
+    },
+    {
+      "a": "arcanist",
+      "b": "spellblade",
+      "policy_a": "utility",
+      "policy_b": "utility",
+      "opening": "long",
+      "swap": false,
+      "seed": 2026,
+      "winner": "timeout",
+      "winner_policy": "timeout",
+      "hp": {
+        "a": 100,
+        "b": 77
+      },
+      "ticks": 600,
+      "shots": {},
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 0
+      },
+      "actions": {
+        "a": {
+          "move_intent": 452,
+          "magic:stride": 2,
+          "aim": 489,
+          "magic:ward": 2,
+          "magic:ember": 1,
+          "place_snare": 2,
+          "magic_fusion:counter_shell": 1,
+          "magic:frost": 5,
+          "staff_push": 40
+        },
+        "b": {
+          "aim": 569,
+          "move_intent": 505,
+          "magic:stride": 2,
+          "magic:ward": 3,
+          "magic:enchant": 1,
+          "place_snare": 2,
+          "magic_fusion:counter_shell": 2,
+          "magic:ember": 1,
+          "sword_double": 39
+        }
+      },
+      "rejected": {
+        "a": {
+          "move_intent": 148,
+          "guard": 35
+        },
+        "b": {
+          "move_intent": 95,
+          "aim": 29
+        }
+      },
+      "mean_distance": 10.05,
+      "close_fraction": 0.44,
+      "step_p95_ms": 8.6507
+    },
+    {
+      "a": "arcanist",
+      "b": "archer",
+      "policy_a": "utility",
+      "policy_b": "baseline",
+      "opening": "near",
+      "swap": false,
+      "seed": 123,
+      "winner": "timeout",
+      "winner_policy": "timeout",
+      "hp": {
+        "a": 75,
+        "b": 100
+      },
+      "ticks": 600,
+      "shots": {
+        "b": 17
+      },
+      "arrow_hits": {
+        "b": 5
+      },
+      "ammo": {
+        "a": 0,
+        "b": 7
+      },
+      "actions": {
+        "a": {
+          "move_intent": 503,
+          "aim": 398,
+          "magic:ember": 5,
+          "magic:stride": 2,
+          "magic:ward": 6,
+          "magic:mend": 1,
+          "staff_push": 32,
+          "hunt_strike": 1
+        },
+        "b": {
+          "aim": 600,
+          "move_intent": 600,
+          "bow_shot": 17
+        }
+      },
+      "rejected": {
+        "a": {
+          "move_intent": 97,
+          "aim": 25
+        },
+        "b": {}
+      },
+      "mean_distance": 3.87,
+      "close_fraction": 0.1067,
+      "step_p95_ms": 1.8973
+    },
+    {
+      "a": "arcanist",
+      "b": "archer",
+      "policy_a": "baseline",
+      "policy_b": "baseline",
+      "opening": "near",
+      "swap": false,
+      "seed": 123,
+      "winner": "b",
+      "winner_policy": "baseline",
+      "hp": {
+        "a": 0,
+        "b": 67
+      },
+      "ticks": 233,
+      "shots": {
+        "b": 18
+      },
+      "arrow_hits": {
+        "b": 8
+      },
+      "ammo": {
+        "a": 0,
+        "b": 6
+      },
+      "actions": {
+        "a": {
+          "move_intent": 157,
+          "aim": 171,
+          "magic:ember": 7,
+          "magic_fusion:frost_lance": 3,
+          "hunt_strike": 1
+        },
+        "b": {
+          "aim": 218,
+          "move_intent": 218,
+          "bow_shot": 18
+        }
+      },
+      "rejected": {
+        "a": {
+          "move_intent": 76,
+          "aim": 35
+        },
+        "b": {
+          "aim": 15,
+          "move_intent": 15
+        }
+      },
+      "mean_distance": 4.8,
+      "close_fraction": 0.0431,
+      "step_p95_ms": 1.522
+    },
+    {
+      "a": "arcanist",
+      "b": "archer",
+      "policy_a": "utility",
+      "policy_b": "baseline",
+      "opening": "long",
+      "swap": false,
+      "seed": 2026,
+      "winner": "timeout",
+      "winner_policy": "timeout",
+      "hp": {
+        "a": 100,
+        "b": 100
+      },
+      "ticks": 600,
+      "shots": {
+        "b": 12
+      },
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 12
+      },
+      "actions": {
+        "a": {
+          "move_intent": 600,
+          "magic:stride": 9,
+          "aim": 475,
+          "magic:ward": 8
+        },
+        "b": {
+          "aim": 600,
+          "move_intent": 600,
+          "bow_shot": 12
+        }
+      },
+      "rejected": {
+        "a": {},
+        "b": {}
+      },
+      "mean_distance": 18.45,
+      "close_fraction": 0.0,
+      "step_p95_ms": 7.1096
+    },
+    {
+      "a": "arcanist",
+      "b": "archer",
+      "policy_a": "utility",
+      "policy_b": "utility",
+      "opening": "long",
+      "swap": false,
+      "seed": 2026,
+      "winner": "timeout",
+      "winner_policy": "timeout",
+      "hp": {
+        "a": 89,
+        "b": 100
+      },
+      "ticks": 600,
+      "shots": {
+        "b": 19
+      },
+      "arrow_hits": {
+        "b": 1
+      },
+      "ammo": {
+        "a": 0,
+        "b": 5
+      },
+      "actions": {
+        "a": {
+          "move_intent": 582,
+          "magic:stride": 8,
+          "aim": 450,
+          "magic:ward": 9,
+          "place_snare": 2
+        },
+        "b": {
+          "aim": 598,
+          "move_intent": 600,
+          "bow_power": 4,
+          "bow_shot": 5,
+          "bow_quick": 10,
+          "place_snare": 2
+        }
+      },
+      "rejected": {
+        "a": {
+          "aim": 5,
+          "move_intent": 18
+        },
+        "b": {}
+      },
+      "mean_distance": 22.98,
+      "close_fraction": 0.0,
+      "step_p95_ms": 7.4441
+    },
+    {
+      "a": "arcanist",
+      "b": "sniper",
+      "policy_a": "utility",
+      "policy_b": "baseline",
+      "opening": "near",
+      "swap": false,
+      "seed": 123,
+      "winner": "timeout",
+      "winner_policy": "timeout",
+      "hp": {
+        "a": 100,
+        "b": 79
+      },
+      "ticks": 600,
+      "shots": {
+        "b": 4
+      },
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 20
+      },
+      "actions": {
+        "a": {
+          "move_intent": 524,
+          "aim": 422,
+          "magic:ember": 4,
+          "magic_fusion:counter_shell": 2,
+          "magic:stride": 2,
+          "magic:frost": 2,
+          "staff_push": 31,
+          "magic:ward": 2
+        },
+        "b": {
+          "aim": 586,
+          "move_intent": 343,
+          "sniper_shot": 4
+        }
+      },
+      "rejected": {
+        "a": {
+          "move_intent": 76
+        },
+        "b": {
+          "move_intent": 257,
+          "aim": 14
+        }
+      },
+      "mean_distance": 3.52,
+      "close_fraction": 0.0883,
+      "step_p95_ms": 1.5508
+    },
+    {
+      "a": "arcanist",
+      "b": "sniper",
+      "policy_a": "baseline",
+      "policy_b": "baseline",
+      "opening": "near",
+      "swap": false,
+      "seed": 123,
+      "winner": "timeout",
+      "winner_policy": "timeout",
+      "hp": {
+        "a": 100,
+        "b": 43
+      },
+      "ticks": 600,
+      "shots": {
+        "b": 4
+      },
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 20
+      },
+      "actions": {
+        "a": {
+          "move_intent": 504,
+          "aim": 481,
+          "magic:ember": 7,
+          "magic_fusion:frost_lance": 3,
+          "hunt_strike": 30,
+          "staff_circle": 2
+        },
+        "b": {
+          "aim": 575,
+          "move_intent": 329,
+          "sniper_shot": 4
+        }
+      },
+      "rejected": {
+        "a": {
+          "move_intent": 96
+        },
+        "b": {
+          "move_intent": 271,
+          "aim": 25
+        }
+      },
+      "mean_distance": 3.6,
+      "close_fraction": 0.1017,
+      "step_p95_ms": 1.499
+    },
+    {
+      "a": "arcanist",
+      "b": "sniper",
+      "policy_a": "utility",
+      "policy_b": "baseline",
+      "opening": "long",
+      "swap": false,
+      "seed": 2026,
+      "winner": "timeout",
+      "winner_policy": "timeout",
+      "hp": {
+        "a": 100,
+        "b": 89
+      },
+      "ticks": 600,
+      "shots": {
+        "b": 5
+      },
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 19
+      },
+      "actions": {
+        "a": {
+          "move_intent": 486,
+          "magic:stride": 5,
+          "aim": 301,
+          "magic:ward": 7,
+          "place_snare": 2,
+          "magic:ember": 4,
+          "staff_push": 1
+        },
+        "b": {
+          "aim": 595,
+          "move_intent": 371,
+          "sniper_shot": 5
+        }
+      },
+      "rejected": {
+        "a": {
+          "move_intent": 114
+        },
+        "b": {
+          "move_intent": 229,
+          "aim": 5
+        }
+      },
+      "mean_distance": 24.54,
+      "close_fraction": 0.005,
+      "step_p95_ms": 7.5015
+    },
+    {
+      "a": "arcanist",
+      "b": "sniper",
+      "policy_a": "utility",
+      "policy_b": "utility",
+      "opening": "long",
+      "swap": false,
+      "seed": 2026,
+      "winner": "timeout",
+      "winner_policy": "timeout",
+      "hp": {
+        "a": 100,
+        "b": 100
+      },
+      "ticks": 600,
+      "shots": {
+        "b": 1
+      },
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 23
+      },
+      "actions": {
+        "a": {
+          "move_intent": 475,
+          "magic:stride": 5,
+          "aim": 294,
+          "magic:ward": 7,
+          "place_snare": 2,
+          "magic:ember": 4,
+          "staff_push": 1
+        },
+        "b": {
+          "aim": 518,
+          "move_intent": 307,
+          "sniper_shot": 1,
+          "place_snare": 2,
+          "hunt_evade": 4
+        }
+      },
+      "rejected": {
+        "a": {
+          "move_intent": 125
+        },
+        "b": {
+          "move_intent": 293
+        }
+      },
+      "mean_distance": 25.86,
+      "close_fraction": 0.0017,
+      "step_p95_ms": 7.879
+    },
+    {
+      "a": "spellblade",
+      "b": "spellblade",
+      "policy_a": "utility",
+      "policy_b": "baseline",
+      "opening": "near",
+      "swap": false,
+      "seed": 123,
+      "winner": "a",
+      "winner_policy": "utility",
+      "hp": {
+        "a": 91,
+        "b": 0
+      },
+      "ticks": 44,
+      "shots": {},
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 0
+      },
+      "actions": {
+        "a": {
+          "aim": 39,
+          "move_intent": 42,
+          "magic:enchant": 3,
+          "sword_double": 6,
+          "magic_fusion:counter_shell": 1
+        },
+        "b": {
+          "aim": 19,
+          "move_intent": 35,
+          "magic:enchant": 4,
+          "hunt_strike": 2,
+          "guard": 2
+        }
+      },
+      "rejected": {
+        "a": {
+          "move_intent": 2,
+          "guard": 2,
+          "aim": 5
+        },
+        "b": {
+          "move_intent": 9,
+          "guard": 4,
+          "aim": 25
+        }
+      },
+      "mean_distance": 1.91,
+      "close_fraction": 0.7907,
+      "step_p95_ms": 2.2368
+    },
+    {
+      "a": "spellblade",
+      "b": "spellblade",
+      "policy_a": "utility",
+      "policy_b": "utility",
+      "opening": "near",
+      "swap": false,
+      "seed": 123,
+      "winner": "a",
+      "winner_policy": "utility",
+      "hp": {
+        "a": 90,
+        "b": 0
+      },
+      "ticks": 57,
+      "shots": {},
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 0
+      },
+      "actions": {
+        "a": {
+          "aim": 52,
+          "move_intent": 54,
+          "magic:enchant": 4,
+          "sword_double": 8,
+          "magic_fusion:counter_shell": 1
+        },
+        "b": {
+          "aim": 27,
+          "move_intent": 44,
+          "magic:enchant": 4,
+          "sword_double": 2,
+          "guard": 2,
+          "magic:mend": 3
+        }
+      },
+      "rejected": {
+        "a": {
+          "move_intent": 3,
+          "guard": 2,
+          "aim": 5
+        },
+        "b": {
+          "move_intent": 13,
+          "guard": 4,
+          "aim": 30
+        }
+      },
+      "mean_distance": 2.04,
+      "close_fraction": 0.7321,
+      "step_p95_ms": 2.3049
+    },
+    {
+      "a": "spellblade",
+      "b": "spellblade",
+      "policy_a": "utility",
+      "policy_b": "baseline",
+      "opening": "long",
+      "swap": false,
+      "seed": 2026,
+      "winner": "a",
+      "winner_policy": "utility",
+      "hp": {
+        "a": 100,
+        "b": 0
+      },
+      "ticks": 121,
+      "shots": {},
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 0
+      },
+      "actions": {
+        "a": {
+          "aim": 120,
+          "move_intent": 111,
+          "magic:stride": 2,
+          "magic:ward": 2,
+          "place_snare": 1,
+          "sword_double": 7,
+          "magic:enchant": 3
+        },
+        "b": {
+          "aim": 96,
+          "move_intent": 65,
+          "magic:enchant": 6,
+          "hunt_strike": 1
+        }
+      },
+      "rejected": {
+        "a": {
+          "move_intent": 10
+        },
+        "b": {
+          "move_intent": 56,
+          "aim": 25
+        }
+      },
+      "mean_distance": 43.58,
+      "close_fraction": 0.2583,
+      "step_p95_ms": 13.1116
+    },
+    {
+      "a": "spellblade",
+      "b": "spellblade",
+      "policy_a": "utility",
+      "policy_b": "utility",
+      "opening": "long",
+      "swap": false,
+      "seed": 2026,
+      "winner": "b",
+      "winner_policy": "utility",
+      "hp": {
+        "a": 0,
+        "b": 100
+      },
+      "ticks": 122,
+      "shots": {},
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 0
+      },
+      "actions": {
+        "a": {
+          "aim": 87,
+          "move_intent": 93,
+          "magic:stride": 1,
+          "magic:ward": 1,
+          "magic:enchant": 4,
+          "sword_double": 1,
+          "magic:mend": 2,
+          "place_snare": 2
+        },
+        "b": {
+          "aim": 120,
+          "move_intent": 112,
+          "magic:stride": 1,
+          "magic:ward": 1,
+          "magic:enchant": 3,
+          "sword_double": 8,
+          "magic_fusion:counter_shell": 1,
+          "place_snare": 2,
+          "magic:frost": 1
+        }
+      },
+      "rejected": {
+        "a": {
+          "move_intent": 29,
+          "aim": 33
+        },
+        "b": {
+          "move_intent": 10
+        }
+      },
+      "mean_distance": 35.0,
+      "close_fraction": 0.3471,
+      "step_p95_ms": 13.623
+    },
+    {
+      "a": "spellblade",
+      "b": "archer",
+      "policy_a": "utility",
+      "policy_b": "baseline",
+      "opening": "near",
+      "swap": false,
+      "seed": 123,
+      "winner": "timeout",
+      "winner_policy": "timeout",
+      "hp": {
+        "a": 88,
+        "b": 100
+      },
+      "ticks": 600,
+      "shots": {
+        "b": 24
+      },
+      "arrow_hits": {
+        "b": 1
+      },
+      "ammo": {
+        "a": 0,
+        "b": 0
+      },
+      "actions": {
+        "a": {
+          "aim": 595,
+          "move_intent": 396,
+          "magic:enchant": 2,
+          "magic:stride": 3,
+          "magic:ward": 5,
+          "magic:frost": 2,
+          "sword_double": 7
+        },
+        "b": {
+          "aim": 600,
+          "move_intent": 600,
+          "bow_shot": 24,
+          "guard": 2
+        }
+      },
+      "rejected": {
+        "a": {
+          "move_intent": 204,
+          "aim": 5
+        },
+        "b": {}
+      },
+      "mean_distance": 5.75,
+      "close_fraction": 0.0217,
+      "step_p95_ms": 1.4752
+    },
+    {
+      "a": "spellblade",
+      "b": "archer",
+      "policy_a": "baseline",
+      "policy_b": "baseline",
+      "opening": "near",
+      "swap": false,
+      "seed": 123,
+      "winner": "timeout",
+      "winner_policy": "timeout",
+      "hp": {
+        "a": 100,
+        "b": 100
+      },
+      "ticks": 600,
+      "shots": {
+        "b": 24
+      },
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 0
+      },
+      "actions": {
+        "a": {
+          "aim": 600,
+          "move_intent": 314,
+          "magic:enchant": 5,
+          "hunt_strike": 8
+        },
+        "b": {
+          "aim": 600,
+          "move_intent": 600,
+          "bow_shot": 24,
+          "guard": 2
+        }
+      },
+      "rejected": {
+        "a": {
+          "move_intent": 286
+        },
+        "b": {}
+      },
+      "mean_distance": 7.22,
+      "close_fraction": 0.025,
+      "step_p95_ms": 1.3915
+    },
+    {
+      "a": "spellblade",
+      "b": "archer",
+      "policy_a": "utility",
+      "policy_b": "baseline",
+      "opening": "long",
+      "swap": false,
+      "seed": 2026,
+      "winner": "timeout",
+      "winner_policy": "timeout",
+      "hp": {
+        "a": 100,
+        "b": 100
+      },
+      "ticks": 600,
+      "shots": {
+        "b": 9
+      },
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 15
+      },
+      "actions": {
+        "a": {
+          "aim": 598,
+          "move_intent": 478,
+          "magic:stride": 6,
+          "magic:ward": 7,
+          "place_snare": 2
+        },
+        "b": {
+          "aim": 600,
+          "move_intent": 600,
+          "bow_shot": 9
+        }
+      },
+      "rejected": {
+        "a": {
+          "move_intent": 122
+        },
+        "b": {}
+      },
+      "mean_distance": 16.7,
+      "close_fraction": 0.0,
+      "step_p95_ms": 4.798
+    },
+    {
+      "a": "spellblade",
+      "b": "archer",
+      "policy_a": "utility",
+      "policy_b": "utility",
+      "opening": "long",
+      "swap": false,
+      "seed": 2026,
+      "winner": "b",
+      "winner_policy": "utility",
+      "hp": {
+        "a": 0,
+        "b": 100
+      },
+      "ticks": 203,
+      "shots": {
+        "b": 22
+      },
+      "arrow_hits": {
+        "b": 12
+      },
+      "ammo": {
+        "a": 0,
+        "b": 2
+      },
+      "actions": {
+        "a": {
+          "aim": 148,
+          "move_intent": 139,
+          "magic:stride": 5,
+          "magic:ward": 4,
+          "magic:mend": 1
+        },
+        "b": {
+          "aim": 203,
+          "move_intent": 203,
+          "bow_power": 3,
+          "bow_shot": 5,
+          "bow_quick": 14
+        }
+      },
+      "rejected": {
+        "a": {
+          "move_intent": 64,
+          "aim": 55
+        },
+        "b": {}
+      },
+      "mean_distance": 41.94,
+      "close_fraction": 0.0,
+      "step_p95_ms": 7.7352
+    },
+    {
+      "a": "spellblade",
+      "b": "sniper",
+      "policy_a": "utility",
+      "policy_b": "baseline",
+      "opening": "near",
+      "swap": false,
+      "seed": 123,
+      "winner": "a",
+      "winner_policy": "utility",
+      "hp": {
+        "a": 100,
+        "b": 0
+      },
+      "ticks": 149,
+      "shots": {
+        "b": 1
+      },
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 0
+      },
+      "actions": {
+        "a": {
+          "aim": 149,
+          "move_intent": 135,
+          "magic:enchant": 1,
+          "magic_fusion:counter_shell": 2,
+          "magic:stride": 2,
+          "sword_double": 11,
+          "magic:frost": 2
+        },
+        "b": {
+          "aim": 120,
+          "move_intent": 73,
+          "sniper_shot": 1
+        }
+      },
+      "rejected": {
+        "a": {
+          "move_intent": 14
+        },
+        "b": {
+          "move_intent": 76,
+          "aim": 29
+        }
+      },
+      "mean_distance": 3.18,
+      "close_fraction": 0.3581,
+      "step_p95_ms": 1.5177
+    },
+    {
+      "a": "spellblade",
+      "b": "sniper",
+      "policy_a": "utility",
+      "policy_b": "utility",
+      "opening": "near",
+      "swap": false,
+      "seed": 123,
+      "winner": "timeout",
+      "winner_policy": "timeout",
+      "hp": {
+        "a": 100,
+        "b": 100
+      },
+      "ticks": 600,
+      "shots": {
+        "b": 1
+      },
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 23
+      },
+      "actions": {
+        "a": {
+          "aim": 600,
+          "move_intent": 475,
+          "magic:enchant": 2,
+          "magic_fusion:counter_shell": 2,
+          "magic:stride": 2,
+          "sword_double": 67,
+          "magic:frost": 1
+        },
+        "b": {
+          "aim": 600,
+          "move_intent": 181,
+          "sniper_shot": 1,
+          "hunt_evade": 67
+        }
+      },
+      "rejected": {
+        "a": {
+          "move_intent": 125
+        },
+        "b": {
+          "move_intent": 419
+        }
+      },
+      "mean_distance": 3.35,
+      "close_fraction": 0.2667,
+      "step_p95_ms": 1.5548
+    },
+    {
+      "a": "spellblade",
+      "b": "sniper",
+      "policy_a": "utility",
+      "policy_b": "baseline",
+      "opening": "long",
+      "swap": false,
+      "seed": 2026,
+      "winner": "timeout",
+      "winner_policy": "timeout",
+      "hp": {
+        "a": 100,
+        "b": 100
+      },
+      "ticks": 600,
+      "shots": {
+        "b": 4
+      },
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 20
+      },
+      "actions": {
+        "a": {
+          "aim": 598,
+          "move_intent": 587,
+          "magic:stride": 4,
+          "magic:ward": 3,
+          "place_snare": 2,
+          "magic:enchant": 2,
+          "magic_fusion:counter_shell": 1,
+          "sword_double": 43
+        },
+        "b": {
+          "aim": 600,
+          "move_intent": 357,
+          "sniper_shot": 4
+        }
+      },
+      "rejected": {
+        "a": {
+          "move_intent": 13
+        },
+        "b": {
+          "move_intent": 243
+        }
+      },
+      "mean_distance": 16.58,
+      "close_fraction": 0.3467,
+      "step_p95_ms": 7.5862
+    },
+    {
+      "a": "spellblade",
+      "b": "sniper",
+      "policy_a": "utility",
+      "policy_b": "utility",
+      "opening": "long",
+      "swap": false,
+      "seed": 2026,
+      "winner": "timeout",
+      "winner_policy": "timeout",
+      "hp": {
+        "a": 100,
+        "b": 100
+      },
+      "ticks": 600,
+      "shots": {
+        "b": 1
+      },
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 23
+      },
+      "actions": {
+        "a": {
+          "aim": 598,
+          "move_intent": 501,
+          "magic:stride": 4,
+          "magic:ward": 4,
+          "place_snare": 2,
+          "magic:enchant": 2,
+          "sword_double": 58
+        },
+        "b": {
+          "aim": 551,
+          "move_intent": 201,
+          "sniper_shot": 1,
+          "place_snare": 2,
+          "hunt_evade": 58
+        }
+      },
+      "rejected": {
+        "a": {
+          "move_intent": 99
+        },
+        "b": {
+          "move_intent": 399
+        }
+      },
+      "mean_distance": 16.74,
+      "close_fraction": 0.23,
+      "step_p95_ms": 7.9553
+    },
+    {
+      "a": "archer",
+      "b": "archer",
+      "policy_a": "utility",
+      "policy_b": "baseline",
+      "opening": "near",
+      "swap": false,
+      "seed": 123,
+      "winner": "b",
+      "winner_policy": "baseline",
+      "hp": {
+        "a": 0,
+        "b": 2
+      },
+      "ticks": 113,
+      "shots": {
+        "a": 10,
+        "b": 9
+      },
+      "arrow_hits": {
+        "a": 8,
+        "b": 8
+      },
+      "ammo": {
+        "a": 0,
+        "b": 15
+      },
+      "actions": {
+        "a": {
+          "aim": 78,
+          "move_intent": 95,
+          "bow_quick": 3,
+          "bow_shot": 11
+        },
+        "b": {
+          "aim": 73,
+          "move_intent": 95,
+          "bow_shot": 13
+        }
+      },
+      "rejected": {
+        "a": {
+          "aim": 35,
+          "move_intent": 18
+        },
+        "b": {
+          "aim": 40,
+          "move_intent": 18
+        }
+      },
+      "mean_distance": 8.69,
+      "close_fraction": 0.0,
+      "step_p95_ms": 0.7281
+    },
+    {
+      "a": "archer",
+      "b": "archer",
+      "policy_a": "baseline",
+      "policy_b": "baseline",
+      "opening": "near",
+      "swap": false,
+      "seed": 123,
+      "winner": "timeout",
+      "winner_policy": "timeout",
+      "hp": {
+        "a": 100,
+        "b": 100
+      },
+      "ticks": 600,
+      "shots": {
+        "a": 24,
+        "b": 24
+      },
+      "arrow_hits": {},
+      "ammo": {
+        "a": 0,
+        "b": 0
+      },
+      "actions": {
+        "a": {
+          "aim": 600,
+          "move_intent": 600,
+          "bow_shot": 24
+        },
+        "b": {
+          "aim": 600,
+          "move_intent": 600,
+          "bow_shot": 24
+        }
+      },
+      "rejected": {
+        "a": {},
+        "b": {}
+      },
+      "mean_distance": 31.93,
+      "close_fraction": 0.0,
+      "step_p95_ms": 0.6305
+    },
+    {
+      "a": "archer",
+      "b": "archer",
+      "policy_a": "utility",
+      "policy_b": "baseline",
+      "opening": "long",
+      "swap": false,
+      "seed": 2026,
+      "winner": "timeout",
+      "winner_policy": "timeout",
+      "hp": {
+        "a": 100,
+        "b": 78
+      },
+      "ticks": 600,
+      "shots": {
+        "a": 24,
+        "b": 21
+      },
+      "arrow_hits": {
+        "a": 1
+      },
+      "ammo": {
+        "a": 0,
+        "b": 3
+      },
+      "actions": {
+        "a": {
+          "aim": 600,
+          "move_intent": 600,
+          "bow_power": 3,
+          "bow_shot": 21
+        },
+        "b": {
+          "aim": 595,
+          "move_intent": 597,
+          "bow_shot": 22
+        }
+      },
+      "rejected": {
+        "a": {},
+        "b": {
+          "aim": 5,
+          "move_intent": 3
+        }
+      },
+      "mean_distance": 67.39,
+      "close_fraction": 0.0,
+      "step_p95_ms": 2.6398
+    },
+    {
+      "a": "archer",
+      "b": "archer",
+      "policy_a": "utility",
+      "policy_b": "utility",
+      "opening": "long",
+      "swap": false,
+      "seed": 2026,
+      "winner": "draw",
+      "winner_policy": "draw",
+      "hp": {
+        "a": 0,
+        "b": 0
+      },
+      "ticks": 150,
+      "shots": {
+        "a": 5,
+        "b": 5
+      },
+      "arrow_hits": {
+        "a": 5,
+        "b": 5
+      },
+      "ammo": {
+        "a": 0,
+        "b": 0
+      },
+      "actions": {
+        "a": {
+          "aim": 130,
+          "move_intent": 150,
+          "bow_power": 10
+        },
+        "b": {
+          "aim": 130,
+          "move_intent": 150,
+          "bow_power": 10
+        }
+      },
+      "rejected": {
+        "a": {
+          "aim": 20
+        },
+        "b": {
+          "aim": 20
+        }
+      },
+      "mean_distance": 100.6,
+      "close_fraction": 0.0,
+      "step_p95_ms": 2.59
+    },
+    {
+      "a": "archer",
+      "b": "sniper",
+      "policy_a": "utility",
+      "policy_b": "baseline",
+      "opening": "near",
+      "swap": false,
+      "seed": 123,
+      "winner": "a",
+      "winner_policy": "utility",
+      "hp": {
+        "a": 100,
+        "b": 0
+      },
+      "ticks": 191,
+      "shots": {
+        "a": 22
+      },
+      "arrow_hits": {
+        "a": 8
+      },
+      "ammo": {
+        "a": 2,
+        "b": 0
+      },
+      "actions": {
+        "a": {
+          "aim": 191,
+          "move_intent": 191,
+          "bow_quick": 2,
+          "bow_shot": 20
+        },
+        "b": {
+          "aim": 156,
+          "move_intent": 176,
+          "sniper_shot": 7
+        }
+      },
+      "rejected": {
+        "a": {},
+        "b": {
+          "aim": 35,
+          "move_intent": 15
+        }
+      },
+      "mean_distance": 7.51,
+      "close_fraction": 0.0,
+      "step_p95_ms": 0.9478
+    },
+    {
+      "a": "archer",
+      "b": "sniper",
+      "policy_a": "utility",
+      "policy_b": "utility",
+      "opening": "near",
+      "swap": false,
+      "seed": 123,
+      "winner": "a",
+      "winner_policy": "utility",
+      "hp": {
+        "a": 100,
+        "b": 0
+      },
+      "ticks": 191,
+      "shots": {
+        "a": 22
+      },
+      "arrow_hits": {
+        "a": 8
+      },
+      "ammo": {
+        "a": 2,
+        "b": 0
+      },
+      "actions": {
+        "a": {
+          "aim": 191,
+          "move_intent": 191,
+          "bow_quick": 2,
+          "bow_shot": 20
+        },
+        "b": {
+          "aim": 156,
+          "move_intent": 176,
+          "sniper_shot": 7
+        }
+      },
+      "rejected": {
+        "a": {},
+        "b": {
+          "aim": 35,
+          "move_intent": 15
+        }
+      },
+      "mean_distance": 7.51,
+      "close_fraction": 0.0,
+      "step_p95_ms": 0.7084
+    },
+    {
+      "a": "archer",
+      "b": "sniper",
+      "policy_a": "utility",
+      "policy_b": "baseline",
+      "opening": "long",
+      "swap": false,
+      "seed": 2026,
+      "winner": "a",
+      "winner_policy": "utility",
+      "hp": {
+        "a": 100,
+        "b": 0
+      },
+      "ticks": 229,
+      "shots": {
+        "b": 3,
+        "a": 11
+      },
+      "arrow_hits": {
+        "a": 5
+      },
+      "ammo": {
+        "a": 13,
+        "b": 0
+      },
+      "actions": {
+        "a": {
+          "aim": 229,
+          "move_intent": 229,
+          "hunt_evade": 1,
+          "bow_power": 11
+        },
+        "b": {
+          "aim": 209,
+          "move_intent": 201,
+          "sniper_shot": 7
+        }
+      },
+      "rejected": {
+        "a": {},
+        "b": {
+          "move_intent": 28,
+          "aim": 20
+        }
+      },
+      "mean_distance": 92.68,
+      "close_fraction": 0.0,
+      "step_p95_ms": 3.7924
+    },
+    {
+      "a": "archer",
+      "b": "sniper",
+      "policy_a": "utility",
+      "policy_b": "utility",
+      "opening": "long",
+      "swap": false,
+      "seed": 2026,
+      "winner": "timeout",
+      "winner_policy": "timeout",
+      "hp": {
+        "a": 45,
+        "b": 32
+      },
+      "ticks": 600,
+      "shots": {
+        "b": 7,
+        "a": 24
+      },
+      "arrow_hits": {
+        "a": 4,
+        "b": 1
+      },
+      "ammo": {
+        "a": 0,
+        "b": 17
+      },
+      "actions": {
+        "a": {
+          "aim": 548,
+          "move_intent": 595,
+          "hunt_evade": 7,
+          "bow_power": 4,
+          "bow_shot": 1,
+          "bow_quick": 19
+        },
+        "b": {
+          "aim": 461,
+          "move_intent": 402,
+          "sniper_shot": 9,
+          "hunt_evade": 12
+        }
+      },
+      "rejected": {
+        "a": {
+          "aim": 5,
+          "move_intent": 5
+        },
+        "b": {
+          "move_intent": 198,
+          "aim": 10
+        }
+      },
+      "mean_distance": 54.1,
+      "close_fraction": 0.0,
+      "step_p95_ms": 4.0168
+    },
+    {
+      "a": "sniper",
+      "b": "sniper",
+      "policy_a": "utility",
+      "policy_b": "baseline",
+      "opening": "near",
+      "swap": false,
+      "seed": 123,
+      "winner": "timeout",
+      "winner_policy": "timeout",
+      "hp": {
+        "a": 43,
+        "b": 43
+      },
+      "ticks": 600,
+      "shots": {
+        "b": 19,
+        "a": 19
+      },
+      "arrow_hits": {
+        "b": 1,
+        "a": 1
+      },
+      "ammo": {
+        "a": 5,
+        "b": 5
+      },
+      "actions": {
+        "a": {
+          "aim": 595,
+          "move_intent": 599,
+          "sniper_shot": 20
+        },
+        "b": {
+          "aim": 595,
+          "move_intent": 599,
+          "sniper_shot": 20
+        }
+      },
+      "rejected": {
+        "a": {
+          "move_intent": 1,
+          "aim": 5
+        },
+        "b": {
+          "move_intent": 1,
+          "aim": 5
+        }
+      },
+      "mean_distance": 6.94,
+      "close_fraction": 0.0,
+      "step_p95_ms": 0.6742
+    },
+    {
+      "a": "sniper",
+      "b": "sniper",
+      "policy_a": "baseline",
+      "policy_b": "baseline",
+      "opening": "near",
+      "swap": false,
+      "seed": 123,
+      "winner": "timeout",
+      "winner_policy": "timeout",
+      "hp": {
+        "a": 43,
+        "b": 43
+      },
+      "ticks": 600,
+      "shots": {
+        "b": 19,
+        "a": 19
+      },
+      "arrow_hits": {
+        "b": 1,
+        "a": 1
+      },
+      "ammo": {
+        "a": 5,
+        "b": 5
+      },
+      "actions": {
+        "a": {
+          "aim": 595,
+          "move_intent": 599,
+          "sniper_shot": 20
+        },
+        "b": {
+          "aim": 595,
+          "move_intent": 599,
+          "sniper_shot": 20
+        }
+      },
+      "rejected": {
+        "a": {
+          "move_intent": 1,
+          "aim": 5
+        },
+        "b": {
+          "move_intent": 1,
+          "aim": 5
+        }
+      },
+      "mean_distance": 6.94,
+      "close_fraction": 0.0,
+      "step_p95_ms": 0.6505
+    },
+    {
+      "a": "sniper",
+      "b": "sniper",
+      "policy_a": "utility",
+      "policy_b": "baseline",
+      "opening": "long",
+      "swap": false,
+      "seed": 2026,
+      "winner": "timeout",
+      "winner_policy": "timeout",
+      "hp": {
+        "a": 43,
+        "b": 100
+      },
+      "ticks": 600,
+      "shots": {
+        "a": 17,
+        "b": 17
+      },
+      "arrow_hits": {
+        "b": 1
+      },
+      "ammo": {
+        "a": 7,
+        "b": 7
+      },
+      "actions": {
+        "a": {
+          "aim": 564,
+          "move_intent": 588,
+          "sniper_shot": 19,
+          "hunt_evade": 1
+        },
+        "b": {
+          "move_intent": 579,
+          "aim": 576,
+          "sniper_shot": 18
+        }
+      },
+      "rejected": {
+        "a": {
+          "move_intent": 12,
+          "aim": 5
+        },
+        "b": {
+          "move_intent": 21
+        }
+      },
+      "mean_distance": 101.92,
+      "close_fraction": 0.0,
+      "step_p95_ms": 3.2659
+    },
+    {
+      "a": "sniper",
+      "b": "sniper",
+      "policy_a": "utility",
+      "policy_b": "utility",
+      "opening": "long",
+      "swap": false,
+      "seed": 2026,
+      "winner": "b",
+      "winner_policy": "utility",
+      "hp": {
+        "a": 0,
+        "b": 43
+      },
+      "ticks": 162,
+      "shots": {
+        "a": 3,
+        "b": 3
+      },
+      "arrow_hits": {
+        "b": 2,
+        "a": 1
+      },
+      "ammo": {
+        "a": 0,
+        "b": 21
+      },
+      "actions": {
+        "a": {
+          "aim": 128,
+          "move_intent": 140,
+          "sniper_shot": 5,
+          "hunt_evade": 2
+        },
+        "b": {
+          "move_intent": 102,
+          "aim": 72,
+          "hunt_evade": 3,
+          "sniper_shot": 3
+        }
+      },
+      "rejected": {
+        "a": {
+          "move_intent": 22,
+          "aim": 5
+        },
+        "b": {
+          "move_intent": 60
+        }
+      },
+      "mean_distance": 117.19,
+      "close_fraction": 0.0,
+      "step_p95_ms": 3.8613
+    }
+  ],
+  "reviews": [
+    {
+      "index": 0,
+      "actor": "a",
+      "role": "vanguard",
+      "opponent": "vanguard",
+      "issues": [
+        "unresolved engagement; test positional or initiative change"
+      ],
+      "candidate": "baseline",
+      "current_score": 0.275,
+      "candidate_score": 0.275,
+      "support": [
+        18,
+        18
+      ],
+      "historical_preference": "utility",
+      "reason": "supported matchup prior"
+    },
+    {
+      "index": 2,
+      "actor": "b",
+      "role": "vanguard",
+      "opponent": "vanguard",
+      "issues": [
+        "unresolved engagement; test positional or initiative change"
+      ],
+      "candidate": "utility",
+      "current_score": 0.275,
+      "candidate_score": 0.275,
+      "support": [
+        18,
+        18
+      ],
+      "historical_preference": "baseline",
+      "reason": "supported matchup prior"
+    },
+    {
+      "index": 4,
+      "actor": "a",
+      "role": "vanguard",
+      "opponent": "skirmisher",
+      "issues": [
+        "few accepted combat decisions",
+        "lost; compare alternative policy under same fixture"
+      ],
+      "candidate": "baseline",
+      "current_score": 0.0714,
+      "candidate_score": 0.3571,
+      "support": [
+        12,
+        12
+      ],
+      "historical_preference": "baseline",
+      "reason": "supported matchup prior"
+    },
+    {
+      "index": 6,
+      "actor": "a",
+      "role": "vanguard",
+      "opponent": "skirmisher",
+      "issues": [
+        "few accepted combat decisions",
+        "lost; compare alternative policy under same fixture"
+      ],
+      "candidate": "baseline",
+      "current_score": 0.0714,
+      "candidate_score": 0.3571,
+      "support": [
+        12,
+        12
+      ],
+      "historical_preference": "baseline",
+      "reason": "supported matchup prior"
+    },
+    {
+      "index": 8,
+      "actor": "a",
+      "role": "vanguard",
+      "opponent": "arcanist",
+      "issues": [
+        "unresolved engagement; test positional or initiative change"
+      ],
+      "candidate": "baseline",
+      "current_score": 0.2857,
+      "candidate_score": 0.2857,
+      "support": [
+        12,
+        12
+      ],
+      "historical_preference": "utility",
+      "reason": "supported matchup prior"
+    },
+    {
+      "index": 10,
+      "actor": "b",
+      "role": "arcanist",
+      "opponent": "vanguard",
+      "issues": [
+        "unresolved engagement; test positional or initiative change"
+      ],
+      "candidate": "utility",
+      "current_score": 0.2857,
+      "candidate_score": 0.2857,
+      "support": [
+        12,
+        12
+      ],
+      "historical_preference": "baseline",
+      "reason": "supported matchup prior"
+    },
+    {
+      "index": 12,
+      "actor": "a",
+      "role": "vanguard",
+      "opponent": "spellblade",
+      "issues": [
+        "unresolved engagement; test positional or initiative change"
+      ],
+      "candidate": "baseline",
+      "current_score": 0.2857,
+      "candidate_score": 0.1429,
+      "support": [
+        12,
+        12
+      ],
+      "historical_preference": "utility",
+      "reason": "supported matchup prior"
+    },
+    {
+      "index": 14,
+      "actor": "b",
+      "role": "spellblade",
+      "opponent": "vanguard",
+      "issues": [
+        "unresolved engagement; test positional or initiative change"
+      ],
+      "candidate": "utility",
+      "current_score": 0.2857,
+      "candidate_score": 0.7143,
+      "support": [
+        12,
+        12
+      ],
+      "historical_preference": "utility",
+      "reason": "supported matchup prior"
+    },
+    {
+      "index": 16,
+      "actor": "b",
+      "role": "archer",
+      "opponent": "vanguard",
+      "issues": [
+        "low projectile hit rate",
+        "ammunition depleted",
+        "lost; compare alternative policy under same fixture"
+      ],
+      "candidate": "utility",
+      "current_score": 0.2143,
+      "candidate_score": 0.25,
+      "support": [
+        12,
+        12
+      ],
+      "historical_preference": "utility",
+      "reason": "supported matchup prior"
+    },
+    {
+      "index": 18,
+      "actor": "b",
+      "role": "archer",
+      "opponent": "vanguard",
+      "issues": [
+        "unresolved engagement; test positional or initiative change",
+        "low projectile hit rate",
+        "ammunition depleted"
+      ],
+      "candidate": "utility",
+      "current_score": 0.2143,
+      "candidate_score": 0.25,
+      "support": [
+        12,
+        12
+      ],
+      "historical_preference": "utility",
+      "reason": "supported matchup prior"
+    },
+    {
+      "index": 20,
+      "actor": "a",
+      "role": "vanguard",
+      "opponent": "sniper",
+      "issues": [
+        "unresolved engagement; test positional or initiative change",
+        "few accepted combat decisions"
+      ],
+      "candidate": "baseline",
+      "current_score": 0.5,
+      "candidate_score": 0.5,
+      "support": [
+        0,
+        0
+      ],
+      "historical_preference": "utility",
+      "reason": "exploratory challenger; insufficient history"
+    },
+    {
+      "index": 22,
+      "actor": "b",
+      "role": "sniper",
+      "opponent": "vanguard",
+      "issues": [
+        "unresolved engagement; test positional or initiative change",
+        "low projectile hit rate"
+      ],
+      "candidate": "utility",
+      "current_score": 0.5,
+      "candidate_score": 0.5,
+      "support": [
+        0,
+        0
+      ],
+      "historical_preference": "baseline",
+      "reason": "exploratory challenger; insufficient history"
+    },
+    {
+      "index": 24,
+      "actor": "a",
+      "role": "skirmisher",
+      "opponent": "skirmisher",
+      "issues": [
+        "unresolved engagement; test positional or initiative change"
+      ],
+      "candidate": "baseline",
+      "current_score": 0.45,
+      "candidate_score": 0.35,
+      "support": [
+        18,
+        18
+      ],
+      "historical_preference": "utility",
+      "reason": "supported matchup prior"
+    },
+    {
+      "index": 26,
+      "actor": "a",
+      "role": "skirmisher",
+      "opponent": "skirmisher",
+      "issues": [
+        "lost; compare alternative policy under same fixture"
+      ],
+      "candidate": "baseline",
+      "current_score": 0.45,
+      "candidate_score": 0.35,
+      "support": [
+        18,
+        18
+      ],
+      "historical_preference": "utility",
+      "reason": "supported matchup prior"
+    },
+    {
+      "index": 28,
+      "actor": "b",
+      "role": "arcanist",
+      "opponent": "skirmisher",
+      "issues": [
+        "few accepted combat decisions",
+        "lost; compare alternative policy under same fixture"
+      ],
+      "candidate": "utility",
+      "current_score": 0.25,
+      "candidate_score": 0.0714,
+      "support": [
+        12,
+        12
+      ],
+      "historical_preference": "baseline",
+      "reason": "supported matchup prior"
+    },
+    {
+      "index": 30,
+      "actor": "b",
+      "role": "arcanist",
+      "opponent": "skirmisher",
+      "issues": [
+        "unresolved engagement; test positional or initiative change",
+        "few accepted combat decisions"
+      ],
+      "candidate": "utility",
+      "current_score": 0.25,
+      "candidate_score": 0.0714,
+      "support": [
+        12,
+        12
+      ],
+      "historical_preference": "baseline",
+      "reason": "supported matchup prior"
+    },
+    {
+      "index": 32,
+      "actor": "b",
+      "role": "spellblade",
+      "opponent": "skirmisher",
+      "issues": [
+        "lost; compare alternative policy under same fixture"
+      ],
+      "candidate": "utility",
+      "current_score": 0.0714,
+      "candidate_score": 0.0714,
+      "support": [
+        12,
+        12
+      ],
+      "historical_preference": "baseline",
+      "reason": "supported matchup prior"
+    },
+    {
+      "index": 34,
+      "actor": "b",
+      "role": "spellblade",
+      "opponent": "skirmisher",
+      "issues": [
+        "lost; compare alternative policy under same fixture"
+      ],
+      "candidate": "utility",
+      "current_score": 0.0714,
+      "candidate_score": 0.0714,
+      "support": [
+        12,
+        12
+      ],
+      "historical_preference": "baseline",
+      "reason": "supported matchup prior"
+    },
+    {
+      "index": 36,
+      "actor": "a",
+      "role": "skirmisher",
+      "opponent": "archer",
+      "issues": [
+        "unresolved engagement; test positional or initiative change"
+      ],
+      "candidate": "baseline",
+      "current_score": 0.2857,
+      "candidate_score": 0.2857,
+      "support": [
+        12,
+        12
+      ],
+      "historical_preference": "utility",
+      "reason": "supported matchup prior"
+    },
+    {
+      "index": 38,
+      "actor": "b",
+      "role": "archer",
+      "opponent": "skirmisher",
+      "issues": [
+        "unresolved engagement; test positional or initiative change",
+        "low projectile hit rate"
+      ],
+      "candidate": "utility",
+      "current_score": 0.2857,
+      "candidate_score": 0.2857,
+      "support": [
+        12,
+        12
+      ],
+      "historical_preference": "baseline",
+      "reason": "supported matchup prior"
+    },
+    {
+      "index": 40,
+      "actor": "b",
+      "role": "sniper",
+      "opponent": "skirmisher",
+      "issues": [
+        "range collapsed",
+        "ammunition depleted",
+        "few accepted combat decisions",
+        "lost; compare alternative policy under same fixture"
+      ],
+      "candidate": "utility",
+      "current_score": 0.5,
+      "candidate_score": 0.5,
+      "support": [
+        0,
+        0
+      ],
+      "historical_preference": "baseline",
+      "reason": "exploratory challenger; insufficient history"
+    },
+    {
+      "index": 42,
+      "actor": "b",
+      "role": "sniper",
+      "opponent": "skirmisher",
+      "issues": [
+        "unresolved engagement; test positional or initiative change",
+        "range collapsed",
+        "low projectile hit rate"
+      ],
+      "candidate": "utility",
+      "current_score": 0.5,
+      "candidate_score": 0.5,
+      "support": [
+        0,
+        0
+      ],
+      "historical_preference": "baseline",
+      "reason": "exploratory challenger; insufficient history"
+    },
+    {
+      "index": 44,
+      "actor": "a",
+      "role": "arcanist",
+      "opponent": "arcanist",
+      "issues": [
+        "unresolved engagement; test positional or initiative change"
+      ],
+      "candidate": "baseline",
+      "current_score": 0.275,
+      "candidate_score": 0.275,
+      "support": [
+        18,
+        18
+      ],
+      "historical_preference": "utility",
+      "reason": "supported matchup prior"
+    },
+    {
+      "index": 46,
+      "actor": "b",
+      "role": "arcanist",
+      "opponent": "arcanist",
+      "issues": [
+        "unresolved engagement; test positional or initiative change"
+      ],
+      "candidate": "utility",
+      "current_score": 0.275,
+      "candidate_score": 0.275,
+      "support": [
+        18,
+        18
+      ],
+      "historical_preference": "baseline",
+      "reason": "supported matchup prior"
+    },
+    {
+      "index": 48,
+      "actor": "a",
+      "role": "arcanist",
+      "opponent": "spellblade",
+      "issues": [
+        "unresolved engagement; test positional or initiative change"
+      ],
+      "candidate": "baseline",
+      "current_score": 0.2857,
+      "candidate_score": 0.1786,
+      "support": [
+        12,
+        12
+      ],
+      "historical_preference": "utility",
+      "reason": "supported matchup prior"
+    },
+    {
+      "index": 50,
+      "actor": "b",
+      "role": "spellblade",
+      "opponent": "arcanist",
+      "issues": [
+        "unresolved engagement; test positional or initiative change"
+      ],
+      "candidate": "utility",
+      "current_score": 0.2857,
+      "candidate_score": 0.6071,
+      "support": [
+        12,
+        12
+      ],
+      "historical_preference": "utility",
+      "reason": "supported matchup prior"
+    },
+    {
+      "index": 52,
+      "actor": "a",
+      "role": "arcanist",
+      "opponent": "archer",
+      "issues": [
+        "unresolved engagement; test positional or initiative change"
+      ],
+      "candidate": "baseline",
+      "current_score": 0.2857,
+      "candidate_score": 0.3929,
+      "support": [
+        12,
+        12
+      ],
+      "historical_preference": "baseline",
+      "reason": "supported matchup prior"
+    },
+    {
+      "index": 54,
+      "actor": "b",
+      "role": "archer",
+      "opponent": "arcanist",
+      "issues": [
+        "unresolved engagement; test positional or initiative change",
+        "low projectile hit rate"
+      ],
+      "candidate": "utility",
+      "current_score": 0.2857,
+      "candidate_score": 0.5357,
+      "support": [
+        12,
+        12
+      ],
+      "historical_preference": "utility",
+      "reason": "supported matchup prior"
+    },
+    {
+      "index": 56,
+      "actor": "a",
+      "role": "arcanist",
+      "opponent": "sniper",
+      "issues": [
+        "unresolved engagement; test positional or initiative change"
+      ],
+      "candidate": "baseline",
+      "current_score": 0.5,
+      "candidate_score": 0.5,
+      "support": [
+        0,
+        0
+      ],
+      "historical_preference": "utility",
+      "reason": "exploratory challenger; insufficient history"
+    },
+    {
+      "index": 58,
+      "actor": "b",
+      "role": "sniper",
+      "opponent": "arcanist",
+      "issues": [
+        "unresolved engagement; test positional or initiative change",
+        "low projectile hit rate"
+      ],
+      "candidate": "utility",
+      "current_score": 0.5,
+      "candidate_score": 0.5,
+      "support": [
+        0,
+        0
+      ],
+      "historical_preference": "baseline",
+      "reason": "exploratory challenger; insufficient history"
+    },
+    {
+      "index": 60,
+      "actor": "b",
+      "role": "spellblade",
+      "opponent": "spellblade",
+      "issues": [
+        "lost; compare alternative policy under same fixture"
+      ],
+      "candidate": "utility",
+      "current_score": 0.175,
+      "candidate_score": 0.775,
+      "support": [
+        18,
+        18
+      ],
+      "historical_preference": "utility",
+      "reason": "supported matchup prior"
+    },
+    {
+      "index": 62,
+      "actor": "b",
+      "role": "spellblade",
+      "opponent": "spellblade",
+      "issues": [
+        "lost; compare alternative policy under same fixture"
+      ],
+      "candidate": "utility",
+      "current_score": 0.175,
+      "candidate_score": 0.775,
+      "support": [
+        18,
+        18
+      ],
+      "historical_preference": "utility",
+      "reason": "supported matchup prior"
+    },
+    {
+      "index": 64,
+      "actor": "a",
+      "role": "spellblade",
+      "opponent": "archer",
+      "issues": [
+        "unresolved engagement; test positional or initiative change"
+      ],
+      "candidate": "baseline",
+      "current_score": 0.2857,
+      "candidate_score": 0.25,
+      "support": [
+        12,
+        12
+      ],
+      "historical_preference": "utility",
+      "reason": "supported matchup prior"
+    },
+    {
+      "index": 66,
+      "actor": "b",
+      "role": "archer",
+      "opponent": "spellblade",
+      "issues": [
+        "unresolved engagement; test positional or initiative change",
+        "low projectile hit rate"
+      ],
+      "candidate": "utility",
+      "current_score": 0.2857,
+      "candidate_score": 0.3929,
+      "support": [
+        12,
+        12
+      ],
+      "historical_preference": "utility",
+      "reason": "supported matchup prior"
+    },
+    {
+      "index": 68,
+      "actor": "b",
+      "role": "sniper",
+      "opponent": "spellblade",
+      "issues": [
+        "low projectile hit rate",
+        "ammunition depleted",
+        "few accepted combat decisions",
+        "lost; compare alternative policy under same fixture"
+      ],
+      "candidate": "utility",
+      "current_score": 0.5,
+      "candidate_score": 0.5,
+      "support": [
+        0,
+        0
+      ],
+      "historical_preference": "baseline",
+      "reason": "exploratory challenger; insufficient history"
+    },
+    {
+      "index": 70,
+      "actor": "b",
+      "role": "sniper",
+      "opponent": "spellblade",
+      "issues": [
+        "unresolved engagement; test positional or initiative change",
+        "low projectile hit rate"
+      ],
+      "candidate": "utility",
+      "current_score": 0.5,
+      "candidate_score": 0.5,
+      "support": [
+        0,
+        0
+      ],
+      "historical_preference": "baseline",
+      "reason": "exploratory challenger; insufficient history"
+    },
+    {
+      "index": 72,
+      "actor": "a",
+      "role": "archer",
+      "opponent": "archer",
+      "issues": [
+        "ammunition depleted",
+        "lost; compare alternative policy under same fixture"
+      ],
+      "candidate": "baseline",
+      "current_score": 0.3,
+      "candidate_score": 0.4,
+      "support": [
+        18,
+        18
+      ],
+      "historical_preference": "baseline",
+      "reason": "supported matchup prior"
+    },
+    {
+      "index": 74,
+      "actor": "b",
+      "role": "archer",
+      "opponent": "archer",
+      "issues": [
+        "unresolved engagement; test positional or initiative change",
+        "low projectile hit rate"
+      ],
+      "candidate": "utility",
+      "current_score": 0.4,
+      "candidate_score": 0.3,
+      "support": [
+        18,
+        18
+      ],
+      "historical_preference": "baseline",
+      "reason": "supported matchup prior"
+    },
+    {
+      "index": 76,
+      "actor": "b",
+      "role": "sniper",
+      "opponent": "archer",
+      "issues": [
+        "ammunition depleted",
+        "lost; compare alternative policy under same fixture"
+      ],
+      "candidate": "utility",
+      "current_score": 0.5,
+      "candidate_score": 0.5,
+      "support": [
+        0,
+        0
+      ],
+      "historical_preference": "baseline",
+      "reason": "exploratory challenger; insufficient history"
+    },
+    {
+      "index": 78,
+      "actor": "b",
+      "role": "sniper",
+      "opponent": "archer",
+      "issues": [
+        "low projectile hit rate",
+        "ammunition depleted",
+        "lost; compare alternative policy under same fixture"
+      ],
+      "candidate": "utility",
+      "current_score": 0.5,
+      "candidate_score": 0.5,
+      "support": [
+        0,
+        0
+      ],
+      "historical_preference": "baseline",
+      "reason": "exploratory challenger; insufficient history"
+    },
+    {
+      "index": 80,
+      "actor": "a",
+      "role": "sniper",
+      "opponent": "sniper",
+      "issues": [
+        "unresolved engagement; test positional or initiative change",
+        "low projectile hit rate"
+      ],
+      "candidate": "baseline",
+      "current_score": 0.5,
+      "candidate_score": 0.5,
+      "support": [
+        0,
+        0
+      ],
+      "historical_preference": "utility",
+      "reason": "exploratory challenger; insufficient history"
+    },
+    {
+      "index": 82,
+      "actor": "b",
+      "role": "sniper",
+      "opponent": "sniper",
+      "issues": [
+        "unresolved engagement; test positional or initiative change",
+        "low projectile hit rate"
+      ],
+      "candidate": "utility",
+      "current_score": 0.5,
+      "candidate_score": 0.5,
+      "support": [
+        0,
+        0
+      ],
+      "historical_preference": "baseline",
+      "reason": "exploratory challenger; insufficient history"
+    }
+  ],
+  "pairs": [
+    {
+      "initial": 0,
+      "rematch": 1,
+      "actor": "a",
+      "initial_result": "timeout",
+      "rematch_result": "timeout",
+      "delta": 0.0,
+      "role": "vanguard",
+      "opponent": "vanguard"
+    },
+    {
+      "initial": 2,
+      "rematch": 3,
+      "actor": "b",
+      "initial_result": "timeout",
+      "rematch_result": "timeout",
+      "delta": 0.0,
+      "role": "vanguard",
+      "opponent": "vanguard"
+    },
+    {
+      "initial": 4,
+      "rematch": 5,
+      "actor": "a",
+      "initial_result": "b",
+      "rematch_result": "a",
+      "delta": 1,
+      "role": "vanguard",
+      "opponent": "skirmisher"
+    },
+    {
+      "initial": 6,
+      "rematch": 7,
+      "actor": "a",
+      "initial_result": "b",
+      "rematch_result": "b",
+      "delta": 0,
+      "role": "vanguard",
+      "opponent": "skirmisher"
+    },
+    {
+      "initial": 8,
+      "rematch": 9,
+      "actor": "a",
+      "initial_result": "timeout",
+      "rematch_result": "timeout",
+      "delta": 0.0,
+      "role": "vanguard",
+      "opponent": "arcanist"
+    },
+    {
+      "initial": 10,
+      "rematch": 11,
+      "actor": "b",
+      "initial_result": "timeout",
+      "rematch_result": "timeout",
+      "delta": 0.0,
+      "role": "arcanist",
+      "opponent": "vanguard"
+    },
+    {
+      "initial": 12,
+      "rematch": 13,
+      "actor": "a",
+      "initial_result": "timeout",
+      "rematch_result": "timeout",
+      "delta": 0.0,
+      "role": "vanguard",
+      "opponent": "spellblade"
+    },
+    {
+      "initial": 14,
+      "rematch": 15,
+      "actor": "b",
+      "initial_result": "timeout",
+      "rematch_result": "b",
+      "delta": 0.75,
+      "role": "spellblade",
+      "opponent": "vanguard"
+    },
+    {
+      "initial": 16,
+      "rematch": 17,
+      "actor": "b",
+      "initial_result": "a",
+      "rematch_result": "b",
+      "delta": 1,
+      "role": "archer",
+      "opponent": "vanguard"
+    },
+    {
+      "initial": 18,
+      "rematch": 19,
+      "actor": "b",
+      "initial_result": "timeout",
+      "rematch_result": "timeout",
+      "delta": 0.0,
+      "role": "archer",
+      "opponent": "vanguard"
+    },
+    {
+      "initial": 20,
+      "rematch": 21,
+      "actor": "a",
+      "initial_result": "timeout",
+      "rematch_result": "b",
+      "delta": -0.25,
+      "role": "vanguard",
+      "opponent": "sniper"
+    },
+    {
+      "initial": 22,
+      "rematch": 23,
+      "actor": "b",
+      "initial_result": "timeout",
+      "rematch_result": "timeout",
+      "delta": 0.0,
+      "role": "sniper",
+      "opponent": "vanguard"
+    },
+    {
+      "initial": 24,
+      "rematch": 25,
+      "actor": "a",
+      "initial_result": "timeout",
+      "rematch_result": "b",
+      "delta": -0.25,
+      "role": "skirmisher",
+      "opponent": "skirmisher"
+    },
+    {
+      "initial": 26,
+      "rematch": 27,
+      "actor": "a",
+      "initial_result": "b",
+      "rematch_result": "b",
+      "delta": 0,
+      "role": "skirmisher",
+      "opponent": "skirmisher"
+    },
+    {
+      "initial": 28,
+      "rematch": 29,
+      "actor": "b",
+      "initial_result": "a",
+      "rematch_result": "a",
+      "delta": 0,
+      "role": "arcanist",
+      "opponent": "skirmisher"
+    },
+    {
+      "initial": 30,
+      "rematch": 31,
+      "actor": "b",
+      "initial_result": "timeout",
+      "rematch_result": "a",
+      "delta": -0.25,
+      "role": "arcanist",
+      "opponent": "skirmisher"
+    },
+    {
+      "initial": 32,
+      "rematch": 33,
+      "actor": "b",
+      "initial_result": "a",
+      "rematch_result": "a",
+      "delta": 0,
+      "role": "spellblade",
+      "opponent": "skirmisher"
+    },
+    {
+      "initial": 34,
+      "rematch": 35,
+      "actor": "b",
+      "initial_result": "a",
+      "rematch_result": "a",
+      "delta": 0,
+      "role": "spellblade",
+      "opponent": "skirmisher"
+    },
+    {
+      "initial": 36,
+      "rematch": 37,
+      "actor": "a",
+      "initial_result": "timeout",
+      "rematch_result": "timeout",
+      "delta": 0.0,
+      "role": "skirmisher",
+      "opponent": "archer"
+    },
+    {
+      "initial": 38,
+      "rematch": 39,
+      "actor": "b",
+      "initial_result": "timeout",
+      "rematch_result": "timeout",
+      "delta": 0.0,
+      "role": "archer",
+      "opponent": "skirmisher"
+    },
+    {
+      "initial": 40,
+      "rematch": 41,
+      "actor": "b",
+      "initial_result": "a",
+      "rematch_result": "a",
+      "delta": 0,
+      "role": "sniper",
+      "opponent": "skirmisher"
+    },
+    {
+      "initial": 42,
+      "rematch": 43,
+      "actor": "b",
+      "initial_result": "timeout",
+      "rematch_result": "timeout",
+      "delta": 0.0,
+      "role": "sniper",
+      "opponent": "skirmisher"
+    },
+    {
+      "initial": 44,
+      "rematch": 45,
+      "actor": "a",
+      "initial_result": "timeout",
+      "rematch_result": "timeout",
+      "delta": 0.0,
+      "role": "arcanist",
+      "opponent": "arcanist"
+    },
+    {
+      "initial": 46,
+      "rematch": 47,
+      "actor": "b",
+      "initial_result": "timeout",
+      "rematch_result": "timeout",
+      "delta": 0.0,
+      "role": "arcanist",
+      "opponent": "arcanist"
+    },
+    {
+      "initial": 48,
+      "rematch": 49,
+      "actor": "a",
+      "initial_result": "timeout",
+      "rematch_result": "b",
+      "delta": -0.25,
+      "role": "arcanist",
+      "opponent": "spellblade"
+    },
+    {
+      "initial": 50,
+      "rematch": 51,
+      "actor": "b",
+      "initial_result": "timeout",
+      "rematch_result": "timeout",
+      "delta": 0.0,
+      "role": "spellblade",
+      "opponent": "arcanist"
+    },
+    {
+      "initial": 52,
+      "rematch": 53,
+      "actor": "a",
+      "initial_result": "timeout",
+      "rematch_result": "b",
+      "delta": -0.25,
+      "role": "arcanist",
+      "opponent": "archer"
+    },
+    {
+      "initial": 54,
+      "rematch": 55,
+      "actor": "b",
+      "initial_result": "timeout",
+      "rematch_result": "timeout",
+      "delta": 0.0,
+      "role": "archer",
+      "opponent": "arcanist"
+    },
+    {
+      "initial": 56,
+      "rematch": 57,
+      "actor": "a",
+      "initial_result": "timeout",
+      "rematch_result": "timeout",
+      "delta": 0.0,
+      "role": "arcanist",
+      "opponent": "sniper"
+    },
+    {
+      "initial": 58,
+      "rematch": 59,
+      "actor": "b",
+      "initial_result": "timeout",
+      "rematch_result": "timeout",
+      "delta": 0.0,
+      "role": "sniper",
+      "opponent": "arcanist"
+    },
+    {
+      "initial": 60,
+      "rematch": 61,
+      "actor": "b",
+      "initial_result": "a",
+      "rematch_result": "a",
+      "delta": 0,
+      "role": "spellblade",
+      "opponent": "spellblade"
+    },
+    {
+      "initial": 62,
+      "rematch": 63,
+      "actor": "b",
+      "initial_result": "a",
+      "rematch_result": "b",
+      "delta": 1,
+      "role": "spellblade",
+      "opponent": "spellblade"
+    },
+    {
+      "initial": 64,
+      "rematch": 65,
+      "actor": "a",
+      "initial_result": "timeout",
+      "rematch_result": "timeout",
+      "delta": 0.0,
+      "role": "spellblade",
+      "opponent": "archer"
+    },
+    {
+      "initial": 66,
+      "rematch": 67,
+      "actor": "b",
+      "initial_result": "timeout",
+      "rematch_result": "b",
+      "delta": 0.75,
+      "role": "archer",
+      "opponent": "spellblade"
+    },
+    {
+      "initial": 68,
+      "rematch": 69,
+      "actor": "b",
+      "initial_result": "a",
+      "rematch_result": "timeout",
+      "delta": 0.25,
+      "role": "sniper",
+      "opponent": "spellblade"
+    },
+    {
+      "initial": 70,
+      "rematch": 71,
+      "actor": "b",
+      "initial_result": "timeout",
+      "rematch_result": "timeout",
+      "delta": 0.0,
+      "role": "sniper",
+      "opponent": "spellblade"
+    },
+    {
+      "initial": 72,
+      "rematch": 73,
+      "actor": "a",
+      "initial_result": "b",
+      "rematch_result": "timeout",
+      "delta": 0.25,
+      "role": "archer",
+      "opponent": "archer"
+    },
+    {
+      "initial": 74,
+      "rematch": 75,
+      "actor": "b",
+      "initial_result": "timeout",
+      "rematch_result": "draw",
+      "delta": 0.25,
+      "role": "archer",
+      "opponent": "archer"
+    },
+    {
+      "initial": 76,
+      "rematch": 77,
+      "actor": "b",
+      "initial_result": "a",
+      "rematch_result": "a",
+      "delta": 0,
+      "role": "sniper",
+      "opponent": "archer"
+    },
+    {
+      "initial": 78,
+      "rematch": 79,
+      "actor": "b",
+      "initial_result": "a",
+      "rematch_result": "timeout",
+      "delta": 0.25,
+      "role": "sniper",
+      "opponent": "archer"
+    },
+    {
+      "initial": 80,
+      "rematch": 81,
+      "actor": "a",
+      "initial_result": "timeout",
+      "rematch_result": "timeout",
+      "delta": 0.0,
+      "role": "sniper",
+      "opponent": "sniper"
+    },
+    {
+      "initial": 82,
+      "rematch": 83,
+      "actor": "b",
+      "initial_result": "timeout",
+      "rematch_result": "b",
+      "delta": 0.75,
+      "role": "sniper",
+      "opponent": "sniper"
+    }
+  ]
+}
