@@ -35,3 +35,28 @@ class PhysicalMagic(unittest.TestCase):
         self.assertFalse(lab.command({"action":"magic","spell":"ember"}))
         known.append("reshape")
         self.assertTrue(lab.command({"action":"magic","spell":"ember"}))
+
+    def test_each_operation_independent_and_no_free_energy(self):
+        empty=p.blank()
+        hot=p.operation("fire_source",empty)
+        self.assertEqual(hot["heat"],4)
+        self.assertEqual(empty["heat"],0)
+        self.assertEqual(p.operation("energy_transfer",hot)["heat"],3)
+        self.assertEqual(p.operation("amplify",hot)["heat"],8)
+        dense=p.operation("compress",hot)
+        self.assertEqual(dense["heat"],hot["heat"])
+        self.assertLess(dense["volume"],hot["volume"])
+        shaped=p.operation("reshape",hot)
+        self.assertEqual(shaped["heat"],hot["heat"])
+        self.assertEqual(shaped["shape"],"arrow")
+        for op in ("energy_transfer","amplify","compress","reshape"):
+            with self.assertRaises(ValueError):p.operation(op,empty)
+    def test_old_ember_knowledge_is_not_enough(self):
+        from godot_chapter import Chapter
+        import magic_knowledge as k
+        ch=Chapter();s=ch.spatial()
+        m.init(s)["known"]["a"]=["ember"]
+        self.assertNotIn("ember",k.view(s,"a")["known"])
+        self.assertFalse(ch.command({"action":"magic","spell":"ember"}))
+        self.assertEqual(k.parts_for("ember"),("composition",))
+        self.assertEqual(k.parts_for("fire_source"),("practice",))
