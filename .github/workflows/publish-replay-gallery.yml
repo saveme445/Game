@@ -1,0 +1,84 @@
+name: Publish validated replay data and CJK scene captures
+on:
+  push:
+    branches: ['ops/replay-gallery-dev31']
+    paths: ['.github/workflows/publish-replay-gallery.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+      - name: Verify exact successful source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for id in 47863347768 47863347749 47863347721; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id" | jq -e '.head_sha=="2c506bf6d6e585dd1b61eef7062d4fd8926f36c4" and .conclusion=="success"' >/dev/null
+          done
+      - uses: actions/download-artifact@v4
+        with:
+          name: godot-logs-ubuntu-latest
+          run-id: 47863347749
+          github-token: ${{ github.token }}
+          path: /tmp/chapter
+      - uses: actions/download-artifact@v4
+        with:
+          name: replay-render-evidence
+          run-id: 47863347768
+          github-token: ${{ github.token }}
+          path: /tmp/replay-images
+      - uses: actions/download-artifact@v4
+        with:
+          name: battle-replay-data-only
+          run-id: 47863347768
+          github-token: ${{ github.token }}
+          path: /tmp/tapes
+      - name: Publish actual validated images and read-only replay tapes
+        run: |
+          set -euo pipefail
+          mkdir -p gallery/dev31
+          for name in village hunt night dawn returned; do
+            file=$(find /tmp/chapter -type f -name "$name.png" | head -n1)
+            test -n "$file"
+            cp "$file" "gallery/dev31/$name.png"
+          done
+          for mode in pvp pve; do
+            cp "/tmp/replay-images/$mode.png" "gallery/dev31/$mode.png"
+            cp "/tmp/tapes/$mode.gz" "gallery/dev31/$mode.gz"
+          done
+          python - <<'PY'
+          from pathlib import Path
+          import struct,gzip,json,hashlib
+          for p in Path("gallery/dev31").glob("*.png"):
+              d=p.read_bytes();assert d[:8]==b'\x89PNG\r\n\x1a\n'
+              assert min(struct.unpack(">II",d[16:24]))>0
+          for p in Path("gallery/dev31").glob("*.gz"):
+              with gzip.open(p,"rb") as f:lines=f.readlines()
+              assert json.loads(lines[0])["schema"]==1
+              assert json.loads(lines[-1])["end"]==200
+              assert hashlib.sha256(b"".join(lines[1:-1])).hexdigest()==json.loads(lines[-1])["sha256"]
+          p=Path("gallery.html");s=p.read_text(encoding="utf-8")
+          s=s.replace("dev.26b 已驗收的 Linux Godot 完整章節回放","dev.31 已驗收的 Linux Godot 完整章節回放（內建繁體中文字型）").replace("47847415594","47863347749")
+          s=s.replace("dev.26b 舊版實際畫面（中文缺字，待新版取代）","dev.31 實際畫面")
+          for n in ("village","hunt","night","dawn","returned"):
+              s=s.replace("gallery/"+n+".png","gallery/dev31/"+n+".png")
+          p.write_text(s,encoding="utf-8")
+          p=Path("combat-replay.html");s=p.read_text(encoding="utf-8")
+          block='<section class="wrap" id="dev31-replay"><h2>dev.31 資料回放驗收</h2><p>下列截圖由壓縮狀態資料重新渲染，而非即時戰鬥錄影。各200個狀態均完成繪製。回放檔需 dev.31 相容引擎；舊版2.0不支援。</p><div class="grid two gallery">'
+          for mode,label in (("pvp","PvP"),("pve","PvE")):
+              block+=f'<figure class="card"><a href="gallery/dev31/{mode}.png"><img src="gallery/dev31/{mode}.png" alt="{label} 資料回放實際畫面"></a><figcaption>{label} · <a href="gallery/dev31/{mode}.gz" download>下載壓縮回放資料</a></figcaption></figure>'
+          block+='</div><p><a href="https://github.com/saveme445/Game/actions/runs/47863347768">回放驗收紀錄</a></p></section>'
+          assert 'id="dev31-replay"' not in s
+          p.write_text(s.replace("</main>",block+"</main>"),encoding="utf-8")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add gallery/dev31 gallery.html combat-replay.html
+          git commit -m "Publish verified dev31 CJK chapter and data replay gallery"
+          git push origin HEAD:gh-pages
