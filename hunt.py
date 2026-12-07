@@ -49,11 +49,15 @@ def confiscate(w,s):
             recipient=max(candidates,key=lambda x:(w.characters[x].personality["greed"],x))
             a=w.settlement["accounts"][cid]; b=w.settlement["accounts"][recipient]
             coins,seed=a["coins"],a["seed"]; a["coins"]=a["seed"]=0; b["coins"]+=coins; b["seed"]+=seed
-            food=[o for o in w.objects.values() if o["owner"]==cid and o["kind"]=="food"][2:]
-            for o in food: o["owner"]=recipient
+            import storage
+            if storage.state(w): count=storage.confiscate(w,cid,recipient)
+            else:
+                food=[o for o in w.objects.values() if o["owner"]==cid and o["kind"]=="food"][2:]
+                for o in food: o["owner"]=recipient
+                count=len(food)
             for o in w.objects.values():
                 if o["kind"]=="farm_plot" and o.get("farm_owner")==cid: o["farm_owner"]=recipient
-            s["loot"].append({"victim":cid,"recipient":recipient,"coins":coins,"seed":seed,"food":len(food)})
+            s["loot"].append({"victim":cid,"recipient":recipient,"coins":coins,"seed":seed,"food":count})
         s["former_names"][cid]=c.name
         c.identity="遭剝奪身分的無籍者"
         s["stripped"].append(cid)
