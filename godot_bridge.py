@@ -12,6 +12,7 @@ import carry_combat as carry
 import special_commitment as special
 import equipment_model as gear
 import lab_builds
+import arena_monsters
 
 class Lab:
     def __init__(self,lobby=False,smoke_fixture=False,model="basic"):
@@ -34,6 +35,7 @@ class Lab:
         self.in_lobby=lobby
         self.scenario="none"
         self.kit="unarmed";self.talent="none";self.custom_attributes={}
+        self.monster="ridgeback";self.observer_plan={};self.decision_log=[]
         self.observer_moves=0;self.observer_casts=0;self.observer_retreats=0
         self.observer="off"
         self.observer_paused=False
@@ -58,11 +60,11 @@ class Lab:
         layout=carry.view(self.w,sc.state(self.w),self.actor)
         worn=dict(gear.slots(sc.state(self.w),self.actor))
         prior=self.research;discovery=self.discovery;model=self.research_jobs.model
-        kit=self.kit;talent=self.talent;attrs=dict(self.custom_attributes)
+        kit=self.kit;talent=self.talent;attrs=dict(self.custom_attributes);monster=self.monster
         self.research_jobs.invalidate()
         self.__init__(lobby=self.lobby_mode,smoke_fixture=self.smoke_fixture,model=model);self.seq=seq
         self.research=prior;self.discovery=discovery
-        self.kit=kit;self.talent=talent;self.custom_attributes=attrs
+        self.kit=kit;self.talent=talent;self.custom_attributes=attrs;self.monster=monster
         if attrs:lab_builds.apply(self.w.characters[self.actor],attrs)
         if kit!="unarmed":lab_builds.kit(self.w,sc.state(self.w),self.actor,kit)
         sc.state(self.w)["lab_talent"]=talent
@@ -81,6 +83,8 @@ class Lab:
         for cid,c in w.characters.items():
             if cid!=self.actor:c.location=HOME
         s["lab_training"]=True
+        s["arena_monster"]=self.monster;s["beast_armor"]=arena_monsters.profile(s)["armor"];s["beast_facing"]=[-1,0]
+        hunt.state(w)["beast_hp"]=arena_monsters.profile(s)["hp"]
         s["positions"]={self.actor:[8,9]}
         s["beast"]=[13,9];s["facing"][self.actor]=[1,0]
         if scenario=="group":
@@ -102,6 +106,10 @@ class Lab:
             self.__init__(lobby=self.lobby_mode,smoke_fixture=self.smoke_fixture,model=model);self.seq=old_seq
             return True
         if v=="enter" and self.in_lobby:return self.enter(a.get("scenario"))
+        if v=="lab_monster" and self.in_lobby:
+            key=a.get("id")
+            if not isinstance(key,str) or key not in arena_monsters.PROFILES:return False
+            self.monster=key;self.pack_revision+=1;return True
         if v=="lab_attributes" and self.in_lobby:
             values=a.get("values")
             if not lab_builds.apply(self.w.characters[self.actor],values):return False
@@ -173,7 +181,9 @@ class Lab:
                 key={"hunt_strike":"J","hunt_heavy":"K","guard":"L","hunt_evade":"Space"}.get(v,"invalid")
                 return special.press(self.w,s,self.actor,key)
             face=None if s["locks"].get(self.actor) else s["facing"].get(self.actor)
+            if v=="hunt_evade" and isinstance(a.get("direction"),list) and tuple(a["direction"]) in sc.DIRS:face=a["direction"]
             return sc.submit(self.w,self.actor,v,face)
+        if v=="shadow_step":return sc.shadow_step(self.w,s,self.actor)
         if v=="research_cast":
             if not self.discovery or self.research.get("status")=="reviewing":return False
             return magic.research_submit(self.w,s,self.actor,self.discovery["nodes"],self.discovery["id"])
@@ -193,13 +203,17 @@ class Lab:
                 self.research["status"]="ready"
         if self.started and not self.observer_paused:
             s=sc.state(self.w)
-            if self.observer!="off" and s["tick"]%2==0:
+            if self.observer!="off":
                 import lab_observer
-                actions,self.observer_note=lab_observer.decide(self.snapshot(),self.observer)
-                for action in actions:
-                    if self.apply(action) and action["action"] not in ("aim","move_intent"):
-                        self.observer_actions+=1
-                        if action["action"] in ("magic","magic_fusion"):self.observer_casts+=1
+                self.observer_plan,self.observer_note=lab_observer.plan(self.snapshot(),self.observer)
+                self.decision_log=[]
+                for lane in ("operation","magic","combat"):
+                    for action in self.observer_plan[lane]:
+                        accepted=self.apply(action)
+                        self.decision_log.append({"lane":lane,"command":action,"accepted":accepted or action=={"action":"move_intent","direction":[0,0]}})
+                        if accepted and action["action"] not in ("aim","move_intent"):
+                            self.observer_actions+=1
+                            if action["action"] in ("magic","magic_fusion"):self.observer_casts+=1
             if self.move_intent!=(0,0) and s["tick"]<self.move_deadline:
                 during=self.actor in s["pending"]
                 if sc.move(self.w,self.actor,*self.move_intent,sprint=self.move_sprint):
@@ -213,8 +227,8 @@ class Lab:
     def snapshot(self):
         w=self.w;s=sc.state(w);h=hunt.state(w);m=magic.init(s);c=w.characters[self.actor];self.seq+=1
         import combat_presentation as fx
-        return {"build":lab_builds.view(c,self),"focus_capacity":magic.effective_capacity(w,s,self.actor),"observer_moves":self.observer_moves,"observer_casts":self.observer_casts,"observer_retreats":self.observer_retreats,"attack_preview":fx.previews(w,s),"observer":self.observer,"observer_paused":self.observer_paused,"observer_note":self.observer_note,"observer_actions":self.observer_actions,"visual_events":fx.view(s),"cast_visual":fx.casting(s,self.actor),"gear":gear.view(w,s,self.actor),"seq":self.seq,"tick":s["tick"],"started":self.started,"lobby":self.in_lobby,"scenario":self.scenario,"catalog":lab_catalog.catalog(w,self.actor) if self.in_lobby else {},"profile":lab_catalog.profile(c) if self.in_lobby else {},"carry":carry.view(w,s,self.actor),"pack_revision":self.pack_revision,"pack_notice":self.pack_notice,"rotation":sc.attack_rotation(s,self.actor),"rotation_risk":sc.rotation_risk(s,self.actor),"special_ready":self.scenario!="none" and special.eligible(w,s,self.actor),"special":s.get("special_attempt",{}).get(self.actor),"parallel_ticks":self.parallel_ticks,"move_attack_ticks":self.move_attack_ticks,"actor":self.actor,"people":[{"id":cid,"name":w.characters[cid].name,"tile":p,"facing":s["facing"].get(cid,[1,0]),"hp":w.characters[cid].hp,"hostile":s["hostile"].get(cid)==self.actor,"intent":("反擊／追擊" if s["hostile"].get(cid) in s["positions"] else "迎戰" if w.characters[cid].skills.get("blade",0)>=40 else "避難"),"pending":s["pending"].get(cid),"guard":s["guard"].get(cid,0)>s["tick"],"trail":s["trail"].get(cid),"flash":s["flash"].get(cid,{}).get("text","")} for cid,p in s["positions"].items()],
-        "hp":c.hp,"stamina":c.stamina,"max_stamina":c.max_stamina,"mana":c.mana,"max_mana":c.attributes["MANA_CAP"],"beast":s["beast"],"beast_hp":h["beast_hp"],"beast_max":75,"beast_flash":s["flash"].get("beast",{}).get("text",""),"swing":s["swing"],"target":s["target"],"locked":bool(s["locks"].get(self.actor)),"queue":[x["verb"] for x in sc.queued(w,self.actor)],"stage":sc.status(w,self.actor),"move_intent":list(self.move_intent) if s["tick"]<self.move_deadline else [0,0],"cast":m["casting"].get(self.actor),"magic_queue":m["queue"].get(self.actor,[]),"combo_options":magic.combo_view(s,self.actor),"fusion_options":magic.fusion.options(s,self.actor),"research":self.research,"discovery":self.discovery,"research_nodes":__import__("magic_research").catalog(m["known"].get(self.actor,[])),"training":s.get("practice_counts",{}).get(self.actor,{}),"technique_levels":{k:v for k,v in c.skills.items() if k.startswith("technique_")},"fusion_fields":magic.fusion.view(s),"effects":m["effects"].get(self.actor,{}),"magic_note":m["notice"].get(self.actor,""),"physical_fields":__import__("magic_physics").view(s),"typed_magic_fields":magic.composition.view(s),"terrain":[list(p) for p in sorted(sc.terrain(w))],"corpses":s["corpses"],"drops":[{"id":o["id"],"tile":o["tile"],"label":o["label"]} for o in w.objects.values() if o["location"]==WILD and o["state"]=="dropped" and "tile" in o],"note":self.note}
+        return {"monster_choices":[{"id":k,"name":v["name"]} for k,v in arena_monsters.PROFILES.items()],"monster_choice":self.monster,"beast_name":arena_monsters.profile(s)["name"],"beast_facing":s.get("beast_facing",[-1,0]),"beast_armor":s.get("beast_armor",0),"beast_open":s.get("beast_open",0)>s["tick"],"observer_plan":self.observer_plan,"build":lab_builds.view(c,self),"focus_capacity":magic.effective_capacity(w,s,self.actor),"observer_moves":self.observer_moves,"observer_casts":self.observer_casts,"observer_retreats":self.observer_retreats,"attack_preview":fx.previews(w,s),"observer":self.observer,"observer_paused":self.observer_paused,"observer_note":self.observer_note,"observer_actions":self.observer_actions,"visual_events":fx.view(s),"cast_visual":fx.casting(s,self.actor),"gear":gear.view(w,s,self.actor),"seq":self.seq,"tick":s["tick"],"started":self.started,"lobby":self.in_lobby,"scenario":self.scenario,"catalog":lab_catalog.catalog(w,self.actor) if self.in_lobby else {},"profile":lab_catalog.profile(c) if self.in_lobby else {},"carry":carry.view(w,s,self.actor),"pack_revision":self.pack_revision,"pack_notice":self.pack_notice,"rotation":sc.attack_rotation(s,self.actor),"rotation_risk":sc.rotation_risk(s,self.actor),"special_ready":self.scenario!="none" and special.eligible(w,s,self.actor),"special":s.get("special_attempt",{}).get(self.actor),"parallel_ticks":self.parallel_ticks,"move_attack_ticks":self.move_attack_ticks,"actor":self.actor,"people":[{"id":cid,"name":w.characters[cid].name,"tile":p,"facing":s["facing"].get(cid,[1,0]),"hp":w.characters[cid].hp,"hostile":s["hostile"].get(cid)==self.actor,"intent":("反擊／追擊" if s["hostile"].get(cid) in s["positions"] else "迎戰" if w.characters[cid].skills.get("blade",0)>=40 else "避難"),"pending":s["pending"].get(cid),"guard":s["guard"].get(cid,0)>s["tick"],"trail":s["trail"].get(cid),"flash":s["flash"].get(cid,{}).get("text","")} for cid,p in s["positions"].items()],
+        "hp":c.hp,"stamina":c.stamina,"max_stamina":c.max_stamina,"mana":c.mana,"max_mana":c.attributes["MANA_CAP"],"beast":s["beast"],"beast_hp":h["beast_hp"],"beast_max":arena_monsters.profile(s)["hp"],"beast_flash":s["flash"].get("beast",{}).get("text",""),"swing":s["swing"],"target":s["target"],"locked":bool(s["locks"].get(self.actor)),"queue":[x["verb"] for x in sc.queued(w,self.actor)],"stage":sc.status(w,self.actor),"move_intent":list(self.move_intent) if s["tick"]<self.move_deadline else [0,0],"cast":m["casting"].get(self.actor),"magic_queue":m["queue"].get(self.actor,[]),"combo_options":magic.combo_view(s,self.actor),"fusion_options":magic.fusion.options(s,self.actor),"research":self.research,"discovery":self.discovery,"research_nodes":__import__("magic_research").catalog(m["known"].get(self.actor,[])),"training":s.get("practice_counts",{}).get(self.actor,{}),"technique_levels":{k:v for k,v in c.skills.items() if k.startswith("technique_")},"fusion_fields":magic.fusion.view(s),"effects":m["effects"].get(self.actor,{}),"magic_note":m["notice"].get(self.actor,""),"physical_fields":__import__("magic_physics").view(s),"typed_magic_fields":magic.composition.view(s),"terrain":[list(p) for p in sorted(sc.terrain(w))],"corpses":s["corpses"],"drops":[{"id":o["id"],"tile":o["tile"],"label":o["label"]} for o in w.objects.values() if o["location"]==WILD and o["state"]=="dropped" and "tile" in o],"note":self.note}
 def serve(port,ready_file=None,smoke_fixture=False,save_dir=None,model="basic",replay=False):
     from chapter_ai import NPCJobs
     jobs=NPCJobs(model)

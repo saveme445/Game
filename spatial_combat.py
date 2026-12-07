@@ -12,6 +12,7 @@ import magic_fusion as fusion
 import combat_presentation as presentation
 import carry_combat as carry
 import equipment_model as gear
+import arena_monsters
 
 TICK_SECONDS=.1
 WIDTH,HEIGHT=30,18
@@ -304,6 +305,7 @@ def execute(w,cid,verb,direction=None):
         if c.stamina<2:flash(s,cid,"體力不足");return False
         guard_ticks=8+(2 if cid=="a" and s.get("lab_custom_stats") and c.effective("REF")>=75 else 0)
         c.stamina-=2;s["guard"][cid]=t+guard_ticks;s["last_action"][cid]=t
+        if s.get("lab_training"):s.setdefault("guard_started",{})[cid]=t
         presentation.emit(s,"guard",cid,origin=list(s["positions"][cid]))
         if direction is not None:set_facing(w,cid,direction)
         return True
@@ -326,6 +328,30 @@ def execute(w,cid,verb,direction=None):
     s["pending"].pop(cid,None);s["chain"].pop(cid,None)
     presentation.emit(s,"dodge",cid,origin=list(p),destination=list(choice[2]))
     flash(s,cid,"閃避");return True
+def shadow_step(w,s,cid):
+    # Experimental short-range movement technique, not yet a canonical spell.
+    if not s.get("lab_training") or cid not in s["positions"] or busy(s,cid):return False
+    c=w.characters[cid];t=s["tick"];h=w.settlement["hunt"]
+    if c.hp<=0 or c.mana<8 or h["beast_hp"]<=0 or s.get("beast") is None or t<s.get("shadow_ready",0) or magic.init(s)["casting"].get(cid):return False
+    if not weapon_technique_allowed(w,s,cid,"close_slash") or distance(s["positions"][cid],s["beast"])>3:return False
+    b=s["beast"];dx,dy=s.get("beast_facing",[-1,0]);dest=(b[0]-dx,b[1]-dy)
+    blocked=terrain(w)|{tuple(q) for k,q in s["positions"].items() if k!=cid}
+    if not legal(dest,blocked) or dest==tuple(s["positions"][cid]):return False
+    origin=list(s["positions"][cid]);c.mana-=8;s["positions"][cid]=list(dest);s["facing"][cid]=[dx,dy]
+    s["shadow_ready"]=t+35;s["move_ready"][cid]=t+3
+    if s.get("swing") and tuple(origin) in beast_cells(s):
+        s["beast_open"]=t+9
+    presentation.emit(s,"dodge",cid,origin=origin,destination=list(dest))
+    flash(s,cid,"瞬身");return True
+def knockback(w,s,cid,target):
+    origin=s["positions"][cid];p=s["beast"] if target=="beast" else s["positions"][target]
+    dx,dy=direction_to(origin,p);dest=(p[0]+dx,p[1]+dy)
+    blocked=terrain(w)|{tuple(q) for k,q in s["positions"].items() if k!=target}
+    if target!="beast" and s.get("beast") is not None and w.settlement["hunt"]["beast_hp"]>0:blocked.add(tuple(s["beast"]))
+    if not legal(dest,blocked):return False
+    if target=="beast":s["beast"]=list(dest);s["swing"]=None;s["ready"]["beast"]=max(s["ready"].get("beast",0),s["tick"]+5)
+    else:s["positions"][target]=list(dest)
+    return True
 def human_hit(w,s,attacker,victim,style,power,direct_damage=None,pierce=False):
     c=w.characters[victim];t=s["tick"]
     guarded=s["guard"].get(victim,0)>t and forward(s["positions"][victim],s["positions"][attacker],s["facing"].get(victim,(1,0)))
@@ -385,9 +411,21 @@ def tick(w,player_id):
         technique_practice(w,s,cid,p.get("verb",""))
         for other in people_hit:
             presentation.emit(s,"hit",other,origin=list(s["positions"][other]))
-            human_hit(w,s,cid,other,p["style"],power)
+            local_power=power
+            if s.get("lab_training") and p.get("verb")=="close_slash" and not forward(s["positions"][other],origin,s["facing"].get(other,[1,0])):local_power*=1.6
+            human_hit(w,s,cid,other,p["style"],local_power)
+            if s.get("lab_training") and p.get("verb")=="staff_circle" and w.characters[other].hp>0:knockback(w,s,cid,other)
         if beast_hit:
+            if s.get("lab_training"):
+                if p.get("verb") in ("great_cleave","hunt_heavy") and s.get("beast_armor",0)>0:
+                    s["beast_armor"]=max(0,s["beast_armor"]-12)
+                    if not s["beast_armor"]:s["beast_open"]=t+12
+                if p.get("verb")=="close_slash" and not forward(s["beast"],origin,s.get("beast_facing",[-1,0])):
+                    power*=1.6
+                    if s.get("beast_open",0)>t:
+                        power*=1.4;s["beast_open"]=t
             damage=combat_core.strike(w,h,cid,p["style"],power)
+            if s.get("lab_training") and p.get("verb")=="staff_circle" and h["beast_hp"]>0:knockback(w,s,cid,"beast")
             flash(s,"beast",f"-{damage}")
             presentation.emit(s,"hit","beast",origin=list(s["beast"]))
             if h["beast_hp"]<=0:
@@ -411,7 +449,9 @@ def tick(w,player_id):
             old_evade=h["evade_until"].pop(cid,None)
             guarded=s["guard"].get(cid,0)>t and forward(s["positions"][cid],s["beast"],s["facing"].get(cid,(1,0)))
             w.settlement["guard_until"][cid]=w.minute+1 if guarded else w.minute
-            dmg=combat_core.hit(w,h,cid,magic.ward(s,cid)*rotation_risk(s,cid)*gear.protection(w,s,cid))
+            dmg=combat_core.hit(w,h,cid,magic.ward(s,cid)*rotation_risk(s,cid)*gear.protection(w,s,cid)*swing.get("damage",1.0))
+            if s.get("lab_training") and guarded and 0<=t-s.get("guard_started",{}).get(cid,-99)<=2:
+                s["beast_open"]=t+12;s["ready"]["beast"]=max(s["ready"].get("beast",0),t+12)
             dropped=carry.impact(w,s,cid,s["beast"],dmg)
             if dmg:magic.interrupted(s,cid);clear_rotation(s,cid)
             if guarded and dmg:technique_practice(w,s,cid,"guard")
@@ -473,18 +513,21 @@ def tick(w,player_id):
         target=beast_species.choose_target(w,h["beast_species"],candidates)
         s["target"]=target;h["beast_target"]=target
         p=s["positions"][target];b=s["beast"]
-        if distance(p,b)<=1:
+        dist=distance(p,b);traits=arena_monsters.profile(s)
+        if dist<=traits["range"] and (dist==1 or p[0]==b[0] or p[1]==b[1]):
             s["beast_moves"]+=1
-            wide=s["beast_moves"]%3==0
-            facing=direction_to(b,p)
-            cells=attack_cells(b,facing,2 if wide else 1,wide)
-            cells-=terrain(w)
-            s["swing"]={"target":target,"tile":list(p),"due":t+(10 if wide else 7),"cells":[list(q) for q in sorted(cells)],"kind":"橫掃" if wide else "撲擊"}
-            s["ready"]["beast"]=t+(26 if wide else 20)
+            reach,wide,windup,recovery,kind,mult=arena_monsters.attack(s,dist)
+            facing=direction_to(b,p);s["beast_facing"]=list(facing)
+            cells=attack_cells(b,facing,reach,wide)-terrain(w)
+            s["swing"]={"target":target,"tile":list(p),"due":t+windup,"cells":[list(q) for q in sorted(cells)],"kind":kind}
+            if s.get("lab_training"):s["swing"]["damage"]=mult
+            s["ready"]["beast"]=t+recovery
         elif t>=s["move_ready"].get("beast",0):
             blocked=terrain(w)|{tuple(v) for v in s["positions"].values()}
-            s["beast"]=list(step_toward(b,p,blocked))
-            s["move_ready"]["beast"]=t+4
+            next_tile=step_toward(b,p,blocked)
+            if tuple(b)!=next_tile:s["beast_facing"]=list(direction_to(b,next_tile))
+            s["beast"]=list(next_tile)
+            s["move_ready"]["beast"]=t+traits["speed"]
     # Autonomous local tactics. No LLM call in the frame loop.
     for cid,p in list(s["positions"].items()):
         if cid==player_id or (s.get("responsive") and s.get("hostile",{}).get(cid) in s["positions"]):continue

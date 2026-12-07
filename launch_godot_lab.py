@@ -28,7 +28,8 @@ def run(godot,log_root,smoke=False,headless=False,model="basic",chapter_replay=F
                 graphics=graphics or {}
                 fps=int(graphics.get("fps",60))
                 args+=["--max-fps",str(fps)]
-                if not headless:args+=["--resolution",graphics.get("resolution","960x640")]
+                if not headless:
+                    args+=["--fullscreen"] if graphics.get("fullscreen") else ["--resolution",graphics.get("resolution","960x640")]
             if smoke or chapter_replay:args+=["--audio-driver","Dummy"]
             args+=["--",f"--port={port}",f"--settings={run_dir.parent/'skill_keys.cfg'}"]
             if exported:args+=[f"--fps={fps}"]

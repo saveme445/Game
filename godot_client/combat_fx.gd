@@ -72,7 +72,7 @@ func ring(canvas:Node2D,center:Vector2,cast:Dictionary,t:float,_font:Font):
 	var col=tint(str(cast["spell"]))
 	var layer_index=0
 	for layer in cast.get("rings",[]):
-		var radius=39.0+layer_index*12
+		var radius=68.0+layer_index*16
 		var c=center+Vector2(0,layer_index*-8)
 		canvas.draw_arc(c,radius,-PI/2,-PI/2+TAU*maxf(.01,minf(1,ratio*3)),48,col,2,true)
 		canvas.draw_arc(c,radius+4,-PI/2,-PI/2+TAU*maxf(.01,minf(1,ratio*2.5)),48,Color(col,.45),1,true)

@@ -33,6 +33,8 @@ var lobby_panel: PanelContainer
 var detail_list: VBoxContainer
 var current_tab = "技能"
 var attribute_signature=""
+var monster_picker:OptionButton
+var monster_signature=""
 var research_selected:Array=[]
 var research_label:Label
 var research_cast_button:Button
@@ -193,6 +195,12 @@ func build_lobby():
 		button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		button.pressed.connect(enter_arena.bind(entry[0]))
 		entries.add_child(button)
+	monster_picker=OptionButton.new()
+	monster_picker.add_item("棘脊獵獸")
+	monster_picker.add_item("重甲棘脊獵獸")
+	monster_picker.add_item("疾影裂爪獸")
+	monster_picker.item_selected.connect(func(i):send_command({"action":"lab_monster","id":["ridgeback","elder","stalker"][i]}))
+	column.add_child(monster_picker)
 	var observer_entries=HBoxContainer.new()
 	column.add_child(observer_entries)
 	for entry in [["observe","AI 示範：魔武獵獸"],["observe_rival","AI 對戰：物理決鬥"]]:
@@ -907,6 +915,9 @@ func _process(delta):
 				var signature=str(snapshot.get("build",{}).get("attributes",{}))
 				if lobby_panel.visible and current_tab=="人物" and signature!=attribute_signature:select_tab("人物")
 				attribute_signature=signature
+				var monster_id=str(snapshot.get("monster_choice","ridgeback"))
+				if monster_picker!=null and monster_id!=monster_signature:monster_picker.select(maxi(0,["ridgeback","elder","stalker"].find(monster_id)))
+				monster_signature=monster_id
 				last_snapshot_at = clock
 				status_line = "已連線｜本地世界引擎"
 	elif sock.get_status()==StreamPeerTCP.STATUS_ERROR or sock.get_status()==StreamPeerTCP.STATUS_NONE:
@@ -1232,7 +1243,9 @@ func _draw():
 		if snapshot.get("locked"):draw_arc(p,28,0,TAU,24,Color("#eacb81"),2)
 		if snapshot["beast_hp"]>0:
 			bar(p+Vector2(-22,-25),44,snapshot["beast_hp"],snapshot["beast_max"],Color("#db815f"))
-			text_at(p+Vector2(-30,-32),"棘脊獵獸",16,Color("#f9c095"))
+			text_at(p+Vector2(-30,-32),str(snapshot.get("beast_name","棘脊獵獸")),16,Color("#f9c095"))
+			if snapshot.get("beast_armor",0)>0:bar(p+Vector2(-22,-19),44,snapshot["beast_armor"],32,Color("#9eb5cc"))
+			if snapshot.get("beast_open",false):text_at(p+Vector2(22,20),"破綻",15,Color("#ffe3a3"))
 		if swing!=null:text_at(p+Vector2(-20,34),str(swing.get("kind","撲擊"))+"！",17,Color("#ffb077"))
 		elif snapshot["beast_hp"]>0:
 			draw_arc(p+Vector2(0,8),18,0,TAU,20,Color("#d28a6e"),1.5)

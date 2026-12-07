@@ -79,3 +79,53 @@ def decide(v,style="mixed"):
     if step:return [move(step)],"繞行尋找武器攻擊位置"
     if safe:return [move(min(safe,key=lambda x:distance(x[0],target))[1])],"調整戰鬥位置"
     return [stop],"尋找可行路線"
+
+def plan(v,style="mixed"):
+    """Three independently refreshed intent lanes; engine still owns action legality.
+    The existing navigation policy supplies a baseline; melee hybrid and emergency
+    plans replace stale intentions, never append unbounded commands."""
+    actions,note=decide(v,style)
+    lanes={"operation":[],"combat":[],"magic":[]}
+    for a in actions:
+        lane="operation" if a["action"] in ("aim","move_intent") else "magic" if a["action"] in ("magic","magic_fusion") else "combat"
+        lanes[lane].append(a)
+    hero=next((x for x in v["people"] if x["id"]==v["actor"]),None)
+    if not hero or v["hp"]<=0:return lanes,note
+    p=tuple(hero["tile"])
+    targets=[tuple(v["beast"])] if v["beast"] is not None and v["beast_hp"]>0 else []
+    targets += [tuple(x["tile"]) for x in v["people"] if x["hostile"] and x["hp"]>0]
+    if not targets:return lanes,note
+    q=min(targets,key=lambda a:distance(p,a));d=distance(p,q);face=direction(p,q)
+    danger={tuple(x) for x in (v.get("swing") or {}).get("cells",[])}
+    for row in v.get("attack_preview",[]):
+        if row["actor"]!=v["actor"]:danger.update(map(tuple,row["cells"]))
+    if p in danger:
+        lanes["magic"]=[]
+        # A legal walk is preferred; a direction-specific dodge is chosen for imminent attacks.
+        due=(v.get("swing") or {}).get("due",v["tick"]+5)
+        move=next((a for a in lanes["operation"] if a["action"]=="move_intent" and a["direction"]!=[0,0]),None)
+        if move and due-v["tick"]<=2 and v["stamina"]>=4 and v["stage"].startswith("可行動"):
+            lanes["combat"]=[{"action":"hunt_evade","direction":move["direction"]}]
+        return lanes,note
+    stats=v.get("build",{}).get("attributes",{});weapon=v.get("build",{}).get("kit")
+    hybrid=style=="mixed" and weapon in ("short_sword","spear","greatsword","dagger") and stats.get("MANA_CAP",70)>=45
+    if not hybrid:return lanes,note
+    # A hands-free enchantment/ward can overlap a real attack. Never try to
+    # attack during a hand-bound cast; allow_physical checks focus as well.
+    cast=v.get("cast");ready=v["stage"].startswith("可行動")
+    if cast and cast["spell"] not in ("enchant","ward","vigor","focus","stride"):return lanes,note
+    reach=4 if weapon=="spear" else 2 if weapon in ("short_sword","greatsword") else 1
+    blocked=set(map(tuple,v["terrain"]))|set(targets)|{tuple(x["tile"]) for x in v["people"] if x["id"]!=v["actor"]}
+    lanes["magic"]=[];lanes["combat"]=[]
+    if not cast and not v["magic_queue"] and v["mana"]>=8 and v.get("focus_capacity",0)>=55 and not v["effects"].get("enchant") and d<=5:
+        lanes["magic"]=[{"action":"magic","spell":"enchant"}]
+    lanes["operation"]=[{"action":"aim","direction":list(face)},{"action":"move_intent","direction":[0,0]}]
+    if d<=reach and clear_ray(p,q,blocked) and ready and v["stamina"]>=16:
+        verb={"short_sword":"hunt_strike","spear":"long_thrust","greatsword":"great_cleave","dagger":"close_slash"}[weapon]
+        lanes["combat"]=[{"action":verb}]
+    elif d>reach:
+        opts=[((p[0]+dx,p[1]+dy),(dx,dy)) for dx,dy in DIRS if 0<=p[0]+dx<30 and 0<=p[1]+dy<18 and (p[0]+dx,p[1]+dy) not in blocked|danger]
+        if opts:lanes["operation"][-1]["direction"]=list(min(opts,key=lambda a:distance(a[0],q))[1])
+    elif weapon=="dagger" and v["mana"]>=8 and v.get("beast_open")==False and v.get("swing") and ready:
+        lanes["magic"]=[{"action":"shadow_step"}]
+    return lanes,"魔武協調：移動／攻擊／詠唱"

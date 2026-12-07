@@ -32,6 +32,7 @@ SKILLS.extend([
 {"id":"long_thrust","type":"主動","name":"長槍・穿陣突刺","detail":"實驗場限定長槍。直線四格攻擊，需精確面向。"},
 {"id":"close_slash","type":"主動","name":"匕首・貼身快斬","detail":"實驗場限定匕首。近身低消耗短前搖，可快速收招。"},
 {"id":"staff_circle","type":"主動","name":"法杖・環掃","detail":"實驗場限法杖。攻擊四方相鄰格，不分敵我。"}])
+SKILLS.append({"id":"shadow_step","type":"主動","name":"瞬身・背位","detail":"實驗場匕首限定；8魔力，3格內移至獵獸背後合法位置，冷卻3.5秒。從攻擊預告格成功離開時造成短暫破綻。非正式魔法習得。"})
 SKILLS.extend({"id":key,"type":"主動","name":spec["name"],"detail":f'{spec["mana"]} 魔力；{spec["ticks"]/10:g} 秒。'+spec["detail"]} for key,spec in {**PRIMITIVES,**NEW}.items())
 SKILLS.extend([{"name":"負重影響（基礎規則）","type":"被動","detail":"總負重包含穿戴與內容物，超過承載力35%後逐步減速、增加移動體力消耗。"}])
 for item in SKILLS:

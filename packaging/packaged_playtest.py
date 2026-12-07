@@ -5,12 +5,13 @@ from datetime import datetime
 from launch_godot_lab import run
 
 def graphics_settings(data):
-    defaults={"fps":60,"resolution":"960x640"}
+    defaults={"fps":60,"resolution":"960x640","fullscreen":False}
     try:raw=json.loads((data/"graphics.json").read_text(encoding="utf-8"))
     except (OSError,ValueError):return defaults
     if not isinstance(raw,dict):return defaults
     if type(raw.get("fps")) is int and raw["fps"] in (30,60,120):defaults["fps"]=raw["fps"]
-    if raw.get("resolution") in ("960x640","1200x800","1440x960"):defaults["resolution"]=raw["resolution"]
+    if raw.get("resolution") in ("960x640","1200x800","1440x960","1920x1080","2560x1440","2720x1530"):defaults["resolution"]=raw["resolution"]
+    defaults["fullscreen"]=raw.get("fullscreen") is True
     return defaults
 def configure(data):
     print("CLAUSUS display settings (no driver changes)")
@@ -19,11 +20,15 @@ def configure(data):
     print("3 - Large window: 1200x800, 60 FPS")
     print("4 - Large / high refresh: 1440x960, 120 FPS")
     options={"1":(30,"960x640"),"2":(60,"960x640"),"3":(60,"1200x800"),"4":(120,"1440x960")}
+    print("5 - Desktop fullscreen / 60 FPS")
+    print("6 - 1920x1080 window / 60 FPS")
+    print("7 - 2560x1440 window / 60 FPS")
+    options.update({"5":(60,"1920x1080"),"6":(60,"1920x1080"),"7":(60,"2560x1440")})
     try:key=input("Choice [Enter to cancel]: ").strip()
     except EOFError:return 0
     if key not in options:return 0
     fps,res=options[key]
-    (data/"graphics.json").write_text(json.dumps({"fps":fps,"resolution":res}),encoding="utf-8")
+    (data/"graphics.json").write_text(json.dumps({"fps":fps,"resolution":res,"fullscreen":key=="5"}),encoding="utf-8")
     print("Saved to",data/"graphics.json")
     return 0
 def main():
