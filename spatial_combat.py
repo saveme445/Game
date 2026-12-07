@@ -53,11 +53,33 @@ def toggle_lock(w,cid):
     if not active(w) or cid not in s["positions"] or s["beast"] is None:return False
     if s["locks"].pop(cid,None):return False
     if w.settlement["hunt"]["beast_hp"]<=0 or distance(s["positions"][cid],s["beast"])>12:return False
-    s["locks"][cid]=True;s["facing"][cid]=list(direction_to(s["positions"][cid],s["beast"]));return True
+    s["locks"][cid]=True;set_facing(w,cid,direction_to(s["positions"][cid],s["beast"]));return True
 def set_facing(w,cid,direction):
     s=state(w)
-    if s and cid in s["positions"] and tuple(direction) in DIRS and cid not in s["pending"]:
+    if s and cid in s["positions"] and tuple(direction) in DIRS and (s.get("responsive") or cid not in s["pending"]):
+        old=tuple(s["facing"].get(cid,direction))
         s["facing"][cid]=list(direction)
+        pending=s["pending"].get(cid)
+        if s.get("responsive") and pending:
+            ring=((0,-1),(1,0),(0,1),(-1,0))
+            delta=(ring.index(tuple(direction))-ring.index(old))%4
+            delta=-1 if delta==3 else delta
+            pending["spin"]=max(-2,min(2,pending.get("spin",0)+delta))
+            pending["facing"]=list(direction)
+def turn(w,cid,amount):
+    s=state(w)
+    if not active(w) or cid not in s["positions"] or amount not in (-1,1) or w.characters[cid].hp<=0 or s["tick"]<s["stagger"].get(cid,0):return False
+    ring=((0,-1),(1,0),(0,1),(-1,0))
+    old=tuple(s["facing"].get(cid,(1,0)))
+    s["locks"].pop(cid,None)
+    s.setdefault("manual_face",{})[cid]=True
+    set_facing(w,cid,ring[(ring.index(old)+amount)%4])
+    return True
+def aim(w,cid,direction):
+    s=state(w)
+    if not active(w) or cid not in s["positions"] or tuple(direction) not in DIRS or w.characters[cid].hp<=0 or s["tick"]<s["stagger"].get(cid,0):return False
+    s["locks"].pop(cid,None);s.setdefault("manual_face",{})[cid]=True
+    set_facing(w,cid,direction);return True
 def stage(w,cid):
     s=state(w);t=s["tick"]
     if t<s["stagger"].get(cid,0):return "受擊硬直"
@@ -86,6 +108,8 @@ def status(w,cid):
     q=queued(w,cid)
     return stage(w,cid)+("｜已鎖定" if s["locks"].get(cid) else "｜自由面向")+f"｜待執行 {len(q)}/{1 if s.get('responsive') else QUEUE_MAX}"
 def terrain(w):
+    s=state(w)
+    if s and "arena_terrain" in s:return {tuple(p) for p in s["arena_terrain"]}
     blocked=set(night_world.tiles(w)) if night_world.form(w) in ("lava","swamp") else set()
     blocked.update(tuple(o["tile"]) for o in w.objects.values() if o["location"]==WILD and "tile" in o and o["state"] not in ("dropped","natural"))
     blocked.add((3,17))
@@ -116,7 +140,7 @@ def ensure(w,positions=None):
             s["facing"].setdefault(cid,list(direction_to(p,s["beast"])))
             if s["locks"].get(cid):
                 if distance(p,s["beast"])>14:s["locks"].pop(cid,None)
-                elif cid not in s["pending"]:s["facing"][cid]=list(direction_to(p,s["beast"]))
+                elif s.get("responsive") or cid not in s["pending"]:set_facing(w,cid,direction_to(p,s["beast"]))
 def step_toward(start,target,blocked):
     start=tuple(start);target=tuple(target)
     if distance(start,target)<=1:return start
@@ -139,7 +163,7 @@ def move(w,cid,dx,dy,sprint=False):
     else:
         if c.hp<=0 or cid in s["pending"] or queued(w,cid) or t<max(s["move_ready"].get(cid,0),s["ready"].get(cid,0),s["stagger"].get(cid,0),s["guard"].get(cid,0)):return False
         if not magic.allow_move(w,s,cid,sprint):return False
-    if not s["locks"].get(cid):set_facing(w,cid,(dx,dy))
+    if not s["locks"].get(cid) and not s.get("manual_face",{}).get(cid):set_facing(w,cid,(dx,dy))
     p=s["positions"][cid];n=(p[0]+dx,p[1]+dy)
     blocked=terrain(w)|{tuple(v) for k,v in s["positions"].items() if k!=cid}
     if w.settlement["hunt"]["beast_hp"]>0:blocked.add(tuple(s["beast"]))
@@ -251,16 +275,18 @@ def tick(w,player_id):
         facing=p.get("facing",list(direction_to(p["origin"],s["beast"])))
         origin=s["positions"][cid] if s.get("responsive") else p["origin"]
         cells=attack_cells(origin,facing,p.get("reach",1),p.get("wide",False))
+        if p.get("special"):
+            cells={(origin[0]+dx,origin[1]+dy) for dx in range(-2,3) for dy in range(-2,3) if 0<abs(dx)+abs(dy)<=2 and legal((origin[0]+dx,origin[1]+dy),set())}
         cells-=terrain(w)
         if not s.get("responsive") and s["positions"][cid]!=p["origin"]:
             flash(s,cid,"揮空");continue
         beast_hit=h["beast_hp"]>0 and tuple(s["beast"]) in cells
         people_hit=[other for other,pos in s["positions"].items() if other!=cid and w.characters[other].hp>0 and tuple(pos) in cells and t>=s["dodge"].get(other,0)] if s.get("responsive") else []
-        # NPCs normally aim at the beast. Retaliation is directed at a known aggressor.
-        if cid!=player_id:people_hit=[other for other in people_hit if s.get("hostile",{}).get(cid)==other]
+        # No faction immunity. Intent selects aim, never filters physical hits.
         if not beast_hit and not people_hit:
             flash(s,cid,"揮空");continue
-        power=p.get("power",1.0)*magic.on_hit(s,cid)
+        rotation=1+.10*abs(p.get("spin",0)) if p["style"]=="heavy" else 1.0
+        power=p.get("power",1.0)*rotation*magic.on_hit(s,cid)
         for other in people_hit:human_hit(w,s,cid,other,p["style"],power)
         if beast_hit:
             damage=combat_core.strike(w,h,cid,p["style"],power)
@@ -335,6 +361,13 @@ def tick(w,player_id):
     if h["beast_hp"]<=0:return
     # Species sensing is direct and only considers residents within perception radius.
     candidates=[cid for cid,p in s["positions"].items() if distance(p,s["beast"])<=12]
+    if not candidates and s.get("arena_terrain") is not None and not s["swing"] and t>=s["move_ready"].get("beast",0):
+        route=((13,9),(23,9),(23,4),(6,4),(6,14),(23,14))
+        idx=s.get("patrol_index",0)
+        if distance(s["beast"],route[idx])<=1:idx=(idx+1)%len(route)
+        s["patrol_index"]=idx;s["target"]=None
+        blocked=terrain(w)|{tuple(v) for v in s["positions"].values()}
+        s["beast"]=list(step_toward(s["beast"],route[idx],blocked));s["move_ready"]["beast"]=t+4
     if not s["swing"] and t>=s["ready"].get("beast",0) and candidates:
         target=beast_species.choose_target(w,h["beast_species"],candidates)
         s["target"]=target;h["beast_target"]=target
@@ -366,6 +399,15 @@ def tick(w,player_id):
                 blocked=terrain(w)|{tuple(v) for k,v in s["positions"].items() if k!=cid}|{tuple(s["beast"])}
                 s["positions"][cid]=list(step_toward(p,s["beast"],blocked));s["move_ready"][cid]=t+3
         elif t>=s["move_ready"].get(cid,0):
+            # In the laboratory group, flee toward a real shelter destination.
+            if "arena_terrain" in s:
+                shelter=(2,16)
+                if distance(p,shelter)<=1:continue
+                blocked=terrain(w)|{tuple(v) for k,v in s["positions"].items() if k!=cid}|{tuple(s["beast"])}
+                n=step_toward(p,shelter,blocked)
+                if n!=tuple(p):move(w,cid,n[0]-p[0],n[1]-p[1])
+                s["move_ready"][cid]=t+4
+                continue
             # Ordinary residents flee the threat, not a scripted death.
             opts=[]
             for dx,dy in DIRS:

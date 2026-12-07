@@ -23,6 +23,11 @@ var connection_failed = false
 var saw_reset = false
 var font: Font
 var terrain_layer: Node2D
+var lobby_panel: PanelContainer
+var detail_list: VBoxContainer
+var current_tab = "技能"
+var lobby_loaded = false
+var smoke_entered = false
 
 func _ready():
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -36,6 +41,7 @@ func _ready():
 	terrain_layer.z_index = -1
 	terrain_layer.draw.connect(draw_ground)
 	terrain_layer.queue_redraw()
+	build_lobby()
 	smoke = "--smoke" in OS.get_cmdline_user_args()
 	var port = 18765
 	for arg in OS.get_cmdline_user_args():
@@ -45,6 +51,79 @@ func _ready():
 	if err != OK:
 		status_line = "無法連線，請先啟動 Python 引擎"
 		if smoke: get_tree().quit(2)
+
+func build_lobby():
+	var layer=CanvasLayer.new()
+	add_child(layer)
+	lobby_panel=PanelContainer.new()
+	layer.add_child(lobby_panel)
+	lobby_panel.position=Vector2(24,86)
+	lobby_panel.size=Vector2(918,530)
+	var style=StyleBoxFlat.new()
+	style.bg_color=Color("#202d32")
+	style.border_color=Color("#8a7958")
+	style.set_border_width_all(2)
+	style.set_content_margin_all(18)
+	lobby_panel.add_theme_stylebox_override("panel",style)
+	var column=VBoxContainer.new()
+	column.add_theme_constant_override("separation",12)
+	lobby_panel.add_child(column)
+	var heading=Label.new()
+	heading.text="荒野實驗場｜入口整備區"
+	heading.add_theme_font_size_override("font_size",26)
+	column.add_child(heading)
+	var desc=Label.new()
+	desc.text="先查看你的測試人物與能力，再選擇要進入的遭遇。入口不會開始戰鬥。"
+	desc.add_theme_font_size_override("font_size",18)
+	column.add_child(desc)
+	var tabs=HBoxContainer.new()
+	column.add_child(tabs)
+	for category in ["技能","裝備","道具","天賦","人物"]:
+		var button=Button.new()
+		button.text=category
+		button.add_theme_font_size_override("font_size",22)
+		button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		button.pressed.connect(select_tab.bind(category))
+		tabs.add_child(button)
+	var scroll=ScrollContainer.new()
+	scroll.custom_minimum_size=Vector2(850,290)
+	scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	column.add_child(scroll)
+	detail_list=VBoxContainer.new()
+	detail_list.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	detail_list.add_theme_constant_override("separation",14)
+	scroll.add_child(detail_list)
+	var entries=HBoxContainer.new()
+	column.add_child(entries)
+	for entry in [["solo","單人獵獸"],["group","多人遭遇"],["rival","NPC 主動敵對"]]:
+		var button=Button.new()
+		button.text=entry[1]
+		button.add_theme_font_size_override("font_size",20)
+		button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		button.pressed.connect(enter_arena.bind(entry[0]))
+		entries.add_child(button)
+	lobby_panel.hide()
+
+func select_tab(category:String):
+	current_tab=category
+	for child in detail_list.get_children():
+		detail_list.remove_child(child)
+		child.queue_free()
+	for item in snapshot.get("catalog",{}).get(category,[]):
+		var title=Label.new()
+		title.text=item["name"]
+		title.add_theme_font_size_override("font_size",22)
+		title.add_theme_color_override("font_color",Color("#f1d59d"))
+		detail_list.add_child(title)
+		var desc=Label.new()
+		desc.text=item["detail"]
+		desc.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		desc.add_theme_font_size_override("font_size",19)
+		detail_list.add_child(desc)
+
+func enter_arena(mode:String):
+	send_command({"action":"enter","scenario":mode})
+	get_viewport().gui_release_focus()
 
 func pixel_sprite(rows: Array, colors: Dictionary) -> ImageTexture:
 	var img = Image.create_empty(rows[0].length(),rows.size(),false,Image.FORMAT_RGBA8)
@@ -62,6 +141,15 @@ func send_command(command: Dictionary):
 func _unhandled_key_input(event):
 	if not event is InputEventKey or not event.pressed or event.echo: return
 	var code = event.physical_keycode
+	if snapshot.get("lobby",true):return
+	var turns={KEY_Q:-1,KEY_E:1}
+	var aims={KEY_UP:[0,-1],KEY_DOWN:[0,1],KEY_LEFT:[-1,0],KEY_RIGHT:[1,0]}
+	if turns.has(code):
+		send_command({"action":"turn","amount":turns[code]});return
+	if aims.has(code):
+		send_command({"action":"aim","direction":aims[code]});return
+	if code==KEY_F or code==KEY_G:
+		send_command({"action":"special","mode":"sequence" if code==KEY_F else "rhythm"});return
 	var actions = {KEY_J:"hunt_strike",KEY_K:"hunt_heavy",KEY_L:"guard",KEY_SPACE:"hunt_evade",KEY_TAB:"lock",KEY_F5:"reset",KEY_ENTER:"start"}
 	var spells = {KEY_1:"enchant",KEY_2:"ward",KEY_3:"disrupt"}
 	if actions.has(code): send_command({"action":actions[code]})
@@ -84,6 +172,10 @@ func _process(delta):
 				if snapshot.get("terrain",[])!=parsed.get("terrain",[]):terrain_layer.queue_redraw()
 				if int(parsed.get("tick",0))<int(snapshot.get("tick",0)):drawn.clear()
 				snapshot = parsed
+				lobby_panel.visible=bool(snapshot.get("lobby",false))
+				if lobby_panel.visible and not lobby_loaded:
+					select_tab(current_tab);lobby_loaded=true
+				elif not lobby_panel.visible:lobby_loaded=false
 				last_snapshot_at = clock
 				status_line = "已連線｜本地世界引擎"
 	elif sock.get_status()==StreamPeerTCP.STATUS_ERROR or sock.get_status()==StreamPeerTCP.STATUS_NONE:
@@ -105,24 +197,33 @@ func _process(delta):
 			var target = tile(snapshot["beast"])
 			drawn["beast"] = drawn.get("beast",target).lerp(target,minf(1.0,delta*14))
 		elapsed_move += delta
-		if elapsed_move>=0.10 and not smoke:
+		if elapsed_move>=0.10 and not smoke and not snapshot.get("lobby",true):
 			elapsed_move = 0
 			var d = Vector2i.ZERO
-			if Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP):d=Vector2i.UP
-			elif Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN):d=Vector2i.DOWN
-			elif Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT):d=Vector2i.LEFT
-			elif Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT):d=Vector2i.RIGHT
+			if Input.is_physical_key_pressed(KEY_W):d=Vector2i.UP
+			elif Input.is_physical_key_pressed(KEY_S):d=Vector2i.DOWN
+			elif Input.is_physical_key_pressed(KEY_A):d=Vector2i.LEFT
+			elif Input.is_physical_key_pressed(KEY_D):d=Vector2i.RIGHT
 			if not get_window().has_focus():d=Vector2i.ZERO
 			if d!=Vector2i.ZERO or d!=last_direction:
 				send_command({"action":"move_intent","direction":[d.x,d.y],"sprint":Input.is_physical_key_pressed(KEY_SHIFT)})
 			last_direction=d
-		if smoke and not smoke_sent:
+		if smoke and snapshot.get("lobby",false) and not smoke_entered:
+			smoke_entered=true
+			select_tab("技能")
+			if detail_list.get_child_count()<2:get_tree().quit(6);return
+			select_tab("天賦")
+			if detail_list.get_child_count()<4:get_tree().quit(7);return
+			enter_arena("solo")
+		if smoke and not snapshot.get("lobby",true) and not smoke_sent:
 			smoke_sent=true
 			var key=InputEventKey.new()
 			key.pressed=true;key.physical_keycode=KEY_K
 			_unhandled_key_input(key)
 			send_command({"action":"move_intent","direction":[1,0]})
 			key.physical_keycode=KEY_1
+			_unhandled_key_input(key)
+			key.physical_keycode=KEY_E
 			_unhandled_key_input(key)
 		if smoke and snapshot.get("cast")!=null and str(snapshot.get("stage","")).contains("出招"):
 			saw_parallel=true
@@ -164,7 +265,7 @@ func bar(p:Vector2,width:float,value:float,cap:float,color:Color):
 func _draw():
 	text_at(Vector2(24,30),"CLAUSUS  /  Godot 戰鬥實驗場",24,Color("#efd39b"))
 	text_at(Vector2(24,58),status_line,17)
-	if snapshot.is_empty():return
+	if snapshot.is_empty() or snapshot.get("lobby",false):return
 	if not snapshot.get("started",false):
 		text_at(Vector2(24,79),"尚未開始｜按 Enter 或任一有效操作開始",17,Color("#f4d69d"))
 	var swing=snapshot.get("swing")
@@ -186,10 +287,14 @@ func _draw():
 		var hostile:bool=person.get("hostile",false)
 		if is_hero:
 			draw_arc(p+Vector2(0,9),12,0,TAU,20,Color("#ffe09a"),2)
+			var face=Vector2(person["facing"][0],person["facing"][1])
+			draw_line(p+face*10,p+face*20,Color("#fff0bc"),3)
 		elif hostile or person["hp"]<100:
 			bar(p+Vector2(-12,-29),24,person["hp"],100,Color("#df8978") if hostile else Color("#bfc98b"))
 		if is_hero or hostile:
 			text_at(p+Vector2(-12,-32),"你" if is_hero else str(person["name"]),16,Color("#f6dc9d") if is_hero else Color("#ffae9a"))
+		elif not is_hero:
+			text_at(p+Vector2(-15,-30),str(person["name"]),15,Color("#d8e0d7"))
 		var pending=person.get("pending")
 		if pending!=null:
 			var facing=Vector2(pending.get("facing",[1,0])[0],pending.get("facing",[1,0])[1])
@@ -217,7 +322,7 @@ func _draw():
 	text_at(Vector2(764,225),"魔力 %.0f" % snapshot["mana"])
 	bar(Vector2(764,234),164,snapshot["mana"],snapshot["max_mana"],Color("#9fa9ec"))
 	text_at(Vector2(764,275),"下一個戰技",19,Color("#efd39b"))
-	var labels={"hunt_strike":"J 普攻","hunt_heavy":"K 重擊","guard":"L 防禦","hunt_evade":"空白 閃避","enchant":"附魔","ward":"護持","disrupt":"干擾"}
+	var labels={"hunt_strike":"J 普攻","hunt_heavy":"K 重擊","guard":"L 防禦","hunt_evade":"空白 閃避","enchant":"附魔","ward":"防護屏障","disrupt":"干擾"}
 	var y=301
 	if snapshot.get("queue",[]).is_empty():text_at(Vector2(764,y),"—",17,Color("#81969a"))
 	for v in snapshot.get("queue",[]):
@@ -232,5 +337,17 @@ func _draw():
 	draw_rect(Rect2(24,530,918,42),Color("#1d2b30"))
 	var movement="移動中" if snapshot.get("move_intent",[0,0])!=[0,0] else "待命"
 	text_at(Vector2(36,556),movement+"  ｜  "+str(snapshot.get("stage","")),19,Color("#efd39b"))
-	text_at(Vector2(24,580),"WASD 移動   J 普攻   K 重擊   L 防禦   Space 閃避   Tab 鎖定",18)
-	text_at(Vector2(24,609),"1 附魔   2 護持   3 干擾   F5 重開實驗場  ｜ "+str(snapshot.get("magic_note","")),18,Color("#c4b1ed"))
+	var attempt=snapshot.get("special")
+	if attempt!=null:
+		draw_rect(Rect2(155,118,455,98),Color("#172126e8"))
+		var i=int(attempt["index"])
+		var prompt=" → ".join(PackedStringArray(attempt["pattern"]))
+		if attempt["mode"]=="rhythm":
+			var remaining=int(attempt["start"])+8+10*i-int(snapshot["tick"])
+			prompt="下一拍 "+str(attempt["pattern"][i])+"｜"+("現在按！" if absi(remaining)<=2 else "%.1f 秒" % (remaining*.1))
+		text_at(Vector2(175,151),prompt,24,Color("#ffe09a"))
+		text_at(Vector2(175,185),"完成 %d / 3" % i,20)
+	elif snapshot.get("special_ready",false):
+		text_at(Vector2(36,505),"F 迴旋破勢    G 節奏爆發｜可發動",20,Color("#ffe09a"))
+	text_at(Vector2(24,580),"WASD 移動   Q/E 旋轉   方向鍵 面向   J/K 攻擊   L 防禦",18)
+	text_at(Vector2(24,609),"Space 閃避   1 附魔   2 防護屏障   3 干擾   F5 返回入口",18,Color("#c4b1ed"))
