@@ -7,6 +7,8 @@ from thought_network import new_mind, attention, remember, validate_mind, receiv
 from game import Character, World, HOME, WILD, ROOMS, ITEMS, LODGE
 import settlement as st
 import opportunities as opp
+import night_world as night
+import hunt
 import manor
 from spatial_slots import assign_slots
 import daily_life as dl
@@ -72,6 +74,7 @@ class MapWorld(World):
         if self.settlement is not None and loc==HOME:
             choices.append(LODGE)
             if actor!=self.settlement["home_owner"]: choices.remove(LIVING)
+        if hunt.active(self,actor): choices=[d for d in choices if d!=HOME]
         return choices
 
     def enable_settlement(self,owner,new=False):
@@ -137,6 +140,10 @@ class MapWorld(World):
             if manor.state(self): obs["manor"]=manor.view(self,actor)
             parcel=opp.view(self,actor)
             if parcel: obs["parcel"]=parcel
+            n=night.view(self,actor)
+            if n: obs["night_world"]=n
+            h=hunt.view(self,actor)
+            if h: obs["hunt"]=h
         if self.settlement is not None: obs["incoming_interactions"]=received_events(self.minds[actor])
         obs["thought_context"]=attention(self.minds[actor],obs)
         return obs
@@ -167,6 +174,8 @@ class MapWorld(World):
                 remember(self.minds[target],self.minute,action,outcome,self.characters[actor].name,"received")
         if self.settlement is not None:
             opp.update(self)
+            hunt.update(self)
+            night.update(self)
             import alpha_story
             alpha_story.on_action(self,actor,action,outcome)
         return outcome
@@ -183,6 +192,12 @@ class MapWorld(World):
             return result(False,"Finish or interrupt current rest first")
         if self.living and self.current_activity(actor)=="sleep" and verb=="talk": return result(False,"Character is asleep")
         if self.settlement is not None:
+            extra=hunt.perform(self,actor,action)
+            if extra is not None: return extra
+            extra=night.perform(self,actor,action)
+            if extra is not None:
+                if extra["ok"] and not self.realtime: self.advance_time(extra["minutes"],actor,verb)
+                return extra
             extra=opp.perform(self,actor,action)
             if extra is not None: return extra
             extra=manor.perform(self,actor,action)
@@ -344,6 +359,19 @@ class MapWorld(World):
 
     def advance_time(self,mins,actor=None,verb=None):
         if type(mins) is not int or mins<0: raise ValueError("Invalid elapsed minutes")
+        if night.state(self) and mins>0:
+            # Exact boundaries and bounded substeps even in accelerated simulations.
+            remaining=mins
+            while remaining:
+                h=self.minute%1440
+                boundary=min((b-h for b in (300,1080,1200,1440) if b>h),default=1440-h)
+                dt=min(remaining,15,boundary)
+                self._advance_segment(dt,actor,verb)
+                remaining-=dt
+            return
+        self._advance_segment(mins,actor,verb)
+
+    def _advance_segment(self,mins,actor=None,verb=None):
         previous=self.minute
         self.minute+=mins
         manor.advance(self,previous)
@@ -360,6 +388,10 @@ class MapWorld(World):
             x.hunger=min(100,raw)
             if self.living and x.hp>0: dl.advance(x,self.daily[x.id],previous,self.minute)
         if self.settlement is not None:
+            night.exposure(self,previous,self.minute)
+            hunt.update(self)
+            hunt.encounter(self)
+            night.update(self)
             opp.update(self)
             import alpha_story
             alpha_story.update(self)
