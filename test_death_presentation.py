@@ -21,3 +21,12 @@ class DeathPresentation(unittest.TestCase):
         self.assertTrue(p["name"])
         self.assertNotIn("luck",str(p).lower())
         self.assertEqual(sum(len(g["stats"]) for g in p["groups"][:-1]),len(lab.w.characters["a"].attributes))
+
+    def test_smoke_probe_is_disabled_by_default(self):
+        lab=Lab(lobby=True);lab.command({"action":"enter","scenario":"solo"})
+        hp=lab.w.characters["a"].hp
+        self.assertFalse(lab.command({"action":"smoke_death_probe"}))
+        self.assertEqual(lab.w.characters["a"].hp,hp)
+        probe=Lab(lobby=True,smoke_fixture=True);probe.command({"action":"enter","scenario":"solo"})
+        self.assertTrue(probe.command({"action":"smoke_death_probe"}))
+        self.assertEqual(probe.w.characters["a"].hp,1)

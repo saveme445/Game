@@ -28,6 +28,7 @@ var detail_list: VBoxContainer
 var current_tab = "技能"
 var lobby_loaded = false
 var smoke_entered = false
+var smoke_death_requested=false
 var death_at:Dictionary={}
 var death_pose_done:Dictionary={}
 var profile_title:Label
@@ -483,6 +484,8 @@ func _process(delta):
 			bindings.assign("guard",KEY_L)
 			bindings.assign("hunt_heavy",KEY_H)
 			if bindings.action_for(KEY_K)!="" or bindings.action_for(KEY_H)!="hunt_heavy":get_tree().quit(11);return
+			select_tab("人物")
+			if detail_list.get_child_count()<3:get_tree().quit(12);return
 			select_tab("道具")
 			if detail_list.get_child_count()<3:get_tree().quit(10);return
 			enter_arena("solo")
@@ -498,12 +501,15 @@ func _process(delta):
 			_unhandled_key_input(key)
 		if smoke and snapshot.get("cast")!=null and str(snapshot.get("stage","")).contains("出招"):
 			saw_parallel=true
-		if smoke and int(snapshot.get("move_attack_ticks",0))>0 and int(snapshot.get("parallel_ticks",0))>0 and (snapshot.get("effects",{}).has("enchant") or snapshot.get("magic_note","")=="附魔完成"):
-			print("GODOT_BRIDGE_OK: keyboard, parallel cast, snapshots, overlap_ticks=",snapshot["parallel_ticks"])
+		if smoke and not smoke_death_requested and int(snapshot.get("move_attack_ticks",0))>0 and int(snapshot.get("parallel_ticks",0))>0 and (snapshot.get("effects",{}).has("enchant") or snapshot.get("magic_note","")=="附魔完成"):
+			smoke_death_requested=true
+			send_command({"action":"smoke_death_probe"})
+		if smoke and smoke_death_requested and snapshot.get("hp",100)<=0 and death_pose_done.get(snapshot.get("actor","a"),false):
+			print("GODOT_BRIDGE_OK: remapped keyboard, parallel cast, snapshots and death pose; overlap_ticks=",snapshot["parallel_ticks"])
 			get_tree().quit(0)
 	if smoke:
 		smoke_timeout+=delta
-		if smoke_timeout>12:
+		if smoke_timeout>24:
 			push_error("Godot bridge smoke timed out: "+str(snapshot))
 			get_tree().quit(3)
 	queue_redraw()
