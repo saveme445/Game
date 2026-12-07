@@ -365,7 +365,7 @@ class MapWorld(World):
             while remaining:
                 h=self.minute%1440
                 boundary=min((b-h for b in (300,1080,1200,1440) if b>h),default=1440-h)
-                dt=min(remaining,15,boundary)
+                dt=min(remaining,5,boundary)
                 self._advance_segment(dt,actor,verb)
                 remaining-=dt
             return
