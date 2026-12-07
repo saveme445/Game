@@ -22,3 +22,6 @@ Optional asynchronous local Ollama bridge added with bounded pending work and ge
 
 ## dev.13b
 Nine actual spell effects and basic physical techniques; first persistent non-linear knowledge study integration (three required sections per spell, provisional physical sources). No fixture grants in story. Full mastery, partial effects, magic invention/modification and true model/visual long-run acceptance remain open.
+
+## dev.13c
+Godot-side full chapter snapshot-driven command replay added with Linux rendered captures and Windows headless replay. Test-only two-tick handshake changes pacing, not rules; actual user timing/IME and true model performance still require acceptance. CI pending.

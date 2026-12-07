@@ -47,6 +47,16 @@ var chapter_reply:Label
 var chapter_open=false
 var dialogue_target=""
 var chapter_smoke_stage=0
+var replay_mode=false
+var replay_entered=false
+var replay_seq=-1
+var replay_saved=false
+var replay_capture_dir=""
+var replay_captured:Dictionary={}
+var replay_capture_busy=false
+var replay_driver=preload("res://chapter_replay.gd").new()
+var replay_frames=0
+var replay_max_delta=0.0
 var bindings=preload("res://skill_bindings.gd").new()
 var capture_id=""
 var binding_warning:Label
@@ -71,10 +81,15 @@ func _ready():
 	terrain_layer.queue_redraw()
 	build_lobby()
 	build_chapter_panel()
-	smoke = "--smoke" in OS.get_cmdline_user_args()
+	replay_mode="--chapter-replay" in OS.get_cmdline_user_args()
+	smoke = "--smoke" in OS.get_cmdline_user_args() or replay_mode
+	if replay_mode:
+		Engine.max_fps=120
+		if DisplayServer.get_name()!="headless":DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	var port = 18765
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--settings="):settings_path=arg.substr(11)
+		if arg.begins_with("--capture-dir="):replay_capture_dir=arg.substr(14)
 		if arg.begins_with("--port="):
 			port = int(arg.substr(7))
 	if not smoke:bindings.load_file(settings_path)
@@ -649,6 +664,12 @@ func _process(delta):
 			if d!=Vector2i.ZERO or d!=last_direction:
 				send_command({"action":"move_intent","direction":[d.x,d.y],"sprint":Input.is_physical_key_pressed(KEY_SHIFT)})
 			last_direction=d
+		if replay_mode:
+			replay_frames+=1
+			replay_max_delta=maxf(replay_max_delta,delta)
+			drive_chapter_replay()
+			queue_redraw()
+			return
 		if smoke and chapter_smoke_stage==0 and snapshot.get("lobby",false):
 			chapter_smoke_stage=1
 			enter_arena("chapter")
@@ -711,6 +732,51 @@ func _process(delta):
 			get_tree().quit(3)
 	queue_redraw()
 
+func capture_replay(name:String):
+	replay_captured[name]=true
+	if replay_capture_dir=="" or DisplayServer.get_name()=="headless":return
+	replay_capture_busy=true
+	queue_redraw()
+	await RenderingServer.frame_post_draw
+	var img=get_viewport().get_texture().get_image()
+	if img==null or img.is_empty() or img.save_png(replay_capture_dir.path_join(name+".png"))!=OK:
+		push_error("Chapter screenshot failed: "+name)
+		get_tree().quit(20)
+	replay_capture_busy=false
+func drive_chapter_replay():
+	if clock>150:
+		push_error("Chapter Godot replay timeout")
+		get_tree().quit(21);return
+	if replay_capture_busy:return
+	if snapshot.get("lobby",false):
+		if not replay_entered:
+			replay_entered=true
+			enter_arena("chapter")
+		return
+	if not snapshot.get("chapter",false):return
+	var seq=int(snapshot["seq"])
+	if seq==replay_seq:return
+	var phase=str(snapshot["phase"])
+	var minute=int(snapshot["minute"])
+	var stage_name="village" if phase=="announced" else "dawn" if phase=="ended" else "night" if minute>=1200 else "hunt"
+	if snapshot.get("returned",false):stage_name="returned"
+	if not replay_captured.has(stage_name):
+		capture_replay(stage_name)
+		if replay_capture_busy:return
+	if float(snapshot["hp"])<=0:
+		push_error("Chapter Godot replay character died: "+str(minute))
+		get_tree().quit(22);return
+	if snapshot.get("returned",false):
+		print("GODOT_CHAPTER_REPLAY_OK minute=",minute," hp=",snapshot["hp"]," stamina=",snapshot["stamina"]," frames=",replay_frames," max_frame_delta=",replay_max_delta)
+		get_tree().quit(0);return
+	replay_seq=seq
+	if seq==1:send_command({"action":"speed","value":20})
+	if minute>=1200 and not replay_saved:
+		replay_saved=true
+		send_command({"action":"save"})
+		send_command({"action":"load"})
+	for command in replay_driver.decide(snapshot):send_command(command)
+	send_command({"action":"replay_step"})
 func tile(p) -> Vector2:
 	return ORIGIN+Vector2(float(p[0]),float(p[1]))*CELL+Vector2(CELL/2,CELL/2)
 
