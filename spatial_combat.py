@@ -7,6 +7,7 @@ import beast_species
 import combat_core
 import world_drops
 import night_world
+import parallel_magic as magic
 
 TICK_SECONDS=.1
 WIDTH,HEIGHT=30,18
@@ -133,6 +134,7 @@ def move(w,cid,dx,dy,sprint=False):
     if not active(w) or cid not in s["positions"] or (dx,dy) not in DIRS:return False
     t=s["tick"];c=w.characters[cid]
     if c.hp<=0 or cid in s["pending"] or queued(w,cid) or t<max(s["move_ready"].get(cid,0),s["ready"].get(cid,0),s["stagger"].get(cid,0),s["guard"].get(cid,0)):return False
+    if not magic.allow_move(w,s,cid,sprint):return False
     if not s["locks"].get(cid):set_facing(w,cid,(dx,dy))
     p=s["positions"][cid];n=(p[0]+dx,p[1]+dy)
     blocked=terrain(w)|{tuple(v) for k,v in s["positions"].items() if k!=cid}|{tuple(s["beast"])}
@@ -154,7 +156,7 @@ def submit(w,cid,verb,direction=None):
     if not available(w,cid,verb):return False
     if direction is not None and tuple(direction) not in DIRS:return False
     s=state(w);q=queued(w,cid)
-    if busy(s,cid) or q:
+    if busy(s,cid) or q or not magic.allow_physical(w,s,cid,verb):
         s["buffer"].setdefault(cid,[]).append({"verb":verb,"direction":list(direction) if direction is not None else None})
         return True
     return execute(w,cid,verb,direction)
@@ -166,7 +168,7 @@ def execute(w,cid,verb,direction=None):
     s=state(w)
     if not active(w) or cid not in s["positions"] or verb not in COMMANDS or busy(s,cid):return False
     c=w.characters[cid];t=s["tick"]
-    if c.hp<=0 or w.current_activity(cid)!="awake":return False
+    if c.hp<=0 or w.current_activity(cid)!="awake" or not magic.allow_physical(w,s,cid,verb):return False
     if verb in ATTACKS:
         (cost,windup,recovery,reach,power),n=profile(s,cid,verb)
         if c.stamina<cost:flash(s,cid,"體力不足");return False
@@ -204,6 +206,7 @@ def tick(w,player_id):
     if not active(w):return
     ensure(w)
     s=state(w);h=w.settlement["hunt"];s["tick"]+=1;t=s["tick"]
+    if "magic" in s:magic.tick(w,s)
     for cid,v in list(s["flash"].items()):
         if v["until"]<=t:del s["flash"][cid]
     # Resolve human strikes at current positions; moving cancels an unfinished swing.
@@ -217,7 +220,7 @@ def tick(w,player_id):
         cells-=terrain(w)
         if s["positions"][cid]!=p["origin"] or tuple(s["beast"]) not in cells:
             flash(s,cid,"揮空");continue
-        damage=combat_core.strike(w,h,cid,p["style"],p.get("power",1.0))
+        damage=combat_core.strike(w,h,cid,p["style"],p.get("power",1.0)*magic.on_hit(s,cid))
         flash(s,"beast",f"-{damage}")
         if h["beast_hp"]<=0:
             s["swing"]=None;s["pending"].clear();s["buffer"].clear();s["target"]=None
@@ -236,7 +239,13 @@ def tick(w,player_id):
             old_evade=h["evade_until"].pop(cid,None)
             guarded=s["guard"].get(cid,0)>t and forward(s["positions"][cid],s["beast"],s["facing"].get(cid,(1,0)))
             w.settlement["guard_until"][cid]=w.minute+1 if guarded else w.minute
+            previous_hp=c.hp
             dmg=combat_core.hit(w,h,cid)
+            reduction=magic.ward(s,cid) if dmg else 1.0
+            if reduction<1:
+                dmg=max(1,round(dmg*reduction));c.hp=max(0,previous_hp-dmg)
+                w.life_events[-1]["damage"]=dmg
+            if dmg:magic.interrupted(s,cid)
             if old_guard is None:w.settlement["guard_until"].pop(cid,None)
             else:w.settlement["guard_until"][cid]=old_guard
             if old_evade is not None:h["evade_until"][cid]=old_evade
@@ -256,7 +265,7 @@ def tick(w,player_id):
     ensure(w)
     for cid in list(s["positions"]):
         q=queued(w,cid)
-        if q and not busy(s,cid):
+        if q and not busy(s,cid) and magic.allow_physical(w,s,cid,q[0]["verb"]):
             cmd=q.pop(0)
             if not q:s["buffer"].pop(cid,None)
             if not execute(w,cid,cmd["verb"],cmd["direction"]):

@@ -1,0 +1,65 @@
+"""Local-only authoritative Python bridge for the Godot combat laboratory.
+No user save, no model, no arbitrary execution. NDJSON over loopback.
+"""
+import argparse,json,socket,time
+import alpha_story,hunt,spatial_combat as sc,parallel_magic as magic
+from scenario_tree import start
+from game import WILD
+import night_world
+
+class Lab:
+    def __init__(self):
+        self.w=start(42,480);alpha_story.enable_extended(self.w);sc.enable(self.w)
+        self.w.advance_time(720);self.w.realtime=True
+        self.actor="a";sc.ensure(self.w)
+        s=sc.state(self.w);h=hunt.state(self.w)
+        # Explicit developer fixture, not a spell grant to the story character.
+        c=self.w.characters[self.actor];c.attributes["FOC"]=85;c.attributes["MANA_CTL"]=80;c.attributes["MANA_CAP"]=70;c.mana=70
+        magic.init(s)["known"][self.actor]=list(magic.SPELLS)
+        self.note="測試場：三種測試魔法，非正式主角能力"
+        self.seq=0
+    def command(self,a):
+        if not isinstance(a,dict):return False
+        s=sc.state(self.w);v=a.get("action")
+        if v=="move":
+            d=a.get("direction")
+            if not isinstance(d,list) or len(d)!=2 or any(type(x) is not int for x in d) or tuple(d) not in sc.DIRS:return False
+            return sc.move(self.w,self.actor,*d,sprint=a.get("sprint") is True)
+        if v in sc.COMMANDS:
+            face=None if s["locks"].get(self.actor) else s["facing"].get(self.actor)
+            return sc.submit(self.w,self.actor,v,face)
+        if v=="magic":return magic.submit(self.w,s,self.actor,a.get("spell")) if isinstance(a.get("spell"),str) else False
+        if v=="lock":sc.toggle_lock(self.w,self.actor);return True
+        return False
+    def step(self):sc.tick(self.w,self.actor)
+    def snapshot(self):
+        w=self.w;s=sc.state(w);h=hunt.state(w);m=magic.init(s);c=w.characters[self.actor];self.seq+=1
+        return {"seq":self.seq,"tick":s["tick"],"actor":self.actor,"people":[{"id":cid,"name":w.characters[cid].name,"tile":p,"facing":s["facing"].get(cid,[1,0]),"hp":w.characters[cid].hp,"pending":s["pending"].get(cid),"guard":s["guard"].get(cid,0)>s["tick"],"flash":s["flash"].get(cid,{}).get("text","")} for cid,p in s["positions"].items()],
+        "hp":c.hp,"stamina":c.stamina,"max_stamina":c.max_stamina,"mana":c.mana,"max_mana":c.attributes["MANA_CAP"],"beast":s["beast"],"beast_hp":h["beast_hp"],"beast_max":75,"swing":s["swing"],"target":s["target"],"locked":bool(s["locks"].get(self.actor)),"queue":[x["verb"] for x in sc.queued(w,self.actor)],"stage":sc.status(w,self.actor),"cast":m["casting"].get(self.actor),"magic_queue":m["queue"].get(self.actor,[]),"effects":m["effects"].get(self.actor,{}),"magic_note":m["notice"].get(self.actor,""),"terrain":[list(p) for p in sorted(sc.terrain(w))],"corpses":s["corpses"],"drops":[{"tile":o["tile"],"label":o["label"]} for o in w.objects.values() if o["location"]==WILD and o["state"]=="dropped" and "tile" in o],"note":self.note}
+def serve(port):
+    lab=Lab()
+    with socket.socket() as server:
+        server.bind(("127.0.0.1",port));server.listen(1)
+        print("CLAUSUS_BRIDGE_READY",flush=True)
+        conn,_=server.accept()
+        with conn:
+            conn.settimeout(.015);buf=b"";next_tick=time.monotonic()
+            while True:
+                try:
+                    chunk=conn.recv(8192)
+                    if not chunk:return
+                    buf+=chunk
+                    if len(buf)>65536:return
+                    while b"\n" in buf:
+                        line,buf=buf.split(b"\n",1)
+                        try:lab.command(json.loads(line))
+                        except (ValueError,TypeError):pass
+                except socket.timeout:pass
+                now=time.monotonic()
+                if now>=next_tick:
+                    lab.step()
+                    try:conn.sendall((json.dumps(lab.snapshot(),ensure_ascii=True,separators=(",",":"))+"\n").encode())
+                    except OSError:return
+                    next_tick=now+.1
+if __name__=="__main__":
+    p=argparse.ArgumentParser();p.add_argument("--port",type=int,default=18765);serve(p.parse_args().port)
