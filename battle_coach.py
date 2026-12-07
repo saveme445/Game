@@ -57,13 +57,22 @@ def review(r,cid,table):
 def value(row,cid):
     return 1 if row["winner"]==cid else .25 if row["winner"]=="timeout" else .5 if row["winner"]=="draw" else 0
 
-def run(out,archive,engine):
+def run(out,archive,engine,ledger=None):
     from pvp_trials import run as fight
     import pvp_duel
     out.mkdir(parents=True,exist_ok=False)
     prior_engine,prior=read_archive(archive)
     db=sqlite3.connect(out/"battle_history.sqlite")
-    ingest(db,prior_engine,"dev24-330",prior);table=outcomes(prior)
+    ingest(db,prior_engine,"dev24-330",prior)
+    current_prior=[];historic_count=len(prior)
+    if ledger and ledger.exists():
+        for path in sorted(ledger.glob("coach-*.json")):
+            data=json.loads(path.read_text(encoding="utf-8"))
+            if data.get("schema")!=SCHEMA or not data.get("engine") or not isinstance(data.get("rows"),list):raise ValueError("invalid ledger archive "+str(path))
+            historic_count+=ingest(db,data["engine"],path.stem,data["rows"])
+            # Only identical engine builds contribute to direct training; older builds remain audit evidence.
+            if data["engine"]==engine:current_prior.extend(data["rows"])
+    table=outcomes(current_prior if current_prior else prior)
     rows=[];reviews=[];pairs=[]
     # All unordered distinct role pairings in both directions plus mirrors;
     # long maps are a separate ruleset and held-out openings, not merged into old ranking.
@@ -87,11 +96,11 @@ def run(out,archive,engine):
                 print("COACH_PAIR "+json.dumps(pairs[-1],ensure_ascii=False),flush=True)
     ingest(db,engine,"dev25-coach",rows)
     db.close()
-    summary={"prior_fights":len(prior),"new_fights":len(rows),"pairs":len(pairs),"improved":sum(p["delta"]>0 for p in pairs),"unchanged":sum(p["delta"]==0 for p in pairs),"worse":sum(p["delta"]<0 for p in pairs),"loss_to_win":sum(p["initial_result"] in ("a","b") and p["initial_result"]!=p["actor"] and p["rematch_result"]==p["actor"] for p in pairs),"promotion":"not approved; requires independent held-out validation and repeated seeds"}
+    summary={"prior_fights":historic_count,"same_engine_prior":len(current_prior),"new_fights":len(rows),"pairs":len(pairs),"improved":sum(p["delta"]>0 for p in pairs),"unchanged":sum(p["delta"]==0 for p in pairs),"worse":sum(p["delta"]<0 for p in pairs),"loss_to_win":sum(p["initial_result"] in ("a","b") and p["initial_result"]!=p["actor"] and p["rematch_result"]==p["actor"] for p in pairs),"promotion":"not approved; requires independent held-out validation and repeated seeds"}
     data={"schema":SCHEMA,"engine":engine,"summary":summary,"rows":rows,"reviews":reviews,"pairs":pairs}
     (out/"summary.json").write_text(json.dumps(data,ensure_ascii=False,indent=2),encoding="utf-8")
     print("COACH_SUMMARY "+json.dumps(summary),flush=True)
     return data
 
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("--out",type=Path,required=True);p.add_argument("--archive",type=Path,default=Path("training_data/dev24-pvp.json"));p.add_argument("--engine",required=True);a=p.parse_args();run(a.out,a.archive,a.engine)
+    p=argparse.ArgumentParser();p.add_argument("--out",type=Path,required=True);p.add_argument("--archive",type=Path,default=Path("training_data/dev24-pvp.json"));p.add_argument("--engine",required=True);p.add_argument("--ledger",type=Path);a=p.parse_args();run(a.out,a.archive,a.engine,a.ledger)

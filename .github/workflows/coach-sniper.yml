@@ -4,10 +4,10 @@ on:
     branches: ['dev/alpha11-coach-sniper']
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: coach-sniper-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   tests-and-coach:
     runs-on: ubuntu-latest
@@ -18,7 +18,25 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m unittest -v test_battle_coach test_duel_field test_pvp_range test_large_arena test_lab_observer
-      - run: python battle_coach.py --engine "${{ github.sha }}" --out "test runs/coach"
+      - uses: actions/checkout@v4
+        with:
+          ref: training/alpha11-battle-ledger
+          path: battle-ledger
+      - run: python battle_coach.py --engine "${{ github.sha }}" --ledger battle-ledger/training_data --out "test runs/coach"
+      - name: Archive successful batch to dedicated data branch
+        if: success()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p battle-ledger/training_data
+          dest="training_data/coach-${GITHUB_SHA}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}.json"
+          cp "test runs/coach/summary.json" "battle-ledger/$dest"
+          cd battle-ledger
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$dest"
+          git commit -m "Archive coach batch $GITHUB_RUN_ID [skip ci]"
+          git push origin HEAD:training/alpha11-battle-ledger
       - uses: actions/upload-artifact@v4
         if: always()
         with:
