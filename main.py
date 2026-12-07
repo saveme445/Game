@@ -890,7 +890,9 @@ class GameClient:
             self.button(win,"閃避／尋找掩護",lambda:perform("hunt_evade"),True).pack(pady=5)
             self.button(win,"防禦",lambda:perform("guard")).pack(pady=5)
             if h.get("incoming"): self.label(win,"察覺魔獸正在準備攻擊你！",13,RED).pack(pady=3)
-            if h["danger"]: self.button(win,"準備攻擊魔獸",lambda:perform("hunt_strike")).pack(pady=5)
+            if h["danger"]:
+                self.button(win,"普通攻擊（體力8）",lambda:perform("hunt_strike")).pack(pady=4)
+                self.button(win,"重擊（體力14・容易被打斷）",lambda:perform("hunt_heavy")).pack(pady=4)
         self.button(win,"返回",self.close_panel).pack(pady=8)
 
     def return_parcel(self,target):
