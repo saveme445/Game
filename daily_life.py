@@ -47,5 +47,5 @@ def tint(color,minute):
     return "#"+"".join(f"{round(int(color[i:i+2],16)*f):02x}" for i,f in zip((1,3,5),lighting(minute)))
 
 def elapsed_minutes(seconds,speed):
-    if speed not in (1,3,6): raise ValueError("Invalid clock speed")
+    if speed not in (1,3,6,60): raise ValueError("Invalid clock speed")
     return min(5,max(0,int(seconds)))*speed
