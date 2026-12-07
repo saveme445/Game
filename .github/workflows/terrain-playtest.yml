@@ -1,0 +1,53 @@
+name: Terrain and combat experience experiment
+on:
+  push:
+    branches: ['dev/alpha11-playtest2-terrain']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: terrain-experiment-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  experiment:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [pvp, pve]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest -v test_battle_terrain test_experience_digest test_duel_field test_pvp_range test_large_arena
+      - run: python terrain_trials.py --mode ${{ matrix.mode }} --engine "${{ github.sha }}" --out "test runs/terrain-${{ matrix.mode }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: compact-${{ matrix.mode }}
+          path: test runs/terrain-${{ matrix.mode }}/memory.json
+          retention-days: 90
+  archive:
+    needs: experiment
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: training/alpha11-battle-ledger
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: compact-*
+          path: new-memory
+      - name: Store compact experiences, not full logs
+        run: |
+          set -euo pipefail
+          mkdir -p training_data
+          for mode in pvp pve; do
+            cp "new-memory/compact-$mode/memory.json" "training_data/memory-$mode-${GITHUB_SHA}-${GITHUB_RUN_ID}.json"
+          done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add training_data/memory-*.json
+          git commit -m "Archive compact terrain experiences $GITHUB_RUN_ID [skip ci]"
+          git push origin HEAD:training/alpha11-battle-ledger

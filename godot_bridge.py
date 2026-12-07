@@ -112,6 +112,7 @@ class Lab:
             s["hostile"]["b"]=self.actor
         if self.combat_role=="sniper" and self.kit=="bow":s["sniper_actors"]=[self.actor]
         if self.combat_role=="sniper":w.characters[self.actor].skills["elevation_sense"]=60
+        if self.combat_role in ("archer","sniper"):magic.init(s)["known"][self.actor]=[]
         if large:
             s["range_v2"]=True
             import arena_grid
