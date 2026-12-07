@@ -189,11 +189,16 @@ class GameClient:
         self.button(menu,"第一章：一塊麵包的代價",self.new_alpha_game,True).pack(fill="x",pady=5)
         self.button(menu,"農奴人生（自由模式）",self.new_serf_game).pack(fill="x",pady=5)
         self.button(menu,"開始新人生",self.new_game).pack(fill="x",pady=5)
+        self.button(menu,"棘脊獵獸｜戰鬥測試",self.open_hunt_trial).pack(fill="x",pady=5)
         self.button(menu,"繼續遊戲",self.load_game).pack(fill="x",pady=5)
         self.button(menu,"設定",self.settings).pack(fill="x",pady=5)
         self.button(menu,"問題回報",self.report).pack(fill="x",pady=5)
         self.button(menu,"離開",self.root.destroy).pack(fill="x",pady=5)
         art.bind("<Configure>",paint)
+
+    def open_hunt_trial(self):
+        from hunt_trial import open_trial
+        open_trial(self.root)
 
     def new_game(self):
         self.open_world(starter_world(mapped=True,survival=True),new=True)

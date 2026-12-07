@@ -2,6 +2,15 @@
 
 Version labels refer to source milestones, not necessarily downloadable releases. This branch does not change the 0.9 release or main. Dates are Taipei calendar dates.
 
+## Alpha 0.10-dev.3 — 2026-12-07 — playable hunting trial
+
+- Canonical species name: 棘脊獵獸 / Ridgeback Hunter. Previous reference image has unverified rights and is not bundled.
+- Added isolated complete encounter using actual Character records and the prior species selector, with attack, heavy attack, guard, stamina recovery, retreat, scripted companion actions, gear, armor, hit/miss, death, abandoned gear and victory loot. Player can vary starting capabilities and seed. No scripted casualties.
+- Tkinter client: run python hunt_trial.py, or choose the new test menu in main.py. No Ollama or regular save required. No persistent world mutation.
+- Added seven test methods; current commit CI not yet confirmed. Native Windows and visual testing outstanding. Trial does not claim full combat/world integration.
+- Previous dev.2 CI run #225 completed successfully: https://github.com/saveme445/Game/actions/runs/47764350804
+- Next milestone: persistent encounter state, actual shared actions, physical equipment/inventory/loot, wounds, spatial combat and LLM companions. Inventory capacity remains pending.
+
 ## Alpha 0.10-dev.2 — 2026-12-07 — physical marks and hunting threat groundwork
 
 Base: dev/alpha10-village-opportunities at 3982b1deb78541e807b3a5dcc9bfc2a7b4697690.

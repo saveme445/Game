@@ -17,6 +17,7 @@ All links are public design or implementation notes, not confidential canon. Sta
 - [BEHAVIOR_SURVIVAL](BEHAVIOR_SURVIVAL.md): habits, survival, feedback
 
 ## Gameplay
+- [HUNT_TRIAL](HUNT_TRIAL.md): playable isolated Ridgeback Hunter battle and limitations
 - [MAGIC_SYSTEM](MAGIC_SYSTEM.md): canonical magic math and knowledge design
 - [LUCK_AND_MASTERY](LUCK_AND_MASTERY.md): latest overrides for weather residue and skill miracle rules
 - [GAMEPLAY_SYSTEMS](GAMEPLAY_SYSTEMS.md), [FARM_SCARCITY](FARM_SCARCITY.md): action and production design

@@ -1,8 +1,10 @@
 """Species-specific fictional hunting threat selector; no world mutations.
-Not called by the live encounter scheduler yet. No hidden luck, learned skills,
+Used by the isolated hunting trial; not called by the persistent world scheduler yet. No hidden luck, learned skills,
 identity, occupation, player/controller flag or future combat result is used.
 """
 SPECIES = "ridgeback_hunter"
+NAME_ZH = "棘脊獵獸"
+NAME_EN = "Ridgeback Hunter"
 # Provisional weights, direct effective capacities only.
 WEIGHTS = {"STR": .45, "SPD": .25, "MANA_OUT": .20, "CON": .10}
 
