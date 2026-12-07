@@ -45,6 +45,7 @@ def configure(lab,seed=42):
             profile=monsters.PROFILES[species];c.hp=min(100,profile["hp"]);c.stamina=c.max_stamina;c.mana=0
             c.attributes["STR"]=min(100,round(50*profile["damage"]));c.attributes["SPD"]=95 if profile["speed"]<=2 else 50
             magic.init(s)["known"][cid]=[];lab_builds.kit(w,s,cid,"unarmed")
+        pos=(pos[0]+rng.randint(-2,2),pos[1]+rng.randint(-2,2))
         pos=grid.near(pos,set(map(tuple,s["arena_terrain"]))|occupied,grid.HUGE);occupied.add(tuple(pos))
         s["positions"][cid]=list(pos);s["facing"][cid]=[1,0];s["teams"][cid]=team
         builds[cid]=role;policies[cid]="utility" if i<9 else "species_adapter"

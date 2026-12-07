@@ -10,7 +10,7 @@ def place(w,s,cid):
     if any(z["actor"]==cid for z in s.get("support_zones",[])):return False
     # A game-only sigil placed at a visible target's current tile, not a damaging projectile.
     p=s["positions"][cid]
-    targets=[q for k,q in s["positions"].items() if k!=cid and w.characters[k].hp>0 and s["hostile"].get(k)==cid]
+    targets=[q for k,q in s["positions"].items() if k!=cid and w.characters[k].hp>0 and (s["teams"].get(k)!=s["teams"].get(cid) if s.get("teams") else s["hostile"].get(k)==cid)]
     if s.get("beast") is not None and sc.beast_present(w) and w.settlement["hunt"]["beast_hp"]>0:targets.append(s["beast"])
     targets=[q for q in targets if grid.distance(p,q)<=30 and bt.visible(s,p,q,c.effective("VIS"))]
     if s.get("duel_field"):

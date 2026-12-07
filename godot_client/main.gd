@@ -1699,6 +1699,6 @@ func drive_tape_render():
 			push_error("Replay frame capture failed");get_tree().quit(28);return
 	demo_busy=false
 	if index>=int(info["frames"])-1:
-		if tape_both<5:push_error("Replay lacks visible opponents");get_tree().quit(29);return
+		if tape_both<5 and snapshot.get("perspective","")=="":push_error("Replay lacks visible opponents");get_tree().quit(29);return
 		print("GODOT_REPLAY_RENDER_OK frames=",index+1," both=",tape_both);get_tree().quit(0)
 	else:send_command({"action":"replay_next"})

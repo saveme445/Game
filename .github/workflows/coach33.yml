@@ -1,0 +1,77 @@
+name: Coach rematch, personal POV and area effects
+on:
+  push:
+    branches: ['dev/alpha11-combat-coach33']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  coach:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [pve,pvp]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python coach_rematch33.py --mode ${{ matrix.mode }} --out coach
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coach33-${{ matrix.mode }}
+          path: coach/
+  mixed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest -v test_mixed_arena test_role_commitment test_perception_commit
+      - run: python mixed_trials.py --out mixed
+      - uses: actions/upload-artifact@v4
+        with:
+          name: varied-mixed
+          path: mixed/
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python perspective_trials.py --out tapes
+          python prepare_fonts.py
+          python -m pip install imageio-ffmpeg
+          curl -fL --retry 2 https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path godot_client --editor --import --quit
+      - run: |
+          set -euo pipefail
+          mkdir -p gallery
+          FFMPEG=$(python -c 'import imageio_ffmpeg;print(imageio_ffmpeg.get_ffmpeg_exe())')
+          for mode in a b area; do
+            xvfb-run -a python launch_godot_lab.py --godot /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --logs "captures/$mode" --replay-file "tapes/$mode.gz" --replay-render
+            d=$(find "captures/$mode" -type f -name replay-0000.png -printf '%h\n' | head -n1)
+            test -n "$d"
+            cp "$d/replay-0000.png" "gallery/$mode.png"
+            if [ "$mode" = area ]; then cp "$d/replay-0030.png" gallery/area.png; fi
+            "$FFMPEG" -loglevel error -framerate 10 -i "$d/replay-%04d.png" -vf 'pad=ceil(iw/2)*2:ceil(ih/2)*2' -c:v libx264 -pix_fmt yuv420p -movflags +faststart "gallery/$mode.mp4"
+            cp "tapes/$mode.gz" "gallery/$mode.gz"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dev33-pov-area-gallery
+          path: gallery/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dev33-render-logs
+          path: captures/**/*.log
