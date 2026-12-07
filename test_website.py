@@ -16,7 +16,12 @@ class WebsiteTests(unittest.TestCase):
             p=Page();p.feed(file.read_text(encoding="utf-8"))
             for href in p.links:
                 if href.startswith("#") and len(href)>1:self.assertIn(href[1:],p.ids)
-                elif not href.startswith(("http://","https://","#")):self.assertTrue((ROOT/href).is_file(),href)
+                elif not href.startswith(("http://","https://","#")):
+                    target,sep,fragment=href.partition("#")
+                    self.assertTrue((ROOT/target).is_file(),href)
+                    if sep and fragment:
+                        target_page=Page();target_page.feed((ROOT/target).read_text(encoding="utf-8"))
+                        self.assertIn(fragment,target_page.ids,href)
             for src,alt in p.images:
                 self.assertTrue(alt);ET.parse(ROOT/src)
         ET.parse(ROOT/"dawn.svg")
