@@ -55,7 +55,8 @@ def view(w,actor):
 
 def steward_on_duty(w):
     m=state(w)
-    return bool(m and w.characters[m["tenant"]].hp>0 and w.characters[m["steward"]].hp>0
+    from hunt import stripped
+    return bool(m and not stripped(w,m["tenant"]) and w.characters[m["tenant"]].hp>0 and w.characters[m["steward"]].hp>0
                 and (6*60<=w.minute%DAY<DUE or (due(w) and not m["punished"])) and m["status"]!="served")
 
 def next_order(w):
@@ -115,6 +116,8 @@ def perform(w,actor,action):
     if verb not in ("manor_demand","manor_serve","manor_refuse","manor_punish"): return None
     def result(ok,msg,minutes=0,**extra): return {"ok":ok,"message":msg,"minutes":minutes,**extra}
     if not m: return result(False,"No estate obligation")
+    from hunt import stripped
+    if stripped(w,m["tenant"]): return result(False,"Former estate identity revoked")
     tenant,steward=m["tenant"],m["steward"]
     c=w.characters[actor]
     authority=verb in ("manor_demand","manor_punish")
