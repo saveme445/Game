@@ -3,6 +3,8 @@ import queue
 import os
 import alpha_story
 import opportunities as opp
+import night_world as night
+import hunt
 import json
 from player_progress import STEPS,quest_index,advance_quest,chat_row,pair_history,chat_text
 from datetime import datetime
@@ -199,15 +201,15 @@ class GameClient:
 
     def new_alpha_game(self):
         self.new_serf_game()
-        alpha_story.enable(self.world)
+        alpha_story.enable_extended(self.world)
         self.guide_visible.set(True)
         self.refresh()
         win=self.popup("故事序章")
-        self.label(win,alpha_story.TITLE,21,GOLD).pack(pady=12)
+        self.label(win,"第一章：黎明之前",21,GOLD).pack(pady=12)
         self.button(win,"開始我的人生",self.close_panel,True).pack(side="bottom",pady=12)
         box=tk.Text(win,bg=BG,fg=INK,wrap="word",font=(FONT,13),relief="flat")
         box.pack(fill="both",expand=True,padx=18,pady=8)
-        box.insert("1.0",alpha_story.INTRO); box.config(state="disabled")
+        box.insert("1.0",alpha_story.EXTENDED_INTRO); box.config(state="disabled")
 
     def new_serf_game(self):
         w=starter_world(mapped=True,survival=True)
@@ -339,7 +341,7 @@ class GameClient:
         activity=self.world.current_activity(self.actor)
         self.rest_button.config(text="R  中斷勞役" if activity=="labor" else "R  結束休息" if activity!="awake" else "R  休息")
         self.chat_preview.config(text=chat_text(self.chat_log[-1]) if self.chat_log else "尚無對話")
-        self.name_label.config(text=c.name+(" · 農奴" if manor.state(self.world) else ""))
+        self.name_label.config(text=c.name+(" · 無籍農奴" if hunt.stripped(self.world,self.actor) else " · 農奴" if manor.state(self.world) else ""))
         self.work_progress.delete("all")
         m=manor.state(self.world)
         if m and m["status"]=="working":
@@ -377,7 +379,7 @@ class GameClient:
 
     def refresh_guide(self):
         if alpha_story.state(self.world):
-            self.guide.config(text=alpha_story.TITLE+"｜"+alpha_story.objective(self.world) if self.guide_visible.get() else "",wraplength=850)
+            self.guide.config(text=("第一章：黎明之前" if night.state(self.world) else alpha_story.TITLE)+"｜"+alpha_story.objective(self.world) if self.guide_visible.get() else "",wraplength=850)
             return
         if manor.state(self.world):
             self.guide.config(text="領地生活｜"+self.estate_status(manor.state(self.world)) if self.guide_visible.get() else "")
@@ -468,7 +470,8 @@ class GameClient:
             cv.create_polygon(*[v for x,y in points for v in (ox+x*size,oy+y*size)],fill=lit(col),outline="")
         def txt(x,y,t,col=INK,fs=.36):
             cv.create_text(ox+x*size,oy+y*size,text=t,fill=col,font=(FONT,max(9,int(size*fs)),"bold"))
-        rect(0,0,WIDTH,HEIGHT,"#64845c" if outdoor else "#a58b68")
+        form=night.form(self.world) if self.hero.location==WILD else None
+        rect(0,0,WIDTH,HEIGHT,night.COLORS[form][0] if form else "#64845c" if outdoor else "#a58b68")
         for y in range(HEIGHT):
             for x in range(WIDTH):
                 q=(x*17+y*31)%11
@@ -481,6 +484,12 @@ class GameClient:
             rect(12,11.8,14,16,"#b4a27a")
             for x in range(WIDTH):
                 rect(x+.15,15.33+(x%3)*.43,x+.28,15.42+(x%3)*.43,"#a18f70")
+        if form:
+            for x,y in night.tiles(self.world):
+                rect(x+.06,y+.06,x+.94,y+.94,night.COLORS[form][1])
+            txt(WIDTH/2,.6,night.NAMES[form]+"｜注意暴露時間",GOLD,.52)
+        elif self.hero.location==HOME and night.form(self.world):
+            txt(WIDTH/2,.6,"教會結界・村內地貌穩定",GOLD,.48)
         for dest,(x,y) in s["doors"].items():
             rect(x-.1,y-.15,x+1.1,y+1,"#3a4b4c")
             rect(x+.12,y+.05,x+.88,y+.97,"#756044")
@@ -812,6 +821,9 @@ class GameClient:
         self.label(win,other.name,21,GOLD).pack(pady=12)
         self.label(win,f"生命 {other.hp:.0f}/100  ·  "+{"awake":"清醒","sleep":"睡眠中","relax":"休息中","labor":"服勞役中"}[self.world.current_activity(target)],13).pack(pady=5)
         self.button(win,"交談",lambda:self.open_dialogue(target),True).pack(pady=5)
+        n=night.view(self.world,self.actor)
+        if n and target in n["teachers"]:
+            self.button(win,"請教異變知識",lambda:self.learn_night(target)).pack(pady=5)
         p=opp.state(self.world)
         if p and target==p["owner"] and p["carrier"]==self.actor:
             self.button(win,"歸還糧袋（+5 錢幣）",lambda:self.return_parcel(target),True).pack(pady=5)
@@ -825,6 +837,27 @@ class GameClient:
         self.button(win,"戰鬥",lambda:self.combat_panel(target)).pack(pady=5)
         self.button(win,"贈送物品",lambda:self.gift_panel(target)).pack(pady=5)
         self.button(win,"返回",self.close_panel).pack(pady=5)
+
+    def learn_night(self,target):
+        e=self.act({"action":"learn_night","target":target})
+        if e and e["ok"]: self.close_panel()
+
+    def night_panel(self):
+        win=self.popup("異變世界・生存技術")
+        n=night.view(self.world,self.actor); h=hunt.view(self.world,self.actor)
+        if not n: return
+        self.label(win,"生存與感知",20,GOLD).pack(pady=8)
+        self.label(win,"已知："+("、".join({"night_signs":"異變徵兆","safe_routes":"安全路線"}.get(k,k) for k in n["knowledge"]) or "尚無知識"),13,INK).pack(pady=8)
+        self.label(win,f"生存熟練度 {self.hero.skills.get('night_survival',0):.2f}｜逃生 {self.hero.skills.get('escape',0):.2f}",12).pack(pady=5)
+        def perform(v):
+            e=self.act({"action":v})
+            if e and e["ok"]: self.close_panel()
+        if n["knowledge"]: self.button(win,"研究生存知識（30分鐘）",lambda:perform("study_night")).pack(pady=5)
+        if h and h["danger"]:
+            self.label(win,"附近有魔獸活動，強度不明。",13,GOLD).pack(pady=6)
+            self.button(win,"閃避／尋找掩護",lambda:perform("hunt_evade"),True).pack(pady=5)
+            self.button(win,"攻擊魔獸",lambda:perform("hunt_strike")).pack(pady=5)
+        self.button(win,"返回",self.close_panel).pack(pady=8)
 
     def return_parcel(self,target):
         e=self.act({"action":"parcel_return","target":target})
@@ -960,7 +993,8 @@ class GameClient:
         def update(schedule=True):
             if not win.winfo_exists(): return
             other=self.world.characters[target]
-            info.config(text=f"你：生命 {self.hero.hp:.0f}  體力 {self.hero.stamina:.0f}\n{other.name}：生命 {other.hp:.0f}")
+            condition="倒下" if other.hp<=0 else "重傷" if other.hp<30 else "受傷" if other.hp<75 else "外觀尚可"
+            info.config(text=f"你：生命 {self.hero.hp:.0f}  體力 {self.hero.stamina:.0f}\n{other.name}："+(condition if night.state(self.world) else f"生命 {other.hp:.0f}"))
             in_range=reachable(self.scene(),self.position,{"action":"attack","target":target},self.world)
             ready=self.world.minute>=self.world.settlement["attack_at"].get(self.actor,0)
             attack.config(state="normal" if self.hero.hp>0 and other.hp>0 and in_range and ready and self.hero.stamina>=8 else "disabled")
@@ -1006,6 +1040,7 @@ class GameClient:
         p=opp.state(self.world)
         if p and p["carrier"]==self.actor:
             self.button(win,"查看持有的糧袋",self.parcel_panel,True).pack(pady=4)
+        if night.state(self.world): self.button(win,"異變知識與生存技術",self.night_panel,True).pack(pady=4)
         self.button(win,"吃一份食物",lambda:(self.act({"action":"eat"}),self.close_panel()),True).pack(pady=15)
         self.button(win,"返回",self.close_panel).pack(pady=4)
 
@@ -1214,7 +1249,12 @@ class GameClient:
         elapsed=int(now-self.last_clock)
         if elapsed>0:
             # Do not jump hours after sleep or window suspension.
+            old=self.hero.location
             self.world.advance_time(dl.elapsed_minutes(elapsed,self.clock_speed.get()))
+            if old!=self.hero.location:
+                self.position=spawn_for(self.world,self.actor,old)
+                self.close_panel()
+                self.notice("狩獵開始，你被驅逐到荒野。黎明前無法返回。")
             self.last_clock+=elapsed
             self.refresh()
         if now-self.last_walk<.22: return
