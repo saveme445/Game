@@ -23,7 +23,9 @@ class LabEntry(unittest.TestCase):
         lab=Lab(lobby=True);lab.command({"action":"enter","scenario":"solo"})
         s=sc.state(lab.w);s["beast"]=[7,9];s["ready"]["beast"]=1000
         lab.command({"action":"hunt_heavy"})
-        lab.command({"action":"turn","amount":1});lab.command({"action":"turn","amount":1})
+        lab.command({"action":"turn","amount":1})
+        for _ in range(2):lab.step()
+        lab.command({"action":"turn","amount":1})
         self.assertEqual(s["pending"]["a"]["facing"],[-1,0])
         self.assertEqual(s["pending"]["a"]["spin"],2)
         hp=hunt.state(lab.w)["beast_hp"]

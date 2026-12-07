@@ -31,6 +31,8 @@ class Lab:
         self.move_sprint=False
         self.move_deadline=0
         self.move_attack_ticks=0
+        self.pack_revision=0
+        self.pack_notice=""
         s["responsive"]=True
         s["hostile"]={}
         if lobby:carry.setup(self.w,s,self.actor)
@@ -69,7 +71,10 @@ class Lab:
             self.__init__(lobby=self.lobby_mode);self.seq=old_seq
             return True
         if v=="enter" and self.in_lobby:return self.enter(a.get("scenario"))
-        if v=="pack" and self.in_lobby and isinstance(a.get("id"),str) and (a.get("container") is None or isinstance(a.get("container"),str)):return carry.transfer(self.w,s,self.actor,a["id"],a.get("container"))
+        if v=="pack" and self.in_lobby and isinstance(a.get("id"),str) and (a.get("container") is None or isinstance(a.get("container"),str)):
+            ok=carry.transfer(self.w,s,self.actor,a["id"],a.get("container"))
+            self.pack_revision+=1;self.pack_notice="已移動物品" if ok else "無法移動：夾層容量不足或物品無效"
+            return ok
         if self.in_lobby:return False
         if v=="start":
             self.started=True;return True
@@ -112,7 +117,7 @@ class Lab:
             if self.actor in s["pending"] and self.actor in magic.init(s)["casting"]:self.parallel_ticks+=1
     def snapshot(self):
         w=self.w;s=sc.state(w);h=hunt.state(w);m=magic.init(s);c=w.characters[self.actor];self.seq+=1
-        return {"seq":self.seq,"tick":s["tick"],"started":self.started,"lobby":self.in_lobby,"scenario":self.scenario,"catalog":lab_catalog.catalog(w,self.actor) if self.in_lobby else {},"carry":carry.view(w,s,self.actor),"rotation":s.get("rotation",{}).get(self.actor,{}).get("quarters",0),"rotation_risk":sc.rotation_risk(s,self.actor),"special_ready":self.scenario!="none" and special.eligible(w,s,self.actor),"special":s.get("special_attempt",{}).get(self.actor),"parallel_ticks":self.parallel_ticks,"move_attack_ticks":self.move_attack_ticks,"actor":self.actor,"people":[{"id":cid,"name":w.characters[cid].name,"tile":p,"facing":s["facing"].get(cid,[1,0]),"hp":w.characters[cid].hp,"hostile":s["hostile"].get(cid)==self.actor,"intent":("反擊／追擊" if s["hostile"].get(cid) in s["positions"] else "迎戰" if w.characters[cid].skills.get("blade",0)>=40 else "避難"),"pending":s["pending"].get(cid),"guard":s["guard"].get(cid,0)>s["tick"],"flash":s["flash"].get(cid,{}).get("text","")} for cid,p in s["positions"].items()],
+        return {"seq":self.seq,"tick":s["tick"],"started":self.started,"lobby":self.in_lobby,"scenario":self.scenario,"catalog":lab_catalog.catalog(w,self.actor) if self.in_lobby else {},"carry":carry.view(w,s,self.actor),"pack_revision":self.pack_revision,"pack_notice":self.pack_notice,"rotation":s.get("rotation",{}).get(self.actor,{}).get("quarters",0),"rotation_risk":sc.rotation_risk(s,self.actor),"special_ready":self.scenario!="none" and special.eligible(w,s,self.actor),"special":s.get("special_attempt",{}).get(self.actor),"parallel_ticks":self.parallel_ticks,"move_attack_ticks":self.move_attack_ticks,"actor":self.actor,"people":[{"id":cid,"name":w.characters[cid].name,"tile":p,"facing":s["facing"].get(cid,[1,0]),"hp":w.characters[cid].hp,"hostile":s["hostile"].get(cid)==self.actor,"intent":("反擊／追擊" if s["hostile"].get(cid) in s["positions"] else "迎戰" if w.characters[cid].skills.get("blade",0)>=40 else "避難"),"pending":s["pending"].get(cid),"guard":s["guard"].get(cid,0)>s["tick"],"flash":s["flash"].get(cid,{}).get("text","")} for cid,p in s["positions"].items()],
         "hp":c.hp,"stamina":c.stamina,"max_stamina":c.max_stamina,"mana":c.mana,"max_mana":c.attributes["MANA_CAP"],"beast":s["beast"],"beast_hp":h["beast_hp"],"beast_max":75,"beast_flash":s["flash"].get("beast",{}).get("text",""),"swing":s["swing"],"target":s["target"],"locked":bool(s["locks"].get(self.actor)),"queue":[x["verb"] for x in sc.queued(w,self.actor)],"stage":sc.status(w,self.actor),"move_intent":list(self.move_intent) if s["tick"]<self.move_deadline else [0,0],"cast":m["casting"].get(self.actor),"magic_queue":m["queue"].get(self.actor,[]),"effects":m["effects"].get(self.actor,{}),"magic_note":m["notice"].get(self.actor,""),"terrain":[list(p) for p in sorted(sc.terrain(w))],"corpses":s["corpses"],"drops":[{"id":o["id"],"tile":o["tile"],"label":o["label"]} for o in w.objects.values() if o["location"]==WILD and o["state"]=="dropped" and "tile" in o],"note":self.note}
 def serve(port,ready_file=None):
     lab=Lab(lobby=True)

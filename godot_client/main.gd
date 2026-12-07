@@ -35,6 +35,8 @@ var binding_buttons:Dictionary={}
 var settings_path="user://skill_keys.cfg"
 var last_spin_at=0.0
 var carry_signature=""
+var display_facing=0.0
+var facing_initialized=false
 
 func _ready():
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -214,6 +216,10 @@ func build_carry():
 	summary.text="總負重 %.1f / %.1f｜超額負擔 %.0f%%" % [data.get("load",0),data.get("capacity",0),100*data.get("burden",0)]
 	summary.add_theme_font_size_override("font_size",22)
 	detail_list.add_child(summary)
+	var message=Label.new()
+	message.text=str(snapshot.get("pack_notice",""))
+	message.add_theme_font_size_override("font_size",18)
+	detail_list.add_child(message)
 	for bag in data.get("containers",[]):
 		var label=Label.new()
 		label.text="%s｜自身重量 %.1f｜夾層 %.1f / %.1f｜%s受擊可能掉落" % [bag["name"],bag["weight"],bag["used"],bag["capacity"],"背面" if bag["side"]=="rear" else "正面"]
@@ -232,14 +238,15 @@ func build_carry():
 		choose.item_selected.connect(pack_item.bind(item["id"],choices))
 func pack_item(index:int,id:String,choices:Array):
 	send_command({"action":"pack","id":id,"container":choices[index]})
-func enter_arena(mode:String):
+func enter_arena(mode:String)->bool:
 	if not bindings.valid():
-		refresh_binding_rows();return
+		refresh_binding_rows();return false
 	if not smoke and not bindings.save_file(settings_path):
-		binding_warning.text="無法儲存鍵位設定。";return
+		binding_warning.text="無法儲存鍵位設定。";return false
 	capture_id=""
 	send_command({"action":"enter","scenario":mode})
 	get_viewport().gui_release_focus()
+	return true
 
 func pixel_sprite(rows: Array, colors: Dictionary) -> ImageTexture:
 	var img = Image.create_empty(rows[0].length(),rows.size(),false,Image.FORMAT_RGBA8)
@@ -307,13 +314,14 @@ func _process(delta):
 			incoming = incoming.slice(end+1)
 			if parsed is Dictionary:
 				if snapshot.get("terrain",[])!=parsed.get("terrain",[]):terrain_layer.queue_redraw()
-				if int(parsed.get("tick",0))<int(snapshot.get("tick",0)):drawn.clear()
+				if int(parsed.get("tick",0))<int(snapshot.get("tick",0)) or parsed.get("lobby",false)!=snapshot.get("lobby",true):
+					drawn.clear();facing_initialized=false
 				snapshot = parsed
 				lobby_panel.visible=bool(snapshot.get("lobby",false))
 				if lobby_panel.visible and not lobby_loaded:
 					select_tab(current_tab);lobby_loaded=true
 				elif not lobby_panel.visible:lobby_loaded=false
-				var new_carry=str(snapshot.get("carry",{}))
+				var new_carry=str(snapshot.get("carry",{}))+":"+str(snapshot.get("pack_revision",0))
 				if lobby_panel.visible and current_tab=="道具" and new_carry!=carry_signature:select_tab("道具")
 				carry_signature=new_carry
 				last_snapshot_at = clock
@@ -333,6 +341,10 @@ func _process(delta):
 			var id = person["id"]
 			var target = tile(person["tile"])
 			drawn[id] = drawn.get(id,target).lerp(target,minf(1.0,delta*14))
+			if id==snapshot["actor"]:
+				var direction=Vector2(person["facing"][0],person["facing"][1])
+				if not facing_initialized:display_facing=direction.angle();facing_initialized=true
+				display_facing=lerp_angle(display_facing,direction.angle(),minf(1.0,delta*16))
 		if snapshot.get("beast")!=null:
 			var target = tile(snapshot["beast"])
 			drawn["beast"] = drawn.get("beast",target).lerp(target,minf(1.0,delta*14))
@@ -362,17 +374,19 @@ func _process(delta):
 			select_tab("技能")
 			bindings.assign("guard",KEY_J)
 			select_tab("人物")
-			if current_tab!="技能" or bindings.action_for(KEY_J)!="":get_tree().quit(8);return
+			if current_tab!="技能" or bindings.action_for(KEY_J)!="" or enter_arena("solo"):get_tree().quit(8);return
 			bindings.assign("guard",0)
 			if not bindings.valid():get_tree().quit(9);return
 			bindings.assign("guard",KEY_L)
+			bindings.assign("hunt_heavy",KEY_H)
+			if bindings.action_for(KEY_K)!="" or bindings.action_for(KEY_H)!="hunt_heavy":get_tree().quit(11);return
 			select_tab("道具")
 			if detail_list.get_child_count()<3:get_tree().quit(10);return
 			enter_arena("solo")
 		if smoke and not snapshot.get("lobby",true) and not smoke_sent:
 			smoke_sent=true
 			var key=InputEventKey.new()
-			key.pressed=true;key.physical_keycode=KEY_K
+			key.pressed=true;key.physical_keycode=KEY_H
 			_unhandled_key_input(key)
 			send_command({"action":"move_intent","direction":[-1,0]})
 			key.physical_keycode=KEY_1
@@ -441,8 +455,13 @@ func _draw():
 		var hostile:bool=person.get("hostile",false)
 		if is_hero:
 			draw_arc(p+Vector2(0,9),12,0,TAU,20,Color("#ffe09a"),2)
-			var face=Vector2(person["facing"][0],person["facing"][1])
+			var face=Vector2.from_angle(display_facing)
 			draw_line(p+face*10,p+face*20,Color("#fff0bc"),3)
+			var quarters=int(snapshot.get("rotation",0))
+			if quarters!=0:
+				var sign_dir=1 if quarters>0 else -1
+				draw_arc(p,25,display_facing-sign_dir*1.9,display_facing,18,Color("#f6cd82"),3,true)
+				draw_line(p+face*13,p+face*27,Color("#fff0bc"),3,true)
 		elif hostile or person["hp"]<100:
 			bar(p+Vector2(-12,-29),24,person["hp"],100,Color("#df8978") if hostile else Color("#bfc98b"))
 		if is_hero or hostile:
@@ -505,7 +524,8 @@ func _draw():
 		text_at(Vector2(175,151),prompt,24,Color("#ffe09a"))
 		var remaining_total=maxi(0,int(attempt["deadline"])-int(snapshot["tick"]))
 		text_at(Vector2(175,185),"完成 %d / 3　剩餘 %.1f 秒" % [i,remaining_total*.1],20)
-		var fraction=clampf(float(remaining_total)/maxf(1,float(attempt["deadline"])-float(attempt["start"])),0,1)
+		var smooth_remaining=maxf(0,float(remaining_total)-minf(1,(clock-last_snapshot_at)*10))
+		var fraction=clampf(smooth_remaining/maxf(1,float(attempt["deadline"])-float(attempt["start"])),0,1)
 		bar(Vector2(175,204),405,fraction,1,Color("#ed675a") if fraction<.3 else Color("#efc36f"))
 	elif snapshot.get("special_ready",false):
 		text_at(Vector2(36,505),bindings.label("sequence")+" 迴旋破勢    "+bindings.label("rhythm")+" 節奏爆發｜可發動",20,Color("#ffe09a"))

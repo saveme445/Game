@@ -70,6 +70,9 @@ def turn(w,cid,amount):
     old=tuple(s["facing"].get(cid,(1,0)))
     c=w.characters[cid]
     if c.stamina<2:return False
+    # Rotation has a real speed, not a key-repeat multiplier.
+    if s["tick"]<s.setdefault("turn_ready",{}).get(cid,0):return False
+    s["turn_ready"][cid]=s["tick"]+2
     c.stamina-=2;s["last_action"][cid]=s["tick"]
     momentum=s.setdefault("rotation",{}).setdefault(cid,{"quarters":0,"last":s["tick"]})
     if s["tick"]-momentum["last"]>5 and cid not in s["pending"]:momentum["quarters"]=0
