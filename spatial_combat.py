@@ -79,7 +79,7 @@ def set_facing(w,cid,direction):
         old=tuple(s["facing"].get(cid,direction))
         s["facing"][cid]=list(direction)
         pending=s["pending"].get(cid)
-        if s.get("responsive") and pending:
+        if s.get("responsive") and pending and pending.get("verb") not in ranged.SPECS:
             pending["facing"]=list(direction)
 def turn(w,cid,amount):
     s=state(w)
@@ -325,6 +325,8 @@ def execute(w,cid,verb,direction=None):
         facing=s["facing"].get(cid,[1,0])
         c.stamina-=cost
         s["pending"][cid]={"due":t+windup,"style":"heavy" if verb=="hunt_heavy" else "normal","origin":list(s["positions"][cid]),"facing":list(facing),"reach":reach,"power":power,"wide":wide or verb in ("hunt_heavy","sweep") or n==2,"chain":n+1 if verb=="hunt_strike" else 0,"spin":0,"weapon":weapon,"verb":verb,"paid_stamina":cost}
+        if verb in ranged.SPECS and s.get("terrain_v2"):
+            s["pending"][cid]["shot_profile"]=ranged.prepare(w,s,cid,s["pending"][cid])
         if verb=="sniper_shot" and s.get("duel_field"):
             import duel_field
             # Concealment is evaluated before the pending attack becomes visible.

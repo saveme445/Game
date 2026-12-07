@@ -90,8 +90,12 @@ def perceive(w,s,cid,v):
     v["attack_preview"]=[r for r in v["attack_preview"] if r["actor"] not in hidden]
     v["visual_events"]=[r for r in v["visual_events"] if r["actor"] not in hidden]
     v["projectiles"]=[r for r in v.get("projectiles",[]) if visible(s,p,r["tile"],vis)]
-    v["last_seen"]={k:list(q) for k,q in memory.items() if k in hidden}
+    v["last_seen"]={**v.get("last_seen",{}),**{k:list(q) for k,q in memory.items() if k in hidden}}
     return v
+
+def arc_height(profile,step):
+    u=max(0,min(1,step/max(1,profile["length"])))
+    return profile["start_z"]+(profile["end_z"]-profile["start_z"])*u+4*profile["arc"]*u*(1-u)
 
 def view(s,p):
     # Compact viewport metadata; no 125k-cell serialization.

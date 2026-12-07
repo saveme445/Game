@@ -282,7 +282,7 @@ class Lab:
             sc.tick(self.w,self.actor)
             if self.scenario!="none":special.tick(self.w,s)
             if self.actor in s["pending"] and self.actor in magic.init(s)["casting"]:self.parallel_ticks+=1
-    def snapshot(self):
+    def snapshot(self,render=False):
         w=self.w;s=sc.state(w);h=hunt.state(w);m=magic.init(s);c=w.characters[self.actor];self.seq+=1
         import combat_presentation as fx
         key=(tuple(sorted(m["known"].get(self.actor,[]))),bool(s.get("lab_price_v2")))
@@ -300,10 +300,10 @@ class Lab:
         "hp":c.hp,"stamina":c.stamina,"max_stamina":c.max_stamina,"mana":c.mana,"max_mana":c.attributes["MANA_CAP"],"beast":s["beast"],"beast_hp":h["beast_hp"],"beast_max":arena_monsters.profile(s)["hp"],"beast_flash":s["flash"].get("beast",{}).get("text",""),"swing":s["swing"],"target":s["target"],"locked":bool(s["locks"].get(self.actor)),"queue":[x["verb"] for x in sc.queued(w,self.actor)],"stage":sc.status(w,self.actor),"move_intent":list(self.move_intent) if s["tick"]<self.move_deadline else [0,0],"cast":m["casting"].get(self.actor),"magic_queue":m["queue"].get(self.actor,[]),"combo_options":magic.combo_view(s,self.actor),"fusion_options":magic.fusion.options(s,self.actor),"research":self.research,"discovery":self.discovery,"research_nodes":__import__("magic_research").catalog(m["known"].get(self.actor,[])),"training":s.get("practice_counts",{}).get(self.actor,{}),"technique_levels":{k:v for k,v in c.skills.items() if k.startswith("technique_")},"fusion_fields":magic.fusion.view(s),"effects":m["effects"].get(self.actor,{}),"magic_note":m["notice"].get(self.actor,""),"physical_fields":__import__("magic_physics").view(s),"typed_magic_fields":magic.composition.view(s),"terrain":[list(p) for p in sorted(sc.terrain(w))],"corpses":s["corpses"],"drops":[{"id":o["id"],"tile":o["tile"],"label":o["label"]} for o in w.objects.values() if o["location"]==WILD and o["state"]=="dropped" and "tile" in o],"note":self.note}
         if s.get("terrain_v2") and self.actor in s["positions"]:
             import battle_terrain
-            if self.observer=="off":
-                result=battle_terrain.perceive(w,s,self.actor,result)
+            if self.observer=="off":result=battle_terrain.perceive(w,s,self.actor,result)
+            if render or self.observer=="off":
                 p=s["positions"][self.actor];data=battle_terrain.view(s,p)
-                data["fog"]=[[x,y] for x,y,z,k in data["cells"] if not battle_terrain.visible(s,p,(x,y),c.effective("VIS"))]
+                data["fog"]=[[x,y] for x,y,z,k in data["cells"] if not battle_terrain.visible(s,p,(x,y),c.effective("VIS"))] if self.observer=="off" else []
                 result["terrain_view"]=data
         return result
 
@@ -359,7 +359,7 @@ def serve(port,ready_file=None,smoke_fixture=False,save_dir=None,model="basic",r
                     session=chapter if chapter is not None else lab
                     if not replay:session.step()
                     replay_send=False
-                    payload=(json.dumps(session.snapshot(),ensure_ascii=True,separators=(",",":"))+"\n").encode()
+                    payload=(json.dumps((session.snapshot(render=True) if session is lab else session.snapshot()),ensure_ascii=True,separators=(",",":"))+"\n").encode()
                     try:
                         # A short read-poll interval is not a safe send deadline on Windows.
                         conn.settimeout(2.0)

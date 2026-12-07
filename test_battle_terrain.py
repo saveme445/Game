@@ -27,3 +27,8 @@ class TerrainTests(unittest.TestCase):
         self.assertNotIn("b",[r["id"] for r in pvp_duel.view(l,"a")["people"]])
         self.assertIn("a",[r["id"] for r in pvp_duel.view(l,"b")["people"]])
         for _ in range(10):l.step()
+    def test_arc_end_and_cover(self):
+        p={"length":20,"start_z":11.7,"end_z":1,"arc":5}
+        self.assertAlmostEqual(bt.arc_height(p,0),11.7)
+        self.assertAlmostEqual(bt.arc_height(p,20),1)
+        self.assertGreater(bt.arc_height(p,10),(11.7+1)/2)
