@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "engine": "eaf61cb716009c6a202337d51ed2f2a4075451a1",
+  "run": 47868167307,
+  "pairs": 21,
+  "results": {
+    "same": 18,
+    "old_wins": 4,
+    "new_wins": 3,
+    "better": 2,
+    "worse": 1
+  },
+  "events": {
+    "magic": 103,
+    "strike": 259,
+    "hit": 102,
+    "defeat": 9,
+    "interrupt": 34,
+    "arrow_release": 148,
+    "dodge": 44,
+    "guard": 2,
+    "perfect_guard": 1,
+    "block": 2
+  },
+  "selected": {
+    "role": "spellblade",
+    "opponent": "sniper",
+    "result": "timeout",
+    "events": {
+      "arrow_release": 2,
+      "magic": 10,
+      "guard": 1,
+      "strike": 22,
+      "hit": 2,
+      "perfect_guard": 1,
+      "block": 1,
+      "dodge": 22
+    }
+  },
+  "promoted": false,
+  "reflection": "Overly strict openings eliminated commitment use; area spells did not release in these fixtures. Need opportunity-window learning rather than unconditional or prohibited use."
+}

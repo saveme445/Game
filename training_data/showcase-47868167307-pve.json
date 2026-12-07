@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "engine": "eaf61cb716009c6a202337d51ed2f2a4075451a1",
+  "run": 47868167307,
+  "pairs": 21,
+  "results": {
+    "same": 19,
+    "old_wins": 16,
+    "new_wins": 15,
+    "worse": 2
+  },
+  "events": {
+    "monster_windup": 147,
+    "strike": 174,
+    "hit": 188,
+    "defeat": 10,
+    "guard": 13,
+    "block": 12,
+    "armor_break": 1,
+    "magic": 59,
+    "silent_cast": 4,
+    "interrupt": 1,
+    "dodge": 25,
+    "arrow_release": 56
+  },
+  "selected": {
+    "role": "vanguard",
+    "opponent": "sentinel",
+    "result": "timeout",
+    "events": {
+      "monster_windup": 18,
+      "strike": 13,
+      "hit": 7,
+      "guard": 2,
+      "block": 2,
+      "armor_break": 1
+    }
+  },
+  "promoted": false,
+  "reflection": "Overly strict openings eliminated commitment use; area spells did not release in these fixtures. Need opportunity-window learning rather than unconditional or prohibited use."
+}

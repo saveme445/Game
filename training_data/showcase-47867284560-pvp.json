@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "engine": "3b16fa86a15dd17e72b00f26490a4a18469113e3",
+  "run": 47867284560,
+  "pairs": 21,
+  "results": {
+    "same": 12,
+    "old_wins": 4,
+    "new_wins": 3,
+    "worse": 7,
+    "better": 2
+  },
+  "events": {
+    "magic": 106,
+    "strike": 252,
+    "hit": 137,
+    "defeat": 9,
+    "commit_start": 36,
+    "commit_beat": 59,
+    "commit_release": 12,
+    "commit_fail": 24,
+    "interrupt": 21,
+    "arrow_release": 148,
+    "dodge": 22,
+    "guard": 3,
+    "perfect_guard": 3,
+    "commit_hit": 2
+  },
+  "selected": {
+    "role": "spellblade",
+    "opponent": "sniper",
+    "result": "timeout",
+    "events": {
+      "arrow_release": 2,
+      "magic": 9,
+      "guard": 3,
+      "strike": 6,
+      "hit": 3,
+      "perfect_guard": 3,
+      "commit_start": 5,
+      "commit_beat": 15,
+      "commit_release": 5,
+      "commit_hit": 2
+    }
+  },
+  "promoted": false,
+  "reflection": "Aggressive special attempts lower win rate; completion is not hit, use observed openings."
+}

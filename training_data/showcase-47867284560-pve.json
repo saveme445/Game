@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "engine": "3b16fa86a15dd17e72b00f26490a4a18469113e3",
+  "run": 47867284560,
+  "pairs": 21,
+  "results": {
+    "better": 3,
+    "old_wins": 16,
+    "new_wins": 14,
+    "worse": 7,
+    "same": 11
+  },
+  "events": {
+    "monster_windup": 173,
+    "commit_start": 60,
+    "commit_beat": 111,
+    "commit_release": 28,
+    "strike": 141,
+    "hit": 211,
+    "commit_hit": 19,
+    "commit_fail": 32,
+    "defeat": 9,
+    "magic": 57,
+    "guard": 12,
+    "block": 12,
+    "interrupt": 1,
+    "dodge": 25,
+    "silent_cast": 2,
+    "arrow_release": 56
+  },
+  "selected": {
+    "role": "vanguard",
+    "opponent": "sentinel",
+    "result": "win",
+    "events": {
+      "monster_windup": 12,
+      "commit_start": 12,
+      "commit_beat": 36,
+      "commit_release": 12,
+      "strike": 12,
+      "hit": 12,
+      "commit_hit": 12,
+      "defeat": 1
+    }
+  },
+  "promoted": false,
+  "reflection": "Aggressive special attempts lower win rate; completion is not hit, use observed openings."
+}
