@@ -16,3 +16,6 @@ Godot chapter entry and contextual action panel, real world map, save/load, spee
 
 ## dev.12e
 Full ordinary-command engine replay added as a gate, with death and survival expected. No direct clock/HP/position edits; verify CI result. Godot entry and save/load smoke passed on dev.12d. Full visual replay and real-model isolation still pending.
+
+## dev.12f
+Optional asynchronous local Ollama bridge added with bounded pending work and generation checks. Default basic mode and mock tests; real installed model quality and timeout isolation are still unverified. Do not claim full native playtest or release.

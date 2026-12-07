@@ -6,11 +6,16 @@ from map_world import MapWorld,PLACES
 from scenario_tree import start
 import alpha_story,hunt,night_world,manor,walk_scene as ws,spatial_combat as sc
 import lab_catalog,carry_combat as carry,basic_agent,equipment_model as gear
+from chapter_ai import NPCJobs
+from agent import grounded_choices
+NPC_ALLOWED={"eat","rest","sleep","harvest","sow","buy","sell","gather","pick_up","move","wait","talk","give","promise","learn_night","attack"}
 
 LABELS={"move":"前往","talk":"交談","manor_serve":"接受勞役","manor_refuse":"拒絕勞役","farm":"開墾","sow":"播種","harvest":"收成","buy":"購買","sell":"出售","pay_tax":"繳納糧稅","gather":"採集","pick_up":"拾取","inspect":"查看","sleep":"睡覺","use":"使用","eat":"進食","rest":"休息","wake":"結束休息／工作","learn_night":"學習夜間知識","parcel_recover":"帶走糧袋","parcel_return":"歸還糧袋","parcel_keep":"打開糧袋"}
 class Chapter:
-    def __init__(self,save_dir=None,seed=42):
+    def __init__(self,save_dir=None,seed=42,jobs=None):
         self.actor="a";self.save_dir=Path(save_dir) if save_dir else None
+        self.jobs=jobs or NPCJobs();self.jobs.invalidate()
+        self.dialog_history=[];self.last_reply="";self.ai_error=""
         self.w=start(seed,480);alpha_story.enable_extended(self.w);sc.enable(self.w)
         self.w.realtime=True
         self.local={};self.ticks=0;self.seq=0;self.speed=1;self.intent=(0,0);self.deadline=0;self.sprint=False
@@ -103,11 +108,50 @@ class Chapter:
         if e["ok"] and base["action"]=="talk":
             target=base["target"]
             if self.w.current_activity(target)=="awake":
-                reply=basic_agent.reply(self.w.observe(target),self.actor,text)["reply"]
-                self.w.act(target,{"action":"talk","target":self.actor,"text":reply})
-                self.notice=self.w.characters[target].name+"："+reply+"（規則式對話）"
+                self.dialog_history.append({"speaker":self.hero.name,"text":text})
+                obs=self.w.observe(target)
+                ctx={"location":self.hero.location,"speaker":self.hero.name,"text":text,"recent":self.dialog_history[-8:]}
+                if self.jobs.submit("dialog",target,obs,ctx):
+                    self.last_reply="對方正在思考…";self.notice=self.last_reply
+                else:self.fallback_reply(target,text)
         if e["ok"]:self.sync_location()
         return e["ok"]
+    def fallback_reply(self,target,text):
+        reply=basic_agent.reply(self.w.observe(target),self.actor,text)["reply"]
+        self.deliver_reply(target,reply,"規則式對話")
+    def deliver_reply(self,target,reply,mode):
+        if not isinstance(reply,str) or not reply.strip():return
+        reply=reply.strip()[:240]
+        e=self.w.act(target,{"action":"talk","target":self.actor,"text":reply})
+        if e["ok"]:
+            self.dialog_history.append({"speaker":self.w.characters[target].name,"text":reply})
+            self.last_reply=self.w.characters[target].name+"："+reply+"（"+mode+"）"
+            self.notice=self.last_reply
+    def feasible_npc(self,cid,a):
+        if not isinstance(a,dict) or a.get("action") not in NPC_ALLOWED:return False
+        proposal={k:v for k,v in a.items() if k!="text"}
+        if a["action"] in ("talk","promise") and (not isinstance(a.get("text"),str) or not a["text"].strip() or len(a["text"])>240):return False
+        return any(x["action"]==proposal for x in grounded_choices(self.w.observe(cid)))
+    def poll_ai(self):
+        for kind,cid,ctx,result,error in self.jobs.poll():
+            c=self.w.characters.get(cid)
+            if c is None or c.hp<=0 or c.location!=ctx["location"] or self.w.current_activity(cid)!="awake":continue
+            if kind=="dialog":
+                if self.dialog!=cid or self.hero.hp<=0 or self.hero.location!=c.location:continue
+                scene=self.scene()
+                if not ws.adjacent(self.position(),scene["people"].get(cid)):continue
+                if error or not isinstance(result,dict):
+                    self.ai_error=error or "InvalidReply";self.fallback_reply(cid,ctx["text"])
+                elif result.get("speak") and isinstance(result.get("text"),str):self.deliver_reply(cid,result["text"],"Ollama")
+                elif isinstance(result.get("reply"),str) and result["reply"]:self.deliver_reply(cid,result["reply"],"Ollama")
+                else:self.last_reply="對方選擇沉默";self.notice=self.last_reply
+            elif cid!=self.dialog and not self.combat():
+                a=result.get("action") if isinstance(result,dict) else None
+                if error:
+                    self.ai_error=error
+                    a=basic_agent.decide(self.w.observe(cid))["action"]
+                if self.feasible_npc(cid,a):self.npc_plans[cid]=a
+                else:self.npc_ready[cid]=self.w.minute+5
     def move(self):
         if self.hero.hp<=0 or self.w.current_activity(self.actor)!="awake" or self.dialog:return
         if self.intent==(0,0) or self.ticks>=self.deadline:return
@@ -128,10 +172,15 @@ class Chapter:
             if w.minute<self.npc_ready.get(cid,0):continue
             a=self.npc_plans.get(cid)
             if not a:
+                if self.jobs.enabled:
+                    self.jobs.submit("decision",cid,w.observe(cid),{"location":c.location})
+                    continue
                 a=basic_agent.decide(w.observe(cid))["action"]
                 if a["action"] not in {"eat","rest","sleep","harvest","sow","buy","gather","move","wait"}:
                     self.npc_ready[cid]=w.minute+5;continue
                 self.npc_plans[cid]=a
+            if self.jobs.enabled and not self.feasible_npc(cid,a):
+                self.npc_plans.pop(cid,None);self.npc_ready[cid]=w.minute+5;continue
             if c.location==self.hero.location:
                 scene=self.scene();p=scene["people"].get(cid)
                 if p is None:continue
@@ -140,13 +189,17 @@ class Chapter:
                     if n!=p:
                         sc.move(w,cid,n[0]-p[0],n[1]-p[1]);continue
                     self.npc_plans.pop(cid,None);self.npc_ready[cid]=w.minute+5;continue
+            if a["action"]=="attack":
+                target=a.get("target");s=self.spatial()
+                if cid in s["positions"] and target in s["positions"]:s["hostile"][cid]=target
+                self.npc_plans.pop(cid,None);self.npc_ready[cid]=w.minute+5;continue
             old=c.location;e=w.act(cid,a);self.npc_plans.pop(cid,None)
             self.npc_ready[cid]=w.minute+max(5,e["minutes"])
             if c.location!=old:self.local[cid]=[c.location,list(ws.spawn_for(w,cid,old))]
     def step(self):
         if self.hero.hp<=0:
             hunt.update(self.w);night_world.update(self.w);return
-        self.ticks+=1;self.sync_location();self.move()
+        self.ticks+=1;self.sync_location();self.poll_ai();self.move()
         sc.tick(self.w,self.actor)
         if self.hero.hp<=0:
             hunt.update(self.w);night_world.update(self.w);return
@@ -192,6 +245,7 @@ class Chapter:
             if local[self.actor][0]!=w.characters[self.actor].location:raise ValueError("scene")
         except (OSError,ValueError,KeyError,TypeError):
             self.notice="無可用存檔或存檔格式錯誤";return False
+        self.jobs.invalidate();self.dialog_history=[];self.last_reply=""
         self.w=w;self.w.realtime=True;self.local=local;self.ticks=ticks;self.last_location=self.hero.location
         self.scene_corpses=raw.get("scene_corpses",{});self.pursuit_started=raw.get("pursuit_started",False)
         self.intent=(0,0);self.sprint=False;self.dialog=None;self.npc_ready={};self.npc_plans={};self.last_move=-10
@@ -242,4 +296,4 @@ class Chapter:
         import settlement
         economy=settlement.view(w,self.actor)
         fields={"allocated":sum(settlement.owner_at(w,p)==self.actor for p in settlement.PLOTS),"cultivated":len(economy["owned_plots"]),"coins":economy["coins"],"seed":economy["seed"],"tax":economy["tax"]}
-        return {"gear":gear.view(w,s,self.actor),"fields":fields,"seq":self.seq,"tick":self.ticks,"lobby":False,"started":True,"scenario":"chapter","chapter":True,"location":c.location,"place":PLACES[c.location],"minute":w.minute,"phase":h["phase"],"dawn_result":h["dawn_result"],"returned":self.actor in h["returned"],"objective":alpha_story.objective(w),"notice":self.notice,"activity":w.current_activity(self.actor),"hunger":c.hunger,"speed":1 if combat else self.speed,"combat":combat,"night_form":night_world.form(w) if c.location==WILD else None,"actor":self.actor,"people":people,"objects":objs,"doors":[{"tile":list(p),"label":PLACES[d],"open":d in w.destinations(self.actor)} for d,p in scene["doors"].items()],"choices":self.choices(),"hp":c.hp,"stamina":c.stamina,"max_stamina":c.max_stamina,"mana":c.mana,"max_mana":c.attributes["MANA_CAP"],"beast":s["beast"] if beast_visible else None,"beast_hp":h["beast_hp"],"beast_max":75,"beast_flash":s["flash"].get("beast",{}).get("text",""),"swing":s["swing"] if beast_visible else None,"target":s["target"] if combat else None,"locked":bool(s["locks"].get(self.actor)) if combat else False,"queue":[x["verb"] for x in sc.queued(w,self.actor)],"stage":sc.status(w,self.actor) if w.current_activity(self.actor)=="awake" else w.current_activity(self.actor),"move_intent":list(self.intent) if self.ticks<self.deadline else [0,0],"cast":None,"magic_queue":[],"effects":{},"magic_note":"","rotation":sc.attack_rotation(s,self.actor),"rotation_risk":sc.rotation_risk(s,self.actor),"terrain":[list(p) for p in sorted(sc.terrain(w))] if combat else [],"corpses":s["corpses"],"drops":[o for o in objs if o["state"]=="dropped"],"carry":carry.view(w,s,self.actor),"profile":lab_catalog.profile(c),"catalog":{}}
+        return {"ai_mode":self.jobs.model,"ai_pending":len(self.jobs.pending),"ai_error":self.ai_error,"dialogue_reply":self.last_reply,"gear":gear.view(w,s,self.actor),"fields":fields,"seq":self.seq,"tick":self.ticks,"lobby":False,"started":True,"scenario":"chapter","chapter":True,"location":c.location,"place":PLACES[c.location],"minute":w.minute,"phase":h["phase"],"dawn_result":h["dawn_result"],"returned":self.actor in h["returned"],"objective":alpha_story.objective(w),"notice":self.notice,"activity":w.current_activity(self.actor),"hunger":c.hunger,"speed":1 if combat else self.speed,"combat":combat,"night_form":night_world.form(w) if c.location==WILD else None,"actor":self.actor,"people":people,"objects":objs,"doors":[{"tile":list(p),"label":PLACES[d],"open":d in w.destinations(self.actor)} for d,p in scene["doors"].items()],"choices":self.choices(),"hp":c.hp,"stamina":c.stamina,"max_stamina":c.max_stamina,"mana":c.mana,"max_mana":c.attributes["MANA_CAP"],"beast":s["beast"] if beast_visible else None,"beast_hp":h["beast_hp"],"beast_max":75,"beast_flash":s["flash"].get("beast",{}).get("text",""),"swing":s["swing"] if beast_visible else None,"target":s["target"] if combat else None,"locked":bool(s["locks"].get(self.actor)) if combat else False,"queue":[x["verb"] for x in sc.queued(w,self.actor)],"stage":sc.status(w,self.actor) if w.current_activity(self.actor)=="awake" else w.current_activity(self.actor),"move_intent":list(self.intent) if self.ticks<self.deadline else [0,0],"cast":None,"magic_queue":[],"effects":{},"magic_note":"","rotation":sc.attack_rotation(s,self.actor),"rotation_risk":sc.rotation_risk(s,self.actor),"terrain":[list(p) for p in sorted(sc.terrain(w))] if combat else [],"corpses":s["corpses"],"drops":[o for o in objs if o["state"]=="dropped"],"carry":carry.view(w,s,self.actor),"profile":lab_catalog.profile(c),"catalog":{}}

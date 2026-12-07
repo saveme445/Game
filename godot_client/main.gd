@@ -43,6 +43,7 @@ var hud_draw_count=0
 var chapter_panel:PanelContainer
 var chapter_list:VBoxContainer
 var chapter_draft:LineEdit
+var chapter_reply:Label
 var chapter_open=false
 var dialogue_target=""
 var chapter_smoke_stage=0
@@ -236,6 +237,10 @@ func chapter_choose(action:Dictionary):
 		chapter_draft.max_length=240
 		chapter_draft.add_theme_font_size_override("font_size",22)
 		chapter_list.add_child(chapter_draft)
+		chapter_reply=Label.new()
+		chapter_reply.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		chapter_reply.add_theme_font_size_override("font_size",20)
+		chapter_list.add_child(chapter_reply)
 		chapter_draft.text_submitted.connect(chapter_say)
 		var submit=Button.new()
 		submit.text="送出訊息"
@@ -249,6 +254,7 @@ func chapter_say(value:String):
 	if value.strip_edges()=="" or dialogue_target=="":return
 	send_command({"action":"chapter_action","value":{"action":"talk","target":dialogue_target,"text":value}})
 	chapter_draft.clear()
+	if is_instance_valid(chapter_reply):chapter_reply.text="訊息已送出…"
 func panel_style(bg:String,border:String)->StyleBoxFlat:
 	var s=StyleBoxFlat.new()
 	s.bg_color=Color(bg)
@@ -566,6 +572,8 @@ func _process(delta):
 						if not death_at.has(cid):death_at[cid]=clock
 					if parsed.get("beast_hp",0)<=0 and snapshot.get("beast_hp",0)>0 and parsed.get("scenario")!="rival":death_at["beast"]=clock
 				snapshot = parsed
+				if chapter_open and dialogue_target!="" and is_instance_valid(chapter_reply):
+					chapter_reply.text=str(snapshot.get("dialogue_reply",""))
 				if snapshot.get("lobby",false):
 					profile_title.text=str(snapshot.get("profile",{}).get("name","Alden"))+"  /  戰鬥測試人物"
 					profile_summary.text="生命 %.0f / 100    體力 %.0f / %.0f    魔力 %.0f / %.0f" % [snapshot["hp"],snapshot["stamina"],snapshot["max_stamina"],snapshot["mana"],snapshot["max_mana"]]
@@ -900,6 +908,8 @@ func draw_chapter_hud():
 	text_at(Vector2(764,359),"F6 儲存 / F7 讀取",16)
 	text_at(Vector2(764,385),"F8 時間速度",17)
 	text_at(Vector2(764,415),"F5 返回主選單",17)
+	text_at(Vector2(764,447),"AI：規則式" if snapshot.get("ai_mode","basic")=="basic" else "AI：本地模型",16,Color("#a8bdb6"))
+	if str(snapshot.get("ai_error",""))!="":text_at(Vector2(764,470),"模型曾逾時／失敗",15,Color("#e5aa8a"))
 	draw_rect(Rect2(24,31,918,48),Color("#172126"))
 	text_at(Vector2(24,50),str(snapshot.get("objective","")).substr(0,49),17,Color("#efd39b"))
 	text_at(Vector2(24,74),str(snapshot.get("notice","")).substr(0,52),17)
