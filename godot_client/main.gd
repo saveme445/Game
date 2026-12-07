@@ -1262,7 +1262,9 @@ func draw_combat_label(p:Vector2,message:String,col:Color,offset:float):
 	text_at(Vector2(x,y),message,17,col)
 func _draw():
 	demo_drawn_actors=0;demo_draw_tick=int(snapshot.get("tick",-1))
-	text_at(Vector2(24,30),"CLAUSUS  /  Godot 戰鬥實驗場",24,Color("#efd39b"))
+	draw_rect(Rect2(0,0,960,76),Color("#101c25"))
+	draw_line(Vector2(24,72),Vector2(942,72),Color("#c5a775"),1)
+	text_at(Vector2(24,30),"CLAUSUS  /  戰鬥實驗場",24,Color("#efd39b"))
 	text_at(Vector2(24,58),status_line,17)
 	if snapshot.is_empty() or snapshot.get("lobby",false):return
 	if not snapshot.get("started",false):
@@ -1338,7 +1340,16 @@ func _draw():
 		var is_hero:bool=id==snapshot["actor"]
 		var tex:Texture2D=sprites["hero"] if is_hero else sprites["npc"]
 		draw_rect(Rect2(p+Vector2(-10,8),Vector2(20,4)),Color("#26342c"))
-		draw_texture_rect(tex,Rect2(p-Vector2(15,21),Vector2(30,30)),false)
+		var hit_age=10.0
+		for evt in snapshot.get("visual_events",[]):
+			if evt.get("actor")==id and evt.get("kind")=="hit":hit_age=minf(hit_age,(float(snapshot["tick"])-float(evt["tick"]))*0.1)
+		var impact=maxf(0,1-hit_age/.22)
+		var face_vec=Vector2(person["facing"][0],person["facing"][1])
+		var recoil=-face_vec*impact*3
+		draw_texture_rect(tex,Rect2(p+recoil-Vector2(15,21),Vector2(30,30)),false,Color.WHITE.lerp(Color("#ffb6a3"),impact*.65))
+		var phase=1.0
+		if person.get("pending")!=null:phase=clampf(1-(float(person["pending"]["due"])-float(snapshot["tick"]))/8,0,1)
+		fx.weapon(self,p+recoil,face_vec,str(person.get("weapon_kind","unarmed")),phase,Color("#efcb88") if is_hero else Color("#dd8b83"))
 		demo_drawn_actors+=1
 		var hostile:bool=person.get("hostile",false)
 		if is_hero:
@@ -1386,7 +1397,11 @@ func _draw():
 		if event.get("origin")==null or not in_view(tile(event["origin"])):continue
 		var age=(float(snapshot["tick"])-float(event["tick"]))*0.1
 		if not snapshot.get("observer_paused",false):age+=minf(.1,clock-last_snapshot_at)
-		fx.event(self,event,tile(event["origin"]),age,CELL)
+		fx.event(self,event,tile(event["origin"]),age,CELL,Vector2(view_origin))
+		var reward_labels={"perfect_guard":"完美格擋","block":"格擋","perfect_dodge":"極限閃避","backstab":"背襲","armor_break":"破甲","commit_hit":"承諾戰技命中","commit_release":"戰技完成","commit_fail":"戰技中斷","silent_cast":"無詠唱","defeat":"擊倒"}
+		if reward_labels.has(event["kind"]) and age<.8:
+			var col=Color("#7de6f5") if event["kind"] in ["perfect_guard","block","perfect_dodge"] else Color("#ffdb85")
+			draw_combat_label(tile(event["origin"]),reward_labels[event["kind"]],col,-45-age*18)
 	for zone in snapshot.get("support_zones",[]):
 		var center=tile(zone["tile"])
 		if in_view(center):draw_arc(center,float(zone["radius"])*CELL,0,TAU,32,Color("#ba9ce8"),2,true)
@@ -1469,6 +1484,11 @@ func _draw():
 		text_at(Vector2(175,151),prompt,24,Color("#ffe09a"))
 		var remaining_total=maxi(0,int(attempt["deadline"])-int(snapshot["tick"]))
 		text_at(Vector2(175,185),"完成 %d / 3　剩餘 %.1f 秒" % [i,remaining_total*.1],20)
+		for j in range(3):
+			var center=Vector2(466+j*37,172)
+			draw_circle(center,14,Color("#d6b36d") if j<i else Color("#2d3d48"))
+			draw_arc(center,15,0,TAU,24,Color("#f8dfa4") if j==i else Color("#8c8b83"),2,true)
+			text_at(center+Vector2(-5,5),str(attempt["pattern"][j]),15,Color("#18222b") if j<i else Color("#f2e4c8"))
 		var smooth_remaining=maxf(0,float(remaining_total)-minf(1,(clock-last_snapshot_at)*10))
 		var fraction=clampf(smooth_remaining/maxf(1,float(attempt["deadline"])-float(attempt["start"])),0,1)
 		bar(Vector2(175,204),405,fraction,1,Color("#ed675a") if fraction<.3 else Color("#efc36f"))

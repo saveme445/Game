@@ -1,0 +1,67 @@
+name: Combat showcase and advanced AI paired trials
+on:
+  push:
+    branches: ['dev/alpha11-combat-showcase']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  train:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [pve,pvp]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest -v test_showcase test_cast_modes test_combat_replay test_parallel_magic
+      - run: python showcase_trials.py --mode ${{ matrix.mode }} --out showcase
+      - uses: actions/upload-artifact@v4
+        with:
+          name: showcase-${{ matrix.mode }}
+          path: showcase/
+  render:
+    needs: train
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: showcase-*
+          path: tapes
+      - run: |
+          python prepare_fonts.py
+          python -m pip install Pillow imageio-ffmpeg
+          curl -fL --retry 2 https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path godot_client --editor --import --quit
+      - run: |
+          set -euo pipefail
+          mkdir -p frames gallery
+          FFMPEG=$(python -c 'import imageio_ffmpeg;print(imageio_ffmpeg.get_ffmpeg_exe())')
+          for mode in pvp pve; do
+            xvfb-run -a python launch_godot_lab.py --godot /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --logs "captures/$mode" --replay-file "tapes/showcase-$mode/$mode.gz" --replay-render
+            d=$(find "captures/$mode" -type f -name replay-0000.png -printf '%h\n' | head -n1)
+            test -n "$d"
+            for f in "$d"/replay-*.png; do cp "$f" "frames/$mode-${f##*replay-}"; done
+            "$FFMPEG" -loglevel error -framerate 10 -i "frames/$mode-%04d.png" -vf 'pad=ceil(iw/2)*2:ceil(ih/2)*2' -c:v libx264 -pix_fmt yuv420p -movflags +faststart "gallery/$mode.mp4"
+          done
+          python verify_combat_frames.py frames gallery
+      - uses: actions/upload-artifact@v4
+        with:
+          name: showcase-rendered
+          path: gallery/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: showcase-logs
+          path: captures/**/*.log

@@ -95,30 +95,31 @@ func ring(canvas:Node2D,center:Vector2,cast:Dictionary,t:float,_font:Font):
 			canvas.draw_arc(pos,9,0,TAU*progress,20,col,1.5,true)
 			glyph(canvas,pos,node,col)
 		layer_index+=1
-func event(canvas:Node2D,e:Dictionary,origin:Vector2,age:float,cell:float):
-	if age<0 or age>.65:return
+func event(canvas:Node2D,e:Dictionary,origin:Vector2,age:float,cell:float,view_origin:Vector2=Vector2.ZERO):
+	if age<0 or age>.8:return
+	var fade=clampf(1-age/.8,0,1)
 	var k=str(e["kind"])
 	var face=Vector2(e.get("facing",[1,0])[0],e.get("facing",[1,0])[1])
 	if k=="strike":
 		var a=face.angle()
 		var r=cell*float(e["reach"])
 		var col=Color("#ffe0a0") if e["heavy"] else Color("#edf4dc")
-		col.a=1-age/.65
+		col.a=maxf(0,1-age/.8)
 		var verb=str(e.get("verb","hunt_strike"))
-		if verb in ["thrust","long_thrust","quick_cut","close_slash"]:
+		if verb in ["thrust","long_thrust","spear_lunge","spear_stop","quick_cut","close_slash","dagger_backcut","staff_jab"]:
 			canvas.draw_line(origin+face*8,origin+face*r,col,3 if verb in ["thrust","long_thrust"] else 2,true)
 		elif verb=="staff_circle":canvas.draw_arc(origin,r,0,TAU,24,col,3,true)
 		else:canvas.draw_arc(origin,r,a-1.1+age,a+.8+age,20,col,5 if e["heavy"] or verb=="great_cleave" else 3,true)
 		for q in e["cells"]:
-			var p=Vector2(24,86)+Vector2(q[0]+.5,q[1]+.5)*cell
-			canvas.draw_circle(p,4+age*10,Color(col,.35*(1-age/.65)))
+			var p=Vector2(24,86)+(Vector2(q[0]+.5,q[1]+.5)-view_origin)*cell
+			canvas.draw_circle(p,4+age*10,Color(col,.35*(maxf(0,1-age/.8))))
 	elif k=="magic":
 		var col=tint(str(e["spell"]))
-		col.a=1-age/.65
+		col.a=maxf(0,1-age/.8)
 		var cells:Array=e.get("cells",[])
 		if not cells.is_empty():
 			for q in cells:
-				var center=Vector2(24,86)+Vector2(q[0]+.5,q[1]+.5)*cell
+				var center=Vector2(24,86)+(Vector2(q[0]+.5,q[1]+.5)-view_origin)*cell
 				canvas.draw_rect(Rect2(center-Vector2(10,10),Vector2(20,20)),Color(col,.12))
 				if e["spell"] in ["ember","frost","frost_lance"]:
 					canvas.draw_line(center-face*8,center+face*8,col,4,true)
@@ -126,12 +127,58 @@ func event(canvas:Node2D,e:Dictionary,origin:Vector2,age:float,cell:float):
 				elif e["spell"]=="ice_floor":canvas.draw_polyline(PackedVector2Array([center+Vector2(-8,4),center+Vector2(0,-8),center+Vector2(8,4)]),col,2,true)
 		else:canvas.draw_arc(origin,12+age*30,0,TAU,32,col,2,true)
 	elif k=="hit":
-		var c=Color(1,.85,.53,1-age/.65)
+		var c=Color(1,.85,.53,fade)
+		var heavy=bool(e.get("heavy",false))
+		canvas.draw_circle(origin,13+age*24,Color(c,fade*.16))
+		canvas.draw_arc(origin,8+age*38,0,TAU,32,Color(c,fade*.7),3 if heavy else 1.5,true)
 		for i in range(6):
 			var d=Vector2.from_angle(i*TAU/6)
 			canvas.draw_line(origin+d*(3+age*16),origin+d*(9+age*23),c,2,true)
-	elif k=="guard":canvas.draw_arc(origin,19+age*8,0,TAU,24,Color(0.65,0.9,1,1-age/.65),2,true)
+	elif k=="guard":canvas.draw_arc(origin,19+age*8,0,TAU,24,Color(0.65,0.9,1,maxf(0,1-age/.8)),2,true)
 	elif k=="dodge":
 		var dest=Vector2(e["destination"][0]-e["origin"][0],e["destination"][1]-e["origin"][1])*cell
-		for i in range(3):canvas.draw_circle(origin+dest*(i/3.0),7,Color(0.7,0.85,0.95,.25*(1-age/.65)))
-	elif k=="interrupt":canvas.draw_arc(origin,22+age*12,0,TAU,24,Color(1,.4,.4,1-age/.65),2,true)
+		for i in range(3):canvas.draw_circle(origin+dest*(i/3.0),7,Color(0.7,0.85,0.95,.25*(maxf(0,1-age/.8))))
+	elif k=="interrupt":canvas.draw_arc(origin,22+age*12,0,TAU,24,Color(1,.4,.4,maxf(0,1-age/.8)),2,true)
+
+	elif k in ["block","perfect_guard","perfect_dodge","backstab","armor_break","commit_start","commit_beat","commit_release","commit_hit","commit_fail","defeat","silent_cast","monster_windup"]:
+		var col=Color("#7de6f5") if k in ["block","perfect_guard","perfect_dodge"] else Color("#ff817d") if k in ["backstab","commit_fail","monster_windup"] else Color("#c5adff") if k=="silent_cast" else Color("#ffdb85")
+		col.a=fade
+		var radius=12+age*55
+		canvas.draw_arc(origin,radius,0,TAU,48,col,3,true)
+		canvas.draw_arc(origin,radius+7,0,TAU,48,Color(col,fade*.35),1.5,true)
+		for i in range(10):
+			var d=Vector2.from_angle(i*TAU/10+float(e.get("serial",0))*.17)
+			canvas.draw_line(origin+d*(radius*.65),origin+d*(radius+7),col,2,true)
+		if k=="backstab":
+			for sign_dir in [-1,1]:
+				var d=Vector2(1,sign_dir).normalized()
+				canvas.draw_line(origin-d*26,origin+d*26,Color(col,fade),4,true)
+		if k=="armor_break":
+			for i in range(6):
+				var d=Vector2.from_angle(i*TAU/6)
+				var p=origin+d*radius
+				canvas.draw_colored_polygon(PackedVector2Array([p+d*7,p+d.rotated(2)*5,p+d.rotated(-2)*5]),col)
+		if k=="commit_beat":
+			for i in range(int(e.get("index",1))):
+				canvas.draw_circle(origin+Vector2((i-1)*11,-25),4,col)
+func weapon(canvas:Node2D,p:Vector2,face:Vector2,kind:String,phase:float,team:Color):
+	if kind=="unarmed":return
+	var hand=p+face*8+Vector2(0,-4)
+	var length=18.0
+	match kind:
+		"greatsword":length=30
+		"spear":length=34
+		"dagger":length=13
+		"staff":length=25
+		"bow":length=20
+	var d=face.rotated(-.75*(1-phase))
+	var tip=hand+d*length
+	if kind=="bow":
+		var side=d.rotated(PI/2)
+		canvas.draw_polyline(PackedVector2Array([hand+side*10,hand+d*7,hand-side*10,hand+side*10]),Color("#d5af76"),2,true)
+	else:
+		canvas.draw_line(hand,tip,Color("#1b232b"),6 if kind=="greatsword" else 4,true)
+		canvas.draw_line(hand,tip,Color("#bca37f") if kind in ["staff","spear"] else Color("#e6eced"),3 if kind=="greatsword" else 2,true)
+		if kind=="spear":canvas.draw_line(tip-d*7,tip,Color("#e6eced"),4,true)
+		if kind=="staff":canvas.draw_circle(tip,3,team)
+		if kind in ["short_sword","greatsword","dagger"]:canvas.draw_line(hand+d.rotated(PI/2)*4,hand-d.rotated(PI/2)*4,team,2,true)
