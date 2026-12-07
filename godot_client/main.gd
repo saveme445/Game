@@ -220,6 +220,28 @@ func close_chapter_panel():
 	dialogue_target=""
 	send_command({"action":"dialog","target":null})
 	get_viewport().gui_release_focus()
+func show_training_panel():
+	chapter_open=true
+	chapter_panel.show()
+	send_command({"action":"move_intent","direction":[0,0]})
+	for child in chapter_list.get_children():
+		chapter_list.remove_child(child);child.queue_free()
+	var title=Label.new()
+	title.text="戰鬥技巧實踐紀錄"
+	title.add_theme_font_size_override("font_size",24)
+	chapter_list.add_child(title)
+	var names={"hunt_strike":"普通攻擊","hunt_heavy":"蓄力重擊","quick_cut":"迅擊","thrust":"突刺","sweep":"橫掃","guard":"方向格擋","hunt_evade":"有效閃避"}
+	var counts:Dictionary=snapshot.get("training",{})
+	var levels:Dictionary=snapshot.get("technique_levels",{})
+	for key in names:
+		var line=Label.new()
+		line.text="%s｜有效練習 %d 次｜熟練 %.4f / 100" % [names[key],int(counts.get(key,0)),float(levels.get("technique_"+key,0))]
+		line.add_theme_font_size_override("font_size",18)
+		chapter_list.add_child(line)
+	var note=Label.new()
+	note.text="只在實際命中、格擋或閃避時記錄；空按不算。實驗場不會修改正式人物。"
+	note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	chapter_list.add_child(note)
 func show_research_panel():
 	chapter_open=true
 	research_active=true
@@ -688,6 +710,10 @@ func _input(event):
 func _unhandled_key_input(event):
 	if not event is InputEventKey or not event.pressed or event.echo: return
 	var code = event.physical_keycode
+	if code==KEY_I and not snapshot.get("chapter",false) and not snapshot.get("lobby",true):
+		if chapter_open:close_chapter_panel()
+		else:show_training_panel()
+		return
 	if code==KEY_F10 and not snapshot.get("chapter",false):
 		if chapter_open:close_chapter_panel()
 		else:show_research_panel()

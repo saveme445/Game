@@ -11,7 +11,7 @@ class Page(HTMLParser):
         if tag=="img":self.images.append((d.get("src"),d.get("alt")))
 class WebsiteTests(unittest.TestCase):
     def test_local_assets_and_anchors(self):
-        pages=list(ROOT.glob("*.html"));self.assertEqual(len(pages),16)
+        pages=list(ROOT.glob("*.html"));self.assertEqual(len(pages),18)
         for file in pages:
             p=Page();p.feed(file.read_text(encoding="utf-8"))
             for href in p.links:
@@ -36,3 +36,6 @@ class WebsiteTests(unittest.TestCase):
         self.assertEqual(stored,build())
         js=(ROOT/"variants.js").read_text(encoding="utf-8").strip()
         self.assertEqual(json.loads(js.removeprefix("window.CLAUSUS_VARIANTS=").removesuffix(";")),stored)
+        import magic_research as research
+        js=(ROOT/"research-data.js").read_text(encoding="utf-8").strip()
+        self.assertEqual(json.loads(js.removeprefix("window.CLAUSUS_RESEARCH=").removesuffix(";")),research.public_data())
