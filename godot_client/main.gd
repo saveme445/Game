@@ -1295,6 +1295,9 @@ func _draw():
 		var age=(float(snapshot["tick"])-float(event["tick"]))*0.1
 		if not snapshot.get("observer_paused",false):age+=minf(.1,clock-last_snapshot_at)
 		fx.event(self,event,tile(event["origin"]),age,CELL)
+	for snare in snapshot.get("traps",[]):
+		var p=tile(snare["tile"])
+		if in_view(p):draw_arc(p,9,0,TAU,16,Color("#b7a1ed"),2,true)
 	for arrow in snapshot.get("projectiles",[]):
 		var p=tile(arrow["tile"])
 		if not in_view(p):continue
@@ -1320,7 +1323,7 @@ func _draw():
 	draw_line(Vector2(764,184),Vector2(930,184),Color("#465760"))
 	text_at(Vector2(764,211),"下一個戰技",18,Color("#efd39b"))
 	var labels={"hunt_strike":"普攻","hunt_heavy":"重擊","guard":"防禦","hunt_evade":"閃避","enchant":"附魔","ward":"防護屏障","disrupt":"干擾","ember":"火矢","frost":"霜縛","mend":"微光治癒","vigor":"回息","stride":"輕風步","focus":"凝神","quick_cut":"迅擊","thrust":"突刺","sweep":"橫掃","fire_source":"火源產生","gas_flow":"氣體流動","energy_transfer":"能量傳導","magic_circle":"魔法陣","amplify":"增幅","compress":"濃縮","reshape":"形變"}
-	labels["bow_shot"]="瞄準射擊";labels["bow_power"]="蓄力射擊";labels["bow_quick"]="迅射"
+	labels["sniper_shot"]="決勝射擊";labels["bow_shot"]="瞄準射擊";labels["bow_power"]="蓄力射擊";labels["bow_quick"]="迅射"
 	if snapshot.get("build",{}).get("kit")=="bow":text_at(Vector2(764,197),"箭矢 "+str(snapshot.get("ammo",0)),16,Color("#f5d299"))
 	var y=238
 	if snapshot.get("queue",[]).is_empty():text_at(Vector2(764,y),"—",17,Color("#81969a"))

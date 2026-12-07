@@ -24,6 +24,7 @@ def configure(lab,build_a="spellblade",build_b="archer",policy_a="baseline",poli
     s["sniper_actors"]=[cid for cid,preset in (("a",build_a),("b",build_b)) if preset=="sniper"]
     long=opening in ("long","long_offset")
     if long:
+        s["duel_field"]=True;s["trap_charges"]={"a":2,"b":2};s["traps"]=[]
         import arena_grid
         s["arena_size"]=list(arena_grid.LARGE);s["range_v2"]=True;s["arena_terrain"]=arena_grid.obstacles()
     pos={"near":([11,9],[16,9]),"far":([5,9],[22,9]),"offset":([8,6],[21,11]),"long":([185,125],[305,125]),"long_offset":([185,112],[305,135])}[opening]
@@ -45,6 +46,9 @@ def view(lab,cid):
         v=lab.snapshot()
         # Never give a policy the other policy's private planning state.
         for k in ("duel","observer_plan","tactical_audit","tactical_context"):v.pop(k,None)
+        if sc.state(lab.w).get("duel_field"):
+            import duel_field
+            return duel_field.percept(lab.w,sc.state(lab.w),cid,deepcopy(v))
         return deepcopy(v)
     finally:
         for k,x in old.items():setattr(lab,k,x)
@@ -57,6 +61,10 @@ def step(lab):
         lanes,note=lab_observer.plan(v,style)
         if duel["policies"][cid]=="utility":
             lanes,note,_=lab_tactical.select(v,style,lanes,note);lanes,note=role_tactics.apply(v,lanes,note,style)
+        if s.get("duel_field"):
+            import duel_field
+            if duel["policies"][cid]=="utility":lanes,note=duel_field.augment(v,lanes,note)
+            elif not any(x["hostile"] for x in v["people"]):lanes,note=duel_field.search(v)
         plans[cid]=lanes;duel["notes"][cid]=note
     order=("a","b") if s["tick"]%2==0 else ("b","a")
     duel["last"]=[]
@@ -70,10 +78,16 @@ def step(lab):
                 elif verb=="magic":ok=magic.submit(w,s,cid,a["spell"])
                 elif verb=="magic_fusion":ok=magic.fusion_submit(w,s,cid,a["spell"])
                 elif verb=="shadow_step":ok=sc.shadow_step(w,s,cid)
+                elif verb=="place_snare":
+                    import duel_field
+                    ok=duel_field.place(w,s,cid)
                 else:ok=sc.submit(w,cid,verb,a.get("direction",s["facing"].get(cid)))
                 key=verb+(":"+a["spell"] if "spell" in a else "")
                 (duel["actions"] if ok else duel["rejected"])[cid][key]+=1
                 duel["last"].append({"actor":cid,"command":a,"accepted":ok})
     sc.tick(w,None)
+    if s.get("duel_field"):
+        import duel_field
+        duel_field.tick(w,s)
     lab.observer_actions=sum(sum(v for k,v in x.items() if k not in ("aim","move_intent")) for x in duel["actions"].values())
     lab.observer_note="A："+duel["notes"]["a"]+"｜B："+duel["notes"]["b"]
