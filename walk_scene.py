@@ -44,7 +44,7 @@ def interaction_tile(scene, action):
     verb=action.get("action")
     if verb=="move": return scene["doors"].get(action.get("destination"))
     if verb in ("inspect","gather","pick_up","use","sleep","sow","buy","sell","pay_tax","parcel_recover"): return scene["objects"].get(action.get("object_id"))
-    if verb in ("talk","promise","give","seize_food","attack","wake_other","manor_demand","manor_punish","manor_serve","manor_refuse","parcel_return","learn_night"): return scene["people"].get(action.get("target"))
+    if verb in ("talk","promise","give","seize_food","attack","wake_other","manor_demand","manor_punish","manor_serve","manor_refuse","parcel_return","learn_night","snatch_item"): return scene["people"].get(action.get("target"))
     if verb in ("farm","harvest"): return scene["field_gate"]
     return None
 
