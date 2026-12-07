@@ -2,15 +2,6 @@
 from skill_model import practice_gain
 import random
 
-def threat(c):
-    physical=.22*c.effective("STR")+.15*c.effective("DEX")+.13*c.effective("REF")+.10*c.effective("AGI")+.10*c.effective("CON")
-    skill=.22*max(c.skills.get("blade",0),c.skills.get("unarmed",0))
-    magic=.08*c.effective("MANA_OUT")*min(1,c.mana/max(1,c.attributes["MANA_CAP"]))
-    return (physical+skill+magic)*(.5+.5*c.hp/100)*(.6+.4*c.stamina/c.max_stamina)
-
-def choose_target(w,candidates):
-    return max(candidates,key=lambda cid:(threat(w.characters[cid]),cid),default=None)
-
 def hit(w,s,cid):
     c=w.characters[cid]
     if c.hp<=0 or c.location!="World/Wilderness": return 0
