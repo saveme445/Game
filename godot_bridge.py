@@ -78,6 +78,8 @@ class Lab:
             self.move_deadline=s["tick"]+4
             if tuple(d)!=(0,0) and not s["locks"].get(self.actor) and not s.get("manual_face",{}).get(self.actor):sc.set_facing(self.w,self.actor,d)
             return tuple(d)!=(0,0)
+        if v=="auto_face":
+            s.get("manual_face",{}).pop(self.actor,None);s["locks"].pop(self.actor,None);return True
         if v=="turn" and type(a.get("amount")) is int:return sc.turn(self.w,self.actor,a["amount"])
         if v=="aim" and isinstance(a.get("direction"),list):return sc.aim(self.w,self.actor,a["direction"])
         if v=="special" and self.scenario!="none" and isinstance(a.get("mode"),str):return special.begin(self.w,s,self.actor,a["mode"])

@@ -109,6 +109,39 @@ func select_tab(category:String):
 	for child in detail_list.get_children():
 		detail_list.remove_child(child)
 		child.queue_free()
+	if category=="天賦":
+		var tree:Array=snapshot.get("catalog",{}).get(category,[])
+		if tree.size()<3:return
+		var root_label=Label.new()
+		root_label.text="基本行動（已實作）\n"+str(tree[0]["detail"])
+		root_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		root_label.add_theme_font_size_override("font_size",20)
+		root_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		detail_list.add_child(root_label)
+		var branch_label=Label.new()
+		branch_label.text="↙                         ↘\n兩種擴展才能互斥，只能持有其中一種"
+		branch_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		branch_label.add_theme_font_size_override("font_size",20)
+		detail_list.add_child(branch_label)
+		var branches=HBoxContainer.new()
+		detail_list.add_child(branches)
+		for item in tree.slice(1):
+			var panel=PanelContainer.new()
+			panel.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+			branches.add_child(panel)
+			var col=VBoxContainer.new()
+			panel.add_child(col)
+			var name_label=Label.new()
+			name_label.text=item["name"]
+			name_label.add_theme_font_size_override("font_size",20)
+			name_label.add_theme_color_override("font_color",Color("#cbb5ed"))
+			col.add_child(name_label)
+			var explanation=Label.new()
+			explanation.text=item["detail"]
+			explanation.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+			explanation.add_theme_font_size_override("font_size",19)
+			col.add_child(explanation)
+		return
 	for item in snapshot.get("catalog",{}).get(category,[]):
 		var title=Label.new()
 		title.text=item["name"]
@@ -148,6 +181,8 @@ func _unhandled_key_input(event):
 		send_command({"action":"turn","amount":turns[code]});return
 	if aims.has(code):
 		send_command({"action":"aim","direction":aims[code]});return
+	if code==KEY_C:
+		send_command({"action":"auto_face"});return
 	if code==KEY_F or code==KEY_G:
 		send_command({"action":"special","mode":"sequence" if code==KEY_F else "rhythm"});return
 	var actions = {KEY_J:"hunt_strike",KEY_K:"hunt_heavy",KEY_L:"guard",KEY_SPACE:"hunt_evade",KEY_TAB:"lock",KEY_F5:"reset",KEY_ENTER:"start"}
@@ -213,14 +248,14 @@ func _process(delta):
 			select_tab("技能")
 			if detail_list.get_child_count()<2:get_tree().quit(6);return
 			select_tab("天賦")
-			if detail_list.get_child_count()<4:get_tree().quit(7);return
+			if detail_list.get_child_count()!=3:get_tree().quit(7);return
 			enter_arena("solo")
 		if smoke and not snapshot.get("lobby",true) and not smoke_sent:
 			smoke_sent=true
 			var key=InputEventKey.new()
 			key.pressed=true;key.physical_keycode=KEY_K
 			_unhandled_key_input(key)
-			send_command({"action":"move_intent","direction":[1,0]})
+			send_command({"action":"move_intent","direction":[-1,0]})
 			key.physical_keycode=KEY_1
 			_unhandled_key_input(key)
 			key.physical_keycode=KEY_E
@@ -312,6 +347,9 @@ func _draw():
 			bar(p+Vector2(-22,-25),44,snapshot["beast_hp"],snapshot["beast_max"],Color("#db815f"))
 			text_at(p+Vector2(-30,-32),"棘脊獵獸",16,Color("#f9c095"))
 		if swing!=null:text_at(p+Vector2(-20,34),str(swing.get("kind","撲擊"))+"！",17,Color("#ffb077"))
+		elif snapshot["beast_hp"]>0:
+			draw_arc(p+Vector2(0,8),18,0,TAU,20,Color("#d28a6e"),1.5)
+			if snapshot.get("target")==snapshot.get("actor"):text_at(p+Vector2(-23,35),"追擊你",17,Color("#ffb077"))
 		if str(snapshot.get("beast_flash",""))!="":text_at(p+Vector2(-10,-47),str(snapshot["beast_flash"]),18,Color("#ffdaaa"))
 	draw_rect(Rect2(752,86,190,432),Color("#1d2b30"))
 	text_at(Vector2(764,112),"人物狀態",21)
@@ -346,8 +384,9 @@ func _draw():
 			var remaining=int(attempt["start"])+8+10*i-int(snapshot["tick"])
 			prompt="下一拍 "+str(attempt["pattern"][i])+"｜"+("現在按！" if absi(remaining)<=2 else "%.1f 秒" % (remaining*.1))
 		text_at(Vector2(175,151),prompt,24,Color("#ffe09a"))
-		text_at(Vector2(175,185),"完成 %d / 3" % i,20)
+		var remaining_total=maxi(0,int(attempt["deadline"])-int(snapshot["tick"]))
+		text_at(Vector2(175,185),"完成 %d / 3　剩餘 %.1f 秒" % [i,remaining_total*.1],20)
 	elif snapshot.get("special_ready",false):
 		text_at(Vector2(36,505),"F 迴旋破勢    G 節奏爆發｜可發動",20,Color("#ffe09a"))
-	text_at(Vector2(24,580),"WASD 移動   Q/E 旋轉   方向鍵 面向   J/K 攻擊   L 防禦",18)
+	text_at(Vector2(24,580),"WASD 移動   Q/E 旋轉   方向鍵 面向   C 自動轉向   J/K 攻擊   L 防禦",18)
 	text_at(Vector2(24,609),"Space 閃避   1 附魔   2 防護屏障   3 干擾   F5 返回入口",18,Color("#c4b1ed"))

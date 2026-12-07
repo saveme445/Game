@@ -47,3 +47,17 @@ class LabEntry(unittest.TestCase):
             for _ in range(count):lab.step()
             self.assertTrue(lab.command({"action":v}))
         self.assertTrue(s["pending"]["a"]["special"])
+
+    def test_normal_npc_strike_has_no_faction_immunity(self):
+        lab=Lab(lobby=True);lab.command({"action":"enter","scenario":"group"})
+        s=sc.state(lab.w)
+        self.assertIn("b",s["positions"])
+        # A strike aimed at the beast still hits any person in its actual cells.
+        s["positions"]["a"]=[9,9];s["positions"]["b"]=[8,9]
+        s["beast"]=[10,9];s["ready"]["beast"]=1000
+        s["move_ready"]["a"]=1000;s["move_ready"]["b"]=1000
+        hp=lab.w.characters["a"].hp
+        self.assertTrue(sc.action(lab.w,"b","hunt_heavy",(1,0)))
+        for _ in range(8):lab.step()
+        self.assertLess(lab.w.characters["a"].hp,hp)
+        self.assertEqual(s["hostile"]["a"],"b")

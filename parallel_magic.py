@@ -10,7 +10,7 @@ def init(s):
     return s.setdefault("magic",{"known":{},"queue":{},"casting":{},"effects":{},"notice":{}})
 def capacity(c):return 25+.65*c.effective("FOC")+.10*c.effective("MANA_CTL")
 def physical_focus(s,cid):
-    return 30 if cid in s["pending"] else 15 if s["tick"]<s["ready"].get(cid,0) else 10 if s["tick"]<s["guard"].get(cid,0) else 0
+    return 30 if cid in s["pending"] or cid in s.get("special_attempt",{}) else 15 if s["tick"]<s["ready"].get(cid,0) else 10 if s["tick"]<s["guard"].get(cid,0) else 0
 def allow_physical(w,s,cid,verb):
     m=init(s);cast=m["casting"].get(cid)
     if not cast:return True

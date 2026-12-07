@@ -19,7 +19,7 @@ def press(w,s,cid,key):
     a=s.get("special_attempt",{}).get(cid)
     if not a:return False
     t=s["tick"];i=a["index"]
-    if key!=a["pattern"][i] or t>a["deadline"] or (a["mode"]=="rhythm" and abs(t-(a["start"]+8+10*i))>2):
+    if not allow_physical(w,s,cid,"hunt_heavy") or key!=a["pattern"][i] or t>a["deadline"] or (a["mode"]=="rhythm" and abs(t-(a["start"]+8+10*i))>2):
         fail(s,cid);return False
     a["index"]+=1
     if a["index"]==len(a["pattern"]):
