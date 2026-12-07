@@ -14,6 +14,7 @@ import carry_combat as carry
 import equipment_model as gear
 import arena_monsters
 import physical_techniques as tech
+import ranged_combat as ranged
 import arena_grid as grid
 dimensions=grid.dimensions
 
@@ -28,6 +29,8 @@ WEAPON_TECHNIQUES={"great_cleave":"greatsword","long_thrust":"spear","close_slas
 ATTACKS.update({"great_cleave":(16,9,19,2,1.15),"long_thrust":(12,6,13,4,1.05),"close_slash":(5,2,7,1,.9),"staff_circle":(10,5,12,1,.85)})
 ATTACKS.update({k:r[2:7] for k,r in tech.TECHNIQUES.items()})
 WEAPON_TECHNIQUES.update({k:r[0] for k,r in tech.TECHNIQUES.items()})
+ATTACKS.update(ranged.SPECS)
+WEAPON_TECHNIQUES.update({k:"bow" for k in ranged.SPECS})
 COMMANDS=(*ATTACKS,"guard","hunt_evade")
 QUEUE_MAX=4  # legacy Tk client only
 BUFFER_TICKS=3  # responsive Godot: final 300ms, one pending command
@@ -136,6 +139,7 @@ def attack_cells(origin,facing,reach,wide=False,size=(WIDTH,HEIGHT)):
     return {p for p in cells if legal(p,set(),size)}
 def pending_cells(w,s,cid,p):
     origin=s["positions"][cid] if s.get("responsive") else p["origin"]
+    if p.get("verb") in ranged.SPECS:return set(ranged.ray(w,s,cid,p))
     cells=attack_cells(origin,p.get("facing",[1,0]),p.get("reach",1),p.get("wide",False),dimensions(s))
     if p.get("special"):
         cells={(origin[0]+dx,origin[1]+dy) for dx in range(-2,3) for dy in range(-2,3) if 0<abs(dx)+abs(dy)<=2 and legal((origin[0]+dx,origin[1]+dy),set(),dimensions(s))}
@@ -211,6 +215,7 @@ def step_toward(start,target,blocked,size=(WIDTH,HEIGHT)):
 def move(w,cid,dx,dy,sprint=False):
     s=state(w)
     if not active(w) or cid not in s["positions"] or (dx,dy) not in DIRS:return False
+    if s["pending"].get(cid,{}).get("verb") in ranged.SPECS:return False
     t=s["tick"];c=w.characters[cid]
     if fusion.frozen(s,cid):return False
     if s.get("responsive"):
@@ -245,6 +250,7 @@ def move(w,cid,dx,dy,sprint=False):
     return True
 def available(w,cid,verb):
     s=state(w)
+    if verb in ATTACKS and ranged.equipped(w,s,cid) and verb not in ranged.SPECS:return False
     if verb in WEAPON_TECHNIQUES and not weapon_technique_allowed(w,s,cid,verb):return False
     return bool(active(w) and s and (s.get("chapter_scene") or s["beast"] is not None) and cid in s["positions"] and
                 verb in COMMANDS and w.characters[cid].hp>0 and
@@ -291,6 +297,8 @@ def execute(w,cid,verb,direction=None):
     if c.hp<=0 or w.current_activity(cid)!="awake" or not magic.allow_physical(w,s,cid,verb):return False
     if verb in WEAPON_TECHNIQUES and not weapon_technique_allowed(w,s,cid,verb):return False
     if verb in ATTACKS:
+        if ranged.equipped(w,s,cid) and verb not in ranged.SPECS:return False
+        if verb in ranged.SPECS and not ranged.ammo(w,cid):flash(s,cid,"箭矢不足");return False
         base,n=profile(s,cid,verb)
         cost,windup,recovery,reach,power,weapon,wide=gear.attack(w,s,cid,base)
         if cid=="a" and s.get("lab_custom_stats"):
@@ -300,6 +308,7 @@ def execute(w,cid,verb,direction=None):
         if s.get("lab_flow"):
             cost=tech.price(verb,cost)
             if verb in tech.TECHNIQUES:reach=tech.TECHNIQUES[verb][5];wide=tech.TECHNIQUES[verb][7]=="wide"
+            if verb in ranged.SPECS:cost=ranged.SPECS[verb][0];reach=ranged.SPECS[verb][3];wide=False
         if c.stamina<cost:flash(s,cid,"體力不足");return False
         if direction is not None:set_facing(w,cid,direction)
         if s["locks"].get(cid):s["facing"][cid]=list(direction_to(s["positions"][cid],s["beast"]))
@@ -408,6 +417,8 @@ def tick(w,player_id):
         c=w.characters[cid]
         if c.hp<=0 or cid not in s["positions"] or w.current_activity(cid)!="awake":continue
         if not gear.valid_attack(w,s,cid,p):flash(s,cid,"武器已不在手中");continue
+        if p.get("verb") in ranged.SPECS:
+            ranged.release(w,s,cid,p);continue
         facing=p.get("facing",[1,0])
         origin=s["positions"][cid] if s.get("responsive") else p["origin"]
         cells=pending_cells(w,s,cid,p)
@@ -461,6 +472,7 @@ def tick(w,player_id):
                 w.sync()
                 if not s.get("responsive"):
                     s["pending"].clear();s["buffer"].clear();return
+    if s.get("projectiles"):ranged.tick(w,s)
     swing=s["swing"]
     if swing and swing["due"]<=t:
         cells=beast_cells(s)

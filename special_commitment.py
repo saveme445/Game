@@ -3,6 +3,7 @@ import spatial_combat as sc
 from parallel_magic import allow_physical
 PATTERNS={"sequence":("J","K","L"),"rhythm":("J","L","K")}
 def eligible(w,s,cid):
+    if __import__("ranged_combat").equipped(w,s,cid):return False
     if cid not in s["positions"] or sc.busy(s,cid) or cid in s.get("special_attempt",{}) or w.characters[cid].stamina<20 or not allow_physical(w,s,cid,"hunt_heavy"):return False
     p=s["positions"][cid]
     return (w.settlement["hunt"]["beast_hp"]>0 and sc.distance(p,s["beast"])<=3) or any(k!=cid and sc.distance(p,q)<=3 for k,q in s["positions"].items())

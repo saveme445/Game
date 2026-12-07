@@ -8,7 +8,8 @@ WEAPONS={
  "spear":{"name":"長槍","reach":3,"cost":1.15,"time":1.2,"power":1.35,"wide":False},
  "greatsword":{"name":"大劍","reach":2,"cost":1.45,"time":1.4,"power":1.85,"wide":True},
  "dagger":{"name":"匕首","reach":1,"cost":.65,"time":.65,"power":.85,"wide":False},
- "staff":{"name":"法杖","reach":2,"cost":.9,"time":1.05,"power":.8,"wide":False}}
+ "staff":{"name":"法杖","reach":2,"cost":.9,"time":1.05,"power":.8,"wide":False},
+ "bow":{"name":"弓","reach":1,"cost":1.0,"time":1.0,"power":1.0,"wide":False}}
 ARMOR={"padded_coat":{"name":"厚布護衣","incoming":.78},"lab_coat":{"name":"布衣","incoming":.96}}
 def slots(s,cid):return s.setdefault("worn",{}).setdefault(cid,{})
 def object_for(w,s,cid,slot):

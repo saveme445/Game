@@ -5,9 +5,10 @@ PRESETS={
  "vanguard":{"STR":85,"END":85,"CON":80,"DEX":45,"AGI":40,"SPD":40,"FOC":35,"MANA_CAP":35,"MANA_OUT":30,"MANA_CTL":35},
  "skirmisher":{"STR":50,"END":65,"CON":45,"DEX":85,"AGI":85,"SPD":85,"FOC":50,"MANA_CAP":45,"MANA_OUT":45,"MANA_CTL":50},
  "arcanist":{"STR":30,"END":40,"CON":35,"DEX":45,"AGI":55,"SPD":55,"FOC":90,"MANA_CAP":100,"MANA_OUT":90,"MANA_CTL":90},
+ "archer":{"STR":35,"END":65,"CON":40,"DEX":90,"AGI":75,"SPD":80,"FOC":45,"MANA_CAP":25,"MANA_OUT":25,"MANA_CTL":30},
  "spellblade":{"STR":65,"END":65,"CON":60,"DEX":65,"AGI":65,"SPD":65,"FOC":75,"MANA_CAP":70,"MANA_OUT":65,"MANA_CTL":75}}
-LABELS={"vanguard":"重裝戰士","skirmisher":"敏捷游擊","arcanist":"純魔術師","spellblade":"魔武均衡"}
-KITS={"unarmed":"徒手","short_sword":"短劍","spear":"長槍","greatsword":"大劍","dagger":"匕首","staff":"法杖"}
+LABELS={"vanguard":"重裝戰士","skirmisher":"敏捷游擊","arcanist":"純魔術師","spellblade":"魔武均衡","archer":"純遠程弓手"}
+KITS={"unarmed":"徒手","short_sword":"短劍","spear":"長槍","greatsword":"大劍","dagger":"匕首","staff":"法杖","bow":"弓"}
 TALENTS={"none":"不配置","footwork":"步法：移動負重附加間隔減1","economy":"節制：物理出招體力成本約減15%","concentration":"專注：魔法專注容量+8"}
 def apply(c,values):
     if not isinstance(values,dict) or not values or not set(values)<=set(EDITABLE):return False
@@ -22,14 +23,18 @@ def view(c,lab):
 def kit(w,s,cid,kind):
     if kind not in KITS:return False
     # Only replace the explicitly spawned sandbox loadout, never player loot.
-    for oid in list(s.get("lab_kit_objects",[])):
+    fixtures=s.setdefault("lab_kit_by_actor",{})
+    for oid in list(fixtures.get(cid,s.get("lab_kit_objects",[]) if cid=="a" else [])):
         if oid in w.objects:del w.objects[oid]
         s.get("packed",{}).pop(oid,None)
-    s["lab_kit_objects"]=[]
+    fixtures[cid]=[]
+    if cid=="a":s["lab_kit_objects"]=fixtures[cid]
     gear.equip(w,s,cid,"weapon",None)
     if kind!="unarmed":
         oid=w.add(kind,None,"carried",owner=cid,label=KITS[kind])
-        s["lab_kit_objects"]=[oid]
+        fixtures[cid].append(oid)
         gear.equip(w,s,cid,"weapon",oid)
+        if kind=="bow":
+            for _ in range(24):fixtures[cid].append(w.add("arrow",None,"carried",owner=cid,label="箭矢"))
     w.sync()
     return True
