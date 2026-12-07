@@ -173,7 +173,7 @@ class MapWorld(World):
             target=action.get("target")
             other=self.characters[target].name if isinstance(target,str) and target in self.characters else ""
             remember(self.minds[actor],self.minute,action,outcome,other)
-            if action.get("action") in ("talk","give","promise","seize_food","attack","wake_other","manor_demand","manor_punish","manor_refuse","manor_serve","parcel_return") and isinstance(target,str) and target in self.minds:
+            if action.get("action") in ("talk","give","promise","seize_food","attack","wake_other","manor_demand","manor_punish","manor_refuse","manor_serve","parcel_return","snatch_item") and isinstance(target,str) and target in self.minds:
                 remember(self.minds[target],self.minute,action,outcome,self.characters[actor].name,"received")
         if self.settlement is not None:
             opp.update(self)
