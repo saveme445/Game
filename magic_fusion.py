@@ -82,7 +82,11 @@ def resolve(w,s,cid,k,power_nodes=0,duration_nodes=0):
         if victims:
             target=victims[0]
             if hit(w,s,cid,target,max(1,round(11*power)),pierce=True):
-                until=s["tick"]+18+3*duration_nodes
+                duration=18+3*duration_nodes
+                if target=="beast" and s.get("lab_training"):
+                    import arena_monsters
+                    duration=max(1,round(duration*arena_monsters.profile(s).get("freeze_factor",1)))
+                until=s["tick"]+duration
                 s.setdefault("frozen_until",{})[target]=until
                 s["move_ready"][target]=max(s["move_ready"].get(target,0),until)
                 sc.flash(s,target,"霜燼・冰縛")

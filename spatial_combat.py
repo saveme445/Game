@@ -516,8 +516,18 @@ def tick(w,player_id):
         s["patrol_index"]=idx;s["target"]=None
         blocked=terrain(w)|{tuple(v) for v in s["positions"].values()}
         s["beast"]=list(step_toward(s["beast"],route[idx],blocked));s["move_ready"]["beast"]=t+4
+    traits=arena_monsters.profile(s)
+    # Mobile species can reposition during recovery but cannot attack again
+    # before its existing cooldown; movement still respects freeze and terrain.
+    if traits.get("pursue_recovery") and candidates and not s["swing"] and t<s["ready"].get("beast",0) and t>=s["move_ready"].get("beast",0):
+        target=min(candidates,key=lambda cid:(distance(s["positions"][cid],s["beast"]),cid))
+        b=s["beast"];p=s["positions"][target]
+        blocked=terrain(w)|{tuple(v) for v in s["positions"].values()}
+        n=step_toward(b,p,blocked)
+        if tuple(b)!=n:s["beast_facing"]=list(direction_to(b,n));s["beast"]=list(n)
+        s["move_ready"]["beast"]=t+traits["speed"]
     if not s["swing"] and t>=s["ready"].get("beast",0) and candidates:
-        target=min(candidates,key=lambda cid:(distance(s["positions"][cid],s["beast"]),cid)) if s.get("arena_monster")=="stalker" else beast_species.choose_target(w,h["beast_species"],candidates)
+        target=min(candidates,key=lambda cid:(distance(s["positions"][cid],s["beast"]),cid)) if s.get("arena_monster") in ("stalker","spellhunter") else beast_species.choose_target(w,h["beast_species"],candidates)
         s["target"]=target;h["beast_target"]=target
         p=s["positions"][target];b=s["beast"]
         dist=distance(p,b);traits=arena_monsters.profile(s)

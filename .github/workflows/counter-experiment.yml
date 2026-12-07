@@ -1,0 +1,24 @@
+name: Combat counter experiment
+on:
+  push:
+    branches: ['experiment/combat-counter']
+permissions:
+  contents: read
+jobs:
+  counter:
+    runs-on: windows-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify experimental mechanics
+        run: python -m unittest -v test_counter_species test_combat_lanes test_magic_fusion test_lab_observer
+      - name: Run counter species and player loadout trials
+        run: python counter_experiment.py --out counter-traces
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: counter-traces
+          path: counter-traces/

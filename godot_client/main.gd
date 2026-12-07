@@ -199,7 +199,8 @@ func build_lobby():
 	monster_picker.add_item("棘脊獵獸")
 	monster_picker.add_item("重甲棘脊獵獸")
 	monster_picker.add_item("疾影裂爪獸")
-	monster_picker.item_selected.connect(func(i):send_command({"action":"lab_monster","id":["ridgeback","elder","stalker"][i]}))
+	monster_picker.add_item("斷流追獵獸")
+	monster_picker.item_selected.connect(func(i):send_command({"action":"lab_monster","id":["ridgeback","elder","stalker","spellhunter"][i]}))
 	column.add_child(monster_picker)
 	var observer_entries=HBoxContainer.new()
 	column.add_child(observer_entries)
@@ -920,7 +921,7 @@ func _process(delta):
 				if lobby_panel.visible and current_tab=="人物" and signature!=attribute_signature:select_tab("人物")
 				attribute_signature=signature
 				var monster_id=str(snapshot.get("monster_choice","ridgeback"))
-				if monster_picker!=null and monster_id!=monster_signature:monster_picker.select(maxi(0,["ridgeback","elder","stalker"].find(monster_id)))
+				if monster_picker!=null and monster_id!=monster_signature:monster_picker.select(maxi(0,["ridgeback","elder","stalker","spellhunter"].find(monster_id)))
 				monster_signature=monster_id
 				last_snapshot_at = clock
 				status_line = "已連線｜本地世界引擎"
@@ -1245,7 +1246,7 @@ func _draw():
 		var collapse=clampf((clock-float(death_at.get("beast",clock)))/.7,0,1) if snapshot["beast_hp"]<=0 else 0.0
 		var species=str(snapshot.get("monster_choice","ridgeback"))
 		var scale_factor=1.3 if species=="elder" else .82 if species=="stalker" else 1.0
-		var skin=Color("#bcc7dc") if species=="elder" else Color("#99d0bf") if species=="stalker" else Color.WHITE
+		var skin=Color("#bcc7dc") if species=="elder" else Color("#99d0bf") if species=="stalker" else Color("#b5a2e9") if species=="spellhunter" else Color.WHITE
 		draw_texture_rect(sprites["beast"],Rect2(p-Vector2(24,16-collapse*10)*scale_factor,Vector2(48,28-collapse*14)*scale_factor),false,skin.lerp(Color("#797477"),collapse))
 		if snapshot.get("locked"):draw_arc(p,28,0,TAU,24,Color("#eacb81"),2)
 		if snapshot["beast_hp"]>0:

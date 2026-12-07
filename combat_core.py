@@ -30,6 +30,9 @@ def beast_damage(w,s,cid,damage,kind="beast_strike"):
     if s["beast_hp"]<=0:return 0
     spatial=s.get("spatial",{})
     if spatial.get("lab_training") and kind=="beast_strike":damage=max(1,round(damage*(1-min(.4,spatial.get("beast_armor",0)/100))))
+    if spatial.get("lab_training") and kind=="magic_strike":
+        import arena_monsters
+        damage=max(1,round(damage*arena_monsters.profile(spatial).get("magic_factor",1)))
     damage=min(s["beast_hp"],damage)
     s["beast_hp"]-=damage
     if s["beast_hp"]==0 and not s.setdefault("beast_drops",[]):
