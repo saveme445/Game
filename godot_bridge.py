@@ -22,6 +22,8 @@ class Lab:
         self._tactical_catalog_key=None
         self._tactical_catalog=[]
         self.tactical_policy="utility"
+        from combat_bt import Board
+        self.bt_board=Board()
         self.combat_role="auto"
         self.duel=None
         from chapter_ai import NPCJobs
@@ -254,6 +256,9 @@ class Lab:
                 import lab_tactical
                 self.tactical_context=lab_tactical.context(view)
                 self.observer_plan,self.observer_note=lab_observer.plan(view,self.observer)
+                if self.tactical_policy=="bt":
+                    import combat_bt
+                    self.observer_plan,self.observer_note=combat_bt.plan(view,self.observer,self.bt_board)
                 if self.tactical_policy=="classic":
                     import classic_tactics
                     self.observer_plan,self.observer_note=classic_tactics.plan(view,self.observer)

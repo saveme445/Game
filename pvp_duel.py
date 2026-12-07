@@ -36,6 +36,8 @@ def configure(lab,build_a="spellblade",build_b="archer",policy_a="baseline",poli
     s["facing"]={"a":list(sc.direction_to(*pos)),"b":list(sc.direction_to(*pos[::-1]))}
     s["pending"].clear();s["buffer"].clear();s["ready"].clear();s["move_ready"].clear();s["guard"].clear();s["stagger"].clear();s["dodge"].clear()
     lab.duel={"builds":{"a":build_a,"b":build_b},"policies":{"a":policy_a,"b":policy_b},"notes":{},"actions":{"a":Counter(),"b":Counter()},"rejected":{"a":Counter(),"b":Counter()},"last":[]}
+    from combat_bt import Board
+    lab.bt_boards={cid:Board() for cid in ("a","b")}
     lab.kit=BUILDS[build_a];lab.combat_role=build_a;lab.observer="duel"
     w.sync()
     return lab
@@ -64,6 +66,9 @@ def step(lab):
     for cid in ("a","b"):
         v=view(lab,cid);style="blade" if duel["builds"][cid] in ("vanguard","archer","sniper","lancer") else "mixed"
         lanes,note=lab_observer.plan(v,style)
+        if duel["policies"][cid]=="bt":
+            import combat_bt
+            lanes,note=combat_bt.plan(v,style,lab.bt_boards[cid])
         if duel["policies"][cid]=="classic":
             import classic_tactics
             lanes,note=classic_tactics.plan(v,style)
@@ -71,7 +76,7 @@ def step(lab):
             lanes,note,_=lab_tactical.select(v,style,lanes,note);lanes,note=role_tactics.apply(v,lanes,note,style)
         if s.get("duel_field"):
             import duel_field
-            if duel["policies"][cid] in ("utility","classic"):lanes,note=duel_field.augment(v,lanes,note)
+            if duel["policies"][cid] in ("utility","classic","bt"):lanes,note=duel_field.augment(v,lanes,note)
             elif not any(x["hostile"] for x in v["people"]):lanes,note=duel_field.search(v)
         if duel["builds"][cid]=="lancer":
             for a in lanes["operation"]:

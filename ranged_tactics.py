@@ -19,7 +19,7 @@ def plan(v,advanced=False):
     for a in v.get("projectiles",[]):
         if a["actor"]!=v["actor"]:
             x,y=a["tile"];dx,dy=a["facing"]
-            danger.update((x+i*dx,y+i*dy) for i in range(1,min(8 if long else 2,a["left"])+1))
+            danger.update((x+i*dx,y+i*dy) for i in range(1,min(__import__("ranged_combat").flight_steps({"range_v2":long},a["verb"]),a["left"])+1))
     width,height=v.get("arena_size",(30,18))
     def legal(n):return 0<=n[0]<width and 0<=n[1]<height and n not in blocked
     opts=[((p[0]+dx,p[1]+dy),(dx,dy)) for dx,dy in DIRS if legal((p[0]+dx,p[1]+dy))]
