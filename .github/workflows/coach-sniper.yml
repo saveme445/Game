@@ -1,0 +1,27 @@
+name: Coach and expanded arena experiment
+on:
+  push:
+    branches: ['dev/alpha11-coach-sniper']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: coach-sniper-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  tests-and-coach:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest -v test_battle_coach test_duel_field test_pvp_range test_large_arena test_lab_observer
+      - run: python battle_coach.py --engine "${{ github.sha }}" --out "test runs/coach"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coach-${{ github.sha }}
+          path: test runs/
+          retention-days: 90
