@@ -1,5 +1,5 @@
 #ifndef BuildVersion
-  #define BuildVersion "0.11.0-alpha-dawn-dev.19c"
+  #define BuildVersion "0.11.0-alpha-dawn-dev.20b"
 #endif
 [Setup]
 AppId=ClaususCombatLab
@@ -32,6 +32,7 @@ Source: "..\bundle\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs cre
 [Icons]
 Name: "{group}\CLAUSUS Combat Laboratory"; Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\game\packaged_playtest.py"""; WorkingDir: "{app}"; IconFilename: "{app}\Clausus.exe"
 Name: "{userdesktop}\CLAUSUS Combat Laboratory"; Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\game\packaged_playtest.py"""; WorkingDir: "{app}"; IconFilename: "{app}\Clausus.exe"; Tasks: desktopicon
+Name: "{group}\CLAUSUS Graphics Settings"; Filename: "{app}\python\python.exe"; Parameters: """{app}\game\packaged_playtest.py"" --configure"; WorkingDir: "{app}"
 Name: "{group}\Uninstall CLAUSUS"; Filename: "{uninstallexe}"
 [Run]
 Filename: "{app}\python\pythonw.exe"; Parameters: """{app}\game\packaged_playtest.py"""; WorkingDir: "{app}"; Description: "Launch CLAUSUS Combat Laboratory"; Flags: nowait postinstall skipifsilent

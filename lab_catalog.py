@@ -27,6 +27,11 @@ SKILLS.extend([
 {"id":"stride","type":"主動","name":"輕風步","detail":"8 魔力；0.8 秒詠唱，6 秒內移動間隔減少 0.1 秒（最短 0.1 秒）。"},
 {"id":"focus","type":"主動","name":"凝神","detail":"10 魔力；1 秒詠唱，8 秒內專注容量 +15，不增加並行通道數。"},
 ])
+SKILLS.extend([
+{"id":"great_cleave","type":"主動","name":"大劍・裂地橫斬","detail":"實驗場限定大劍。兩列三格寬斬擊；高體力成本與較長前搖。"},
+{"id":"long_thrust","type":"主動","name":"長槍・穿陣突刺","detail":"實驗場限定長槍。直線四格攻擊，需精確面向。"},
+{"id":"close_slash","type":"主動","name":"匕首・貼身快斬","detail":"實驗場限定匕首。近身低消耗短前搖，可快速收招。"},
+{"id":"staff_circle","type":"主動","name":"法杖・環掃","detail":"實驗場限法杖。攻擊四方相鄰格，不分敵我。"}])
 SKILLS.extend({"id":key,"type":"主動","name":spec["name"],"detail":f'{spec["mana"]} 魔力；{spec["ticks"]/10:g} 秒。'+spec["detail"]} for key,spec in {**PRIMITIVES,**NEW}.items())
 SKILLS.extend([{"name":"負重影響（基礎規則）","type":"被動","detail":"總負重包含穿戴與內容物，超過承載力35%後逐步減速、增加移動體力消耗。"}])
 for item in SKILLS:

@@ -4,7 +4,7 @@ from pathlib import Path
 from datetime import datetime
 
 ROOT=Path(__file__).resolve().parent
-def run(godot,log_root,smoke=False,headless=False,model="basic",chapter_replay=False,exported=False):
+def run(godot,log_root,smoke=False,headless=False,model="basic",chapter_replay=False,exported=False,graphics=None):
     engine=Path(godot).resolve(strict=True)
     # Unique directory avoids stale readiness files and log overwrites.
     run_dir=Path(log_root).resolve()/datetime.now().strftime("%Y%m%d-%H%M%S-%f")
@@ -23,9 +23,15 @@ def run(godot,log_root,smoke=False,headless=False,model="basic",chapter_replay=F
             port=json.loads(ready.read_text(encoding="utf-8"))["port"]
             args=[str(engine)]+([] if exported else ["--path",str(ROOT/"godot_client")])+["--log-file",str(run_dir/"godot.log")]
             if headless:args+=["--headless"]
-            if exported:args+=["--max-fps","60"]
+            fps=60
+            if exported:
+                graphics=graphics or {}
+                fps=int(graphics.get("fps",60))
+                args+=["--max-fps",str(fps)]
+                if not headless:args+=["--resolution",graphics.get("resolution","960x640")]
             if smoke or chapter_replay:args+=["--audio-driver","Dummy"]
             args+=["--",f"--port={port}",f"--settings={run_dir.parent/'skill_keys.cfg'}"]
+            if exported:args+=[f"--fps={fps}"]
             if smoke:args+=["--smoke"]
             if chapter_replay:args+=["--chapter-replay",f"--capture-dir={run_dir}"]
             print(f"CLAUSUS_LAUNCH port={port}",flush=True)

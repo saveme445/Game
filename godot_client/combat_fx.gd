@@ -105,9 +105,10 @@ func event(canvas:Node2D,e:Dictionary,origin:Vector2,age:float,cell:float):
 		var col=Color("#ffe0a0") if e["heavy"] else Color("#edf4dc")
 		col.a=1-age/.65
 		var verb=str(e.get("verb","hunt_strike"))
-		if verb=="thrust" or verb=="quick_cut":
-			canvas.draw_line(origin+face*8,origin+face*r,col,3 if verb=="thrust" else 2,true)
-		else:canvas.draw_arc(origin,r,a-1.1+age,a+.8+age,20,col,5 if e["heavy"] else 3,true)
+		if verb in ["thrust","long_thrust","quick_cut","close_slash"]:
+			canvas.draw_line(origin+face*8,origin+face*r,col,3 if verb in ["thrust","long_thrust"] else 2,true)
+		elif verb=="staff_circle":canvas.draw_arc(origin,r,0,TAU,24,col,3,true)
+		else:canvas.draw_arc(origin,r,a-1.1+age,a+.8+age,20,col,5 if e["heavy"] or verb=="great_cleave" else 3,true)
 		for q in e["cells"]:
 			var p=Vector2(24,86)+Vector2(q[0]+.5,q[1]+.5)*cell
 			canvas.draw_circle(p,4+age*10,Color(col,.35*(1-age/.65)))

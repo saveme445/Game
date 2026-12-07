@@ -36,6 +36,7 @@ Get-ChildItem $root -File -Filter "*.py" | Where-Object { $_.Name -notmatch '^(t
 Copy-Item "$root\packaging\packaged_playtest.py","$root\packaging\probe_installed_bridge.py" "$bundle\game"
 Copy-Item "$root\VERSION" "$bundle\VERSION"
 Copy-Item "$root\packaging\CombatLab-README.txt" "$bundle\README.txt"
+Copy-Item "$root\packaging\Start-CLAUSUS.cmd","$root\packaging\Configure-CLAUSUS.cmd" "$bundle"
 Download "https://raw.githubusercontent.com/godotengine/godot/4.4.1-stable/LICENSE.txt" "$bundle\Licenses\Godot-LICENSE.txt"
 Download "https://raw.githubusercontent.com/godotengine/godot/4.4.1-stable/COPYRIGHT.txt" "$bundle\Licenses\Godot-COPYRIGHT.txt"
 if (!(Test-Path "$bundle\python\LICENSE.txt")) { throw "Python license missing" }
@@ -68,6 +69,16 @@ $uninstaller = Get-ChildItem $install -Filter "unins*.exe" | Select-Object -Firs
 if (-not $uninstaller) { throw "Uninstaller missing" }
 $p = Start-Process -FilePath $uninstaller.FullName -ArgumentList @("/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART") -Wait -PassThru
 if ($p.ExitCode -ne 0 -or (Test-Path "$install\Clausus.exe") -or !(Test-Path "$data\Logs")) { throw "Uninstall or data retention check failed" }
+# Separate portable edition; no registry, no shortcuts, all project-owned data in Data.
+Set-Content "$bundle\portable.flag" -Value "CLAUSUS portable"
+$zip = Join-Path $root "release\CLAUSUS-CombatLab-Windows-x64-Portable.zip"
+Compress-Archive -Path "$bundle\*" -DestinationPath $zip
+$portable = Join-Path $build "Portable Test"
+Expand-Archive -Path $zip -DestinationPath $portable
+& "$portable\python\python.exe" "$portable\game\packaged_playtest.py" --smoke --headless
+if ($LASTEXITCODE -ne 0 -or !(Test-Path "$portable\Data\Logs")) { throw "Portable local data smoke failed" }
+if (!(Get-ChildItem "$portable\Data\Logs" -Recurse -Filter godot.log | Select-String -SimpleMatch "GODOT_BRIDGE_OK")) { throw "Portable smoke marker missing" }
+$portableHash=(Get-FileHash -Algorithm SHA256 $zip).Hash.ToLowerInvariant()
 $hash = (Get-FileHash -Algorithm SHA256 $setup).Hash.ToLowerInvariant()
-"$hash  CLAUSUS-CombatLab-Windows-x64-Setup.exe" | Set-Content "$root\release\SHA256SUMS.txt" -Encoding ascii
+@("$hash  CLAUSUS-CombatLab-Windows-x64-Setup.exe","$portableHash  CLAUSUS-CombatLab-Windows-x64-Portable.zip") | Set-Content "$root\release\SHA256SUMS.txt" -Encoding ascii
 Write-Output "CLAUSUS_INSTALL_UNINSTALL_OK sha256=$hash"

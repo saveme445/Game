@@ -105,6 +105,8 @@ func _ready():
 			RenderingServer.render_loop_enabled=false
 	var port = 18765
 	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--fps=") and not smoke:
+			Engine.max_fps=clampi(int(arg.substr(6)),30,120)
 		if arg.begins_with("--settings="):settings_path=arg.substr(11)
 		if arg.begins_with("--capture-dir="):replay_capture_dir=arg.substr(14)
 		if arg.begins_with("--port="):

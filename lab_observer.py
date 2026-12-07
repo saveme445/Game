@@ -57,7 +57,7 @@ def decide(v,style="mixed"):
         return [stop,aim],"維持有效射線／詠唱"
     ready=v["stage"].startswith("可行動")
     weapon=v.get("build",{}).get("kit","unarmed")
-    reach=3 if weapon=="spear" else 2 if weapon in ("short_sword","greatsword","staff") else 1
+    reach=4 if weapon=="spear" else 2 if weapon in ("short_sword","greatsword","staff") else 1
     if not ready:
         if d<=reach+1 and not hero.get("pending"):return retreat("收招期間拉開距離")
         return [stop,aim],"等待出招結算"
@@ -72,7 +72,7 @@ def decide(v,style="mixed"):
             if step:return [aim,move(step)],"尋找安全射線"
     if stamina<8:return [stop],"回復體力"
     if ray and d<=reach:
-        verb="thrust" if weapon=="spear" else "quick_cut" if weapon=="dagger" or stats.get("DEX",50)>=75 else "hunt_heavy" if weapon=="greatsword" and stamina>=22 else "hunt_strike"
+        verb="long_thrust" if weapon=="spear" else "close_slash" if weapon=="dagger" else "great_cleave" if weapon=="greatsword" and stamina>=24 else "staff_circle" if weapon=="staff" and d==1 else "quick_cut" if stats.get("DEX",50)>=75 else "hunt_strike"
         return [stop,aim,{"action":verb}],"武器射程內反擊"
     if d==1:return [stop,aim,{"action":"hunt_strike"}],"近身反擊"
     step=path(lambda q:distance(q,target)<=reach and clear_ray(q,target,blocked))

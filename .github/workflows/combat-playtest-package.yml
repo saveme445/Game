@@ -68,13 +68,16 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          $tag = "combat-lab-0.11-dev.19c"
+          $tag = "combat-lab-0.11-dev.20b"
           $setup = "release/CLAUSUS-CombatLab-Windows-x64-Setup.exe"
           $sums = "release/SHA256SUMS.txt"
-          $expected = (Get-Content $sums).Split(" ")[0]
+          $portable = "release/CLAUSUS-CombatLab-Windows-x64-Portable.zip"
+          $rows = @(Get-Content $sums)
+          $expected = $rows[0].Split(" ")[0]
+          if ((Get-FileHash $portable -Algorithm SHA256).Hash.ToLowerInvariant() -ne $rows[1].Split(" ")[0]) { throw "Portable SHA256 mismatch" }
           if ((Get-FileHash $setup -Algorithm SHA256).Hash.ToLowerInvariant() -ne $expected) { throw "SHA256 mismatch" }
-          $notes = "Experimental Windows x64 preview; no Python, Godot or Ollama installation required. Unsigned. Includes rule-based AI observer, magic rings and combat. Installed smoke and both full regression workflows passed. Source: $env:GITHUB_SHA"
-          gh release create $tag $setup $sums --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "CLAUSUS Combat Laboratory dev.19c" --notes $notes --prerelease --draft
+          $notes = "Experimental Windows x64 preview; no Python, Godot or Ollama installation required. Unsigned. Includes improved tactical AI, ground attack telegraphs, configurable builds, weapons, graphics presets, installer and portable archive. Installed smoke and both full regression workflows passed. Source: $env:GITHUB_SHA"
+          gh release create $tag $setup $portable $sums --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --title "CLAUSUS Combat Laboratory dev.20b" --notes $notes --prerelease --draft
           if ($LASTEXITCODE -ne 0) { throw "Release creation failed" }
           gh release edit $tag --repo $env:GITHUB_REPOSITORY --draft=false
           if ($LASTEXITCODE -ne 0) { throw "Release publication failed" }

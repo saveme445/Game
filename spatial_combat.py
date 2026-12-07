@@ -20,6 +20,8 @@ DIRS=((1,0),(-1,0),(0,1),(0,-1))
 CHAIN=((8,4,10,1,1.0),(7,3,8,1,1.15),(10,5,13,2,1.4))
 HEAVY=(14,8,18,2,1.0)
 ATTACKS={"hunt_strike":CHAIN[0],"hunt_heavy":HEAVY,"quick_cut":(5,2,7,1,.65),"thrust":(10,5,12,2,1.1),"sweep":(13,6,15,1,.9)}
+WEAPON_TECHNIQUES={"great_cleave":"greatsword","long_thrust":"spear","close_slash":"dagger","staff_circle":"staff"}
+ATTACKS.update({"great_cleave":(16,9,19,2,1.15),"long_thrust":(12,6,13,4,1.05),"close_slash":(5,2,7,1,.9),"staff_circle":(10,5,12,1,.85)})
 COMMANDS=(*ATTACKS,"guard","hunt_evade")
 QUEUE_MAX=4  # legacy Tk client only
 BUFFER_TICKS=3  # responsive Godot: final 300ms, one pending command
@@ -131,7 +133,12 @@ def pending_cells(w,s,cid,p):
     cells=attack_cells(origin,p.get("facing",[1,0]),p.get("reach",1),p.get("wide",False))
     if p.get("special"):
         cells={(origin[0]+dx,origin[1]+dy) for dx in range(-2,3) for dy in range(-2,3) if 0<abs(dx)+abs(dy)<=2 and legal((origin[0]+dx,origin[1]+dy),set())}
-    return cells-terrain(w)
+    if p.get("verb")=="great_cleave":
+        x,y=origin;dx,dy=p["facing"]
+        cells={(x+dx*i-dy*j,y+dy*i+dx*j) for i in (1,2) for j in (-1,0,1)}
+    elif p.get("verb")=="staff_circle":
+        cells={(origin[0]+dx,origin[1]+dy) for dx,dy in DIRS}
+    return {q for q in cells if legal(q,terrain(w))}
 def beast_cells(s):
     swing=s["swing"]
     if not swing:return set()
@@ -220,13 +227,18 @@ def move(w,cid,dx,dy,sprint=False):
     load=carry.burden(w,s,cid) if s.get("chapter_scene") or cid in s.get("equipment",{}) else 0
     burden_ticks=round(load*2)
     if cid=="a" and s.get("lab_training") and s.get("lab_talent")=="footwork":burden_ticks=max(0,burden_ticks-1)
-    extra=burden_ticks+(2 if fusion.active(s,n,"ice") else 0)
+    speed_ticks=0
+    if cid=="a" and s.get("lab_custom_stats"):
+        speed_ticks=-1 if c.effective("SPD")>=75 else 1 if c.effective("SPD")<35 else 0
+        if c.effective("BAL")>=75:burden_ticks=max(0,burden_ticks-1)
+    extra=burden_ticks+speed_ticks+(2 if fusion.active(s,n,"ice") else 0)
     s["positions"][cid]=list(n);s["move_ready"][cid]=t+max(1,(1 if sprint else 2)+extra-(1 if magic.active_effect(s,cid,"stride") else 0))
     cost=(1+load if sprint else load*.5)
     if cost:c.stamina=max(0,c.stamina-cost);s["last_action"][cid]=t
     return True
 def available(w,cid,verb):
     s=state(w)
+    if verb in WEAPON_TECHNIQUES and not weapon_technique_allowed(w,s,cid,verb):return False
     return bool(active(w) and s and (s.get("chapter_scene") or s["beast"] is not None) and cid in s["positions"] and
                 verb in COMMANDS and w.characters[cid].hp>0 and
                 w.current_activity(cid)=="awake" and len(queued(w,cid))<QUEUE_MAX)
@@ -261,14 +273,22 @@ def technique_practice(w,s,cid,verb):
     counts[verb]=counts.get(verb,0)+1
     char.skills[key]=min(100,char.skills.get(key,0)+practice_gain(char,key,1))
     w.life_events.append({"type":"technique_practice","minute":w.minute,"actor":cid,"skill":verb})
+def weapon_technique_allowed(w,s,cid,verb):
+    if not s or not s.get("lab_training") or cid not in w.characters:return False
+    o=gear.object_for(w,s,cid,"weapon")
+    return o is not None and o["kind"]==WEAPON_TECHNIQUES.get(verb)
 def execute(w,cid,verb,direction=None):
     s=state(w)
     if not active(w) or cid not in s["positions"] or verb not in COMMANDS or busy(s,cid):return False
     c=w.characters[cid];t=s["tick"]
     if c.hp<=0 or w.current_activity(cid)!="awake" or not magic.allow_physical(w,s,cid,verb):return False
+    if verb in WEAPON_TECHNIQUES and not weapon_technique_allowed(w,s,cid,verb):return False
     if verb in ATTACKS:
         base,n=profile(s,cid,verb)
         cost,windup,recovery,reach,power,weapon,wide=gear.attack(w,s,cid,base)
+        if cid=="a" and s.get("lab_custom_stats"):
+            factor=1+(50-c.effective("AGI"))/250
+            windup=max(1,round(windup*factor));recovery=max(windup+1,round(recovery*factor))
         if cid=="a" and s.get("lab_training") and s.get("lab_talent")=="economy":cost=max(1,round(cost*.85))
         if c.stamina<cost:flash(s,cid,"體力不足");return False
         if direction is not None:set_facing(w,cid,direction)
@@ -282,7 +302,8 @@ def execute(w,cid,verb,direction=None):
         return True
     if verb=="guard":
         if c.stamina<2:flash(s,cid,"體力不足");return False
-        c.stamina-=2;s["guard"][cid]=t+8;s["last_action"][cid]=t
+        guard_ticks=8+(2 if cid=="a" and s.get("lab_custom_stats") and c.effective("REF")>=75 else 0)
+        c.stamina-=2;s["guard"][cid]=t+guard_ticks;s["last_action"][cid]=t
         presentation.emit(s,"guard",cid,origin=list(s["positions"][cid]))
         if direction is not None:set_facing(w,cid,direction)
         return True
@@ -424,7 +445,7 @@ def tick(w,player_id):
         c=w.characters[cid]
         if stage(w,cid)=="可行動" and t-s["last_action"].get(cid,-100)>=10:
             c.stamina=min(c.max_stamina,c.stamina+.3)
-            if s.get("chapter_scene") and cid not in magic.init(s)["casting"] and t%10==0:
+            if (s.get("chapter_scene") or (cid=="a" and s.get("lab_custom_stats"))) and cid not in magic.init(s)["casting"] and t%10==0:
                 c.mana=min(c.attributes["MANA_CAP"],c.mana+.01*c.effective("MANA_REC"))
     if not s["positions"]:return
     if s.get("responsive"):

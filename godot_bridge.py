@@ -66,6 +66,7 @@ class Lab:
         if attrs:lab_builds.apply(self.w.characters[self.actor],attrs)
         if kit!="unarmed":lab_builds.kit(self.w,sc.state(self.w),self.actor,kit)
         sc.state(self.w)["lab_talent"]=talent
+        sc.state(self.w)["lab_custom_stats"]=bool(attrs)
         if self.research.get("status")=="reviewing":self.research["status"]="ready"
         for item in layout["items"]:
             carry.transfer(self.w,sc.state(self.w),self.actor,item["id"],item["container"])

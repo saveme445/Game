@@ -1,25 +1,50 @@
 """Entrypoint for the installed, offline Godot combat laboratory."""
-import argparse,os,sys,traceback
+import argparse,os,sys,traceback,json
 from pathlib import Path
 from datetime import datetime
 from launch_godot_lab import run
 
+def graphics_settings(data):
+    defaults={"fps":60,"resolution":"960x640"}
+    try:raw=json.loads((data/"graphics.json").read_text(encoding="utf-8"))
+    except (OSError,ValueError):return defaults
+    if not isinstance(raw,dict):return defaults
+    if type(raw.get("fps")) is int and raw["fps"] in (30,60,120):defaults["fps"]=raw["fps"]
+    if raw.get("resolution") in ("960x640","1200x800","1440x960"):defaults["resolution"]=raw["resolution"]
+    return defaults
+def configure(data):
+    print("CLAUSUS display settings (no driver changes)")
+    print("1 - Safe / low load: 960x640, 30 FPS")
+    print("2 - Standard: 960x640, 60 FPS")
+    print("3 - Large window: 1200x800, 60 FPS")
+    print("4 - Large / high refresh: 1440x960, 120 FPS")
+    options={"1":(30,"960x640"),"2":(60,"960x640"),"3":(60,"1200x800"),"4":(120,"1440x960")}
+    try:key=input("Choice [Enter to cancel]: ").strip()
+    except EOFError:return 0
+    if key not in options:return 0
+    fps,res=options[key]
+    (data/"graphics.json").write_text(json.dumps({"fps":fps,"resolution":res}),encoding="utf-8")
+    print("Saved to",data/"graphics.json")
+    return 0
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("--smoke",action="store_true")
     p.add_argument("--headless",action="store_true")
     p.add_argument("--data-dir",type=Path)
+    p.add_argument("--configure",action="store_true")
     a=p.parse_args()
     root=Path(__file__).resolve().parent.parent
-    data=(a.data_dir or Path(os.environ["LOCALAPPDATA"])/"Clausus"/"CombatLab").resolve()
+    default_data=root/"Data" if (root/"portable.flag").is_file() else Path(os.environ["LOCALAPPDATA"])/"Clausus"/"CombatLab"
+    data=(a.data_dir or default_data).resolve()
     data.mkdir(parents=True,exist_ok=True)
+    if a.configure:return configure(data)
     logs=data/"Logs";logs.mkdir(exist_ok=True)
     launcher_log=logs/("launcher-"+datetime.now().strftime("%Y%m%d-%H%M%S-%f")+".log")
     with launcher_log.open("w",encoding="utf-8") as log:
         oldout,olderr=sys.stdout,sys.stderr
         sys.stdout=sys.stderr=log
         try:
-            result=run(root/"Clausus.exe",logs,smoke=a.smoke,headless=a.headless,model="basic",exported=True)
+            result=run(root/"Clausus.exe",logs,smoke=a.smoke,headless=a.headless,model="basic",exported=True,graphics=graphics_settings(data))
         except Exception:
             traceback.print_exc();result=1
         finally:
