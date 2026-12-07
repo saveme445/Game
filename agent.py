@@ -37,6 +37,7 @@ def available_actions(obs):
     if h.get("danger") or h.get("pursued"):
         if h.get("can_evade"): result.append({"action":"hunt_evade"})
         if h.get("danger") and h.get("strike_ready") and c["stamina"]>=8: result.append({"action":"hunt_strike"})
+        if h.get("danger") and h.get("strike_ready") and c["stamina"]>=14: result.append({"action":"hunt_heavy"})
         if h.get("incoming") and c["stamina"]>=2: result.append({"action":"guard"})
     if "farm" in obs.get("actions",[]):
         production=obs["food_production"]
