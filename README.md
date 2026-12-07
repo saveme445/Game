@@ -1,5 +1,7 @@
 # Game — Autonomous Fantasy RPG
 
+**公開試玩（Windows x64）**：[官網試玩與下載](https://saveme445.github.io/Game/playtest.html)。安裝檔由專用 CI 匯出、安裝測試及完整回歸後公開。無需額外安裝 Python 或 Godot。
+
 New client direction: Godot 4.4.1. [Migration architecture](docs/GODOT_ARCHITECTURE.md). The Godot laboratory uses the real Python spatial combat core, isolated from story saves; run `run_godot_lab.ps1` with an installed Godot executable. Existing Tkinter chapter remains a legacy reference, not yet ported.
 
 **0.11.0-alpha-dawn-dev:** run python main.py, select 第一章：黎明之前. See [first-night playtest](docs/DAWN_PLAYTEST.md). Development candidate, not a certified release.

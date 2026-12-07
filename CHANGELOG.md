@@ -1,5 +1,12 @@
 # CLAUSUS 開發日誌
 
+## dev.19c — 公開 Windows 試玩安裝版
+- dev.19b Windows/Linux Godot 與 Python 四項完整工作均成功。
+- 新增獨立 Godot 4.4.1 Windows x64 匯出、Python 3.12.10 隔離環境與 Inno Setup 安裝精靈。安裝目錄可選，資料保存在 LocalAppData\Clausus\CombatLab，無需管理員、Python、Godot、Ollama。
+- 安裝版測試以已安裝程式執行原有 Godot lifecycle/觀察者 smoke，再驗證解除安裝與使用者資料保留。全部測試及同提交完整回歸通過才發布公開 prerelease 與 SHA256。尚未簽章，不是正式商業發布。
+- 官網下載頁依公開 release 實際資產顯示按鈕；未確認發布時不提供下載。不變更正式世界規則，不回傳研究結果。
+
+
 ## dev.19b — 術式圖像與客戶端觀察驗收
 - 魔法陣節點改為原創微型向量圖示：火、水滴、雪花、風、傳導、盾、波形、修復等，非最終像素美術。增加物理命中火花，保留實際傷害與死亡判定。
 - Godot smoke 在既有死亡及鍵位驗證之後實際進入 AI 獵獸，確認有詠唱、暫停與接管後繼續推進 Tick。引擎另測 AI 物理決鬥。
