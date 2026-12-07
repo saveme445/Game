@@ -83,10 +83,16 @@ class CarryRotation(unittest.TestCase):
             for _ in range(count):
                 lab.command({"action":"turn","amount":1})
                 for _ in range(2):lab.step()
+            # Ensure impact occurs during the current attack, not after its resolution.
+            if count:
+                self.assertTrue(lab.command({"action":"turn","amount":1}))
+                self.assertGreater(s["pending"]["a"]["due"],s["tick"]+1)
             hp=w.characters["a"].hp
             s["swing"]={"target":"a","tile":[8,9],"due":s["tick"]+1}
             lab.step();results.append(hp-w.characters["a"].hp)
         self.assertGreater(results[1],results[0])
+        self.assertEqual(sc.rotation_risk(s,"a"),1)
+        self.assertNotIn("a",s["pending"])
     def test_rejected_pack_has_feedback_and_cannot_overfill(self):
         lab=Lab(lobby=True);s=sc.state(lab.w);w=lab.w
         coat=next(b["id"] for b in carry.view(w,s,"a")["containers"] if b["side"]=="front")

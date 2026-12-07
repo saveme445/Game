@@ -39,6 +39,7 @@ const RESOURCE_COLORS=["#e57e78","#a8d18f","#9daeea"]
 var resource_loss:Dictionary={}
 var resource_changed:Dictionary={}
 var resource_previous:Dictionary={}
+var hud_draw_count=0
 var bindings=preload("res://skill_bindings.gd").new()
 var capture_id=""
 var binding_warning:Label
@@ -424,7 +425,9 @@ func _process(delta):
 						var value=float(parsed.get(key,0))
 						var old=float(resource_previous.get(key,value))
 						if value<old:
-							resource_loss[key]=maxf(old,float(resource_loss.get(key,old)))
+							var age=clock-float(resource_changed.get(key,-100))
+							var prior=lerpf(float(resource_loss.get(key,old)),old,clampf(age/.65,0,1))
+							resource_loss[key]=maxf(old,prior)
 							resource_changed[key]=clock
 						resource_previous[key]=value
 				if not parsed.get("lobby",false):
@@ -518,7 +521,7 @@ func _process(delta):
 		if smoke and not smoke_death_requested and int(snapshot.get("move_attack_ticks",0))>0 and int(snapshot.get("parallel_ticks",0))>0 and (snapshot.get("effects",{}).has("enchant") or snapshot.get("magic_note","")=="附魔完成"):
 			smoke_death_requested=true
 			send_command({"action":"smoke_death_probe"})
-		if smoke and smoke_death_requested and snapshot.get("hp",100)<=0 and death_pose_done.get(snapshot.get("actor","a"),false):
+		if smoke and smoke_death_requested and snapshot.get("hp",100)<=0 and death_pose_done.get(snapshot.get("actor","a"),false) and hud_draw_count>=3:
 			print("GODOT_BRIDGE_OK: remapped keyboard, parallel cast, snapshots and death pose; overlap_ticks=",snapshot["parallel_ticks"])
 			get_tree().quit(0)
 	if smoke:
@@ -554,6 +557,7 @@ func bar(p:Vector2,width:float,value:float,cap:float,color:Color):
 	draw_rect(Rect2(p,Vector2(width*clampf(value/maxf(cap,1),0,1),9)),color)
 
 func resource_meter(x:float,y:float,width:float,key:String,label:String,cap:float,col:Color):
+	hud_draw_count+=1
 	var current=float(snapshot.get(key,0))
 	var fraction=clampf(current/maxf(cap,1),0,1)
 	var changed=clock-float(resource_changed.get(key,-100))
@@ -576,7 +580,8 @@ func player_resources(p:Vector2):
 	# Compact player-only bars are secondary to enemy telegraphs; no floating numbers.
 	for i in range(3):
 		var ratio=clampf(float(snapshot.get(RESOURCE_KEYS[i],0))/maxf(1,caps[i]),0,1)
-		var base=Rect2(p+Vector2(-17,14+i*5),Vector2(34,4))
+		var offset=14 if p.y+30<ORIGIN.y+432 else -50
+		var base=Rect2(p+Vector2(-17,offset+i*5),Vector2(34,4))
 		draw_rect(base,Color("#11191d"))
 		draw_rect(Rect2(base.position,Vector2(34*ratio,4)),Color(RESOURCE_COLORS[i]))
 func _draw():
