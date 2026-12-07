@@ -26,6 +26,10 @@ var terrain_layer: Node2D
 var lobby_panel: PanelContainer
 var detail_list: VBoxContainer
 var current_tab = "技能"
+var research_selected:Array=[]
+var research_label:Label
+var research_cast_button:Button
+var research_active=false
 var skill_filter="全部"
 var lobby_loaded = false
 var smoke_entered = false
@@ -210,11 +214,77 @@ func build_chapter_panel():
 	scroll.add_child(chapter_list)
 	chapter_panel.hide()
 func close_chapter_panel():
+	research_active=false
 	chapter_open=false
 	chapter_panel.hide()
 	dialogue_target=""
 	send_command({"action":"dialog","target":null})
 	get_viewport().gui_release_focus()
+func show_research_panel():
+	chapter_open=true
+	research_active=true
+	chapter_panel.show()
+	send_command({"action":"move_intent","direction":[0,0]})
+	for child in chapter_list.get_children():
+		chapter_list.remove_child(child);child.queue_free()
+	var title=Label.new()
+	title.text="魔法陣研究｜單層12節點"
+	title.add_theme_font_size_override("font_size",22)
+	chapter_list.add_child(title)
+	var selected=Label.new()
+	selected.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	chapter_list.add_child(selected)
+	var options:Array=snapshot.get("research_nodes",[])
+	var picker=OptionButton.new()
+	for node in options:picker.add_item(node["name"])
+	chapter_list.add_child(picker)
+	var update_selection=func():
+		var names:Array=[]
+		for id in research_selected:
+			for node in options:
+				if node["id"]==id:names.append(node["name"])
+		selected.text="%d / 12｜%s" % [research_selected.size(),"、".join(names)]
+	update_selection.call()
+	var row=HBoxContainer.new()
+	chapter_list.add_child(row)
+	var add=Button.new()
+	add.text="加入術式"
+	add.pressed.connect(func():
+		if research_selected.size()<12 and picker.selected>=0:
+			research_selected.append(options[picker.selected]["id"]);update_selection.call())
+	row.add_child(add)
+	var remove=Button.new()
+	remove.text="移除最後"
+	remove.pressed.connect(func():
+		if not research_selected.is_empty():research_selected.pop_back();update_selection.call())
+	row.add_child(remove)
+	var clear=Button.new()
+	clear.text="清空"
+	clear.pressed.connect(func():research_selected.clear();update_selection.call())
+	row.add_child(clear)
+	var ai=CheckButton.new()
+	ai.text="請AI世界管理員解釋（若有本地模型）"
+	chapter_list.add_child(ai)
+	var preview=Button.new()
+	preview.text="驗證魔法陣"
+	preview.pressed.connect(func():send_command({"action":"research_preview","nodes":research_selected,"ai":ai.button_pressed}))
+	chapter_list.add_child(preview)
+	research_label=Label.new()
+	research_label.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	chapter_list.add_child(research_label)
+	research_cast_button=Button.new()
+	research_cast_button.text="實際施展核准術式"
+	research_cast_button.pressed.connect(func():send_command({"action":"research_cast"});close_chapter_panel())
+	chapter_list.add_child(research_cast_button)
+	update_research_panel()
+func update_research_panel():
+	if not research_active or not is_instance_valid(research_label):return
+	var review:Dictionary=snapshot.get("research",{})
+	var discovery=snapshot.get("discovery")
+	research_label.text=str(review.get("reason","尚未驗證"))
+	if discovery!=null:
+		research_label.text+="\n%s｜%s 魔力｜%.1f 秒｜%s 專注\n%s" % [discovery["display_name"],discovery["mana"],float(discovery["ticks"])/10,discovery["focus"],discovery["story"]]
+	research_cast_button.disabled=discovery==null or review.get("status")=="reviewing" or snapshot.get("lobby",false) or (discovery!=null and discovery["nodes"]!=research_selected)
 func show_combo_panel():
 	chapter_open=true
 	chapter_panel.show()
@@ -225,6 +295,11 @@ func show_combo_panel():
 	title.text="雙術式｜連攜或雙輸出魔法陣"
 	title.add_theme_font_size_override("font_size",22)
 	chapter_list.add_child(title)
+	if not snapshot.get("chapter",false):
+		var builder=Button.new()
+		builder.text="自由魔法陣研究"
+		builder.pressed.connect(show_research_panel)
+		chapter_list.add_child(builder)
 	var recipes:Array=snapshot.get("fusion_options",[])
 	if not recipes.is_empty():
 		var header=Label.new()
@@ -613,6 +688,10 @@ func _input(event):
 func _unhandled_key_input(event):
 	if not event is InputEventKey or not event.pressed or event.echo: return
 	var code = event.physical_keycode
+	if code==KEY_F10 and not snapshot.get("chapter",false):
+		if chapter_open:close_chapter_panel()
+		else:show_research_panel()
+		return
 	if snapshot.get("lobby",true):return
 	if code==KEY_F9:
 		if chapter_open:close_chapter_panel()
@@ -693,6 +772,7 @@ func _process(delta):
 						if not death_at.has(cid):death_at[cid]=clock
 					if parsed.get("beast_hp",0)<=0 and snapshot.get("beast_hp",0)>0 and parsed.get("scenario")!="rival":death_at["beast"]=clock
 				snapshot = parsed
+				if research_active:update_research_panel()
 				if chapter_open and dialogue_target!="" and is_instance_valid(chapter_reply):
 					chapter_reply.text=str(snapshot.get("dialogue_reply",""))
 				if snapshot.get("lobby",false):
@@ -828,7 +908,7 @@ func capture_replay(name:String):
 		get_tree().quit(20)
 	replay_capture_busy=false
 func drive_chapter_replay():
-	if clock>150:
+	if clock>240:
 		push_error("Chapter Godot replay timeout: tick="+str(snapshot.get("tick"))+" minute="+str(snapshot.get("minute"))+" seq="+str(snapshot.get("seq"))+" captures="+str(replay_captured)+" frames="+str(replay_frames))
 		get_tree().quit(21);return
 	if replay_capture_busy:return
@@ -1102,7 +1182,12 @@ func draw_chapter_hud():
 	text_at(Vector2(764,333),"I 附近互動",18)
 	text_at(Vector2(764,359),"F6 儲存 / F7 讀取",16)
 	text_at(Vector2(764,385),"F8 時間速度",17)
-	text_at(Vector2(764,415),"F5 主選單 / F9 連攜",16)
+	text_at(Vector2(764,415),"F5 主選單 / F9 魔法",16)
+	if not snapshot.get("chapter",false):
+		var counts:Dictionary=snapshot.get("training",{})
+		var total=0
+		for k in counts:total+=int(counts[k])
+		text_at(Vector2(764,438),"有效技巧練習 %d" % total,15)
 	var study=snapshot.get("knowledge",{}).get("active")
 	var cast=snapshot.get("cast")
 	if study!=null:

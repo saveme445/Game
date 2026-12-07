@@ -24,7 +24,7 @@ def expire(s):
     for k,row in list(fields(s).items()):
         if row["until"]<=s["tick"]:del fields(s)[k]
 def view(s):return [r for k,r in fields(s).items() if k.startswith(loc(s)+":") and r["until"]>s["tick"]]
-def zone(w,s,cid,kind):
+def zone(w,s,cid,kind,extension=0):
     import spatial_combat as sc
     x,y=s["positions"][cid];dx,dy=s["facing"].get(cid,[1,0]);blocked=sc.terrain(w)
     cells=set()
@@ -37,7 +37,7 @@ def zone(w,s,cid,kind):
             if sc.legal(p,blocked):cells.add(p)
     if kind=="fire":return cells
     for p in cells:
-        fields(s)[key_for(s,p,kind)]={"tile":list(p),"kind":kind,"until":s["tick"]+50}
+        fields(s)[key_for(s,p,kind)]={"tile":list(p),"kind":kind,"until":s["tick"]+50+extension}
     return bool(cells)
 def targets(w,s,cid,cells):
     import spatial_combat as sc
@@ -59,16 +59,16 @@ def hit(w,s,cid,target,damage,pierce=False):
         w.sync()
         return False
     return True
-def resolve(w,s,cid,k):
+def resolve(w,s,cid,k,power_nodes=0,duration_nodes=0):
     import spatial_combat as sc,parallel_magic as m
     if not profile(s,cid,k):return False
-    if k in ("mist","ice_floor"):return zone(w,s,cid,"mist" if k=="mist" else "ice")
+    if k in ("mist","ice_floor"):return zone(w,s,cid,"mist" if k=="mist" else "ice",10*duration_nodes)
     if k=="counter_shell":
         e=m.init(s)["effects"].setdefault(cid,{})
-        e["ward"]=s["tick"]+50;e["counter_shell"]=s["tick"]+50
+        e["ward"]=s["tick"]+50+10*duration_nodes;e["counter_shell"]=e["ward"]
         m.init(s).setdefault("effect_values",{}).setdefault(cid,{})["ward"]=.35
         return True
-    power=.5+w.characters[cid].effective("MANA_OUT")/100
+    power=(.5+w.characters[cid].effective("MANA_OUT")/100)*(1+.15*power_nodes)
     if k=="fire_fan":
         victims=targets(w,s,cid,zone(w,s,cid,"fire"))
         for target in victims:hit(w,s,cid,target,max(1,round(12*power/max(1,len(victims)))))
@@ -81,7 +81,7 @@ def resolve(w,s,cid,k):
         if victims:
             target=victims[0]
             if hit(w,s,cid,target,max(1,round(11*power)),pierce=True):
-                until=s["tick"]+18
+                until=s["tick"]+18+3*duration_nodes
                 s.setdefault("frozen_until",{})[target]=until
                 s["move_ready"][target]=max(s["move_ready"].get(target,0),until)
                 sc.flash(s,target,"霜燼・冰縛")

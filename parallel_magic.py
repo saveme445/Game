@@ -60,6 +60,18 @@ def fusion_submit(w,s,cid,key):
     m["casting"][cid]={"spell":key,"fusion":key,"due":s["tick"]+spec["ticks"],"focus":spec["focus"],"hands":spec["hands"]}
     m["notice"][cid]=spec["name"]+"詠唱中"
     return True
+def research_submit(w,s,cid,nodes,signature):
+    import magic_research as research
+    review=research.compile_nodes(nodes,init(s)["known"].get(cid,[]))
+    spec=next((x for x in review["candidates"] if x["id"]==signature),None)
+    if not spec:return False
+    m=init(s);c=w.characters[cid]
+    if cid not in s["positions"] or c.hp<=0 or w.current_activity(cid)!="awake" or m["queue"].get(cid) or cid in m["casting"]:return False
+    if c.mana<spec["mana"] or spec["focus"]+physical_focus(s,cid)>effective_capacity(w,s,cid) or (spec["hands"] and physical_focus(s,cid)>0):return False
+    c.mana-=spec["mana"]
+    m["casting"][cid]={"spell":spec["recipe"],"fusion":spec["recipe"],"research_nodes":list(nodes),"signature":signature,"due":s["tick"]+spec["ticks"],"focus":spec["focus"],"hands":spec["hands"]}
+    m["notice"][cid]=spec["name"]+"詠唱中"
+    return True
 def cast_spec(cast):
     return cast if "linked" in cast or "fusion" in cast else SPELLS[cast["spell"]]
 def combo_view(s,cid):
@@ -192,7 +204,12 @@ def tick(w,s):
             m["casting"].pop(cid)
             if "fusion" in cast:
                 key=cast["fusion"]
-                ok=fusion.resolve(w,s,cid,key)
+                if "research_nodes" in cast:
+                    import magic_research as research
+                    review=research.compile_nodes(cast["research_nodes"],m["known"].get(cid,[]))
+                    spec=next((x for x in review["candidates"] if x["id"]==cast["signature"] and x["recipe"]==key),None)
+                    ok=bool(spec and fusion.resolve(w,s,cid,key,spec["power"],spec["duration"]))
+                else:ok=fusion.resolve(w,s,cid,key)
                 m["notice"][cid]=fusion.RECIPES[key]["name"]+("完成" if ok else "未形成有效術式")
                 if ok and s.get("chapter_scene"):w.life_events.append({"type":"fusion_cast","actor":cid,"spell":key,"minute":w.minute})
                 continue

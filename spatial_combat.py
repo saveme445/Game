@@ -245,9 +245,11 @@ def action(w,cid,verb,direction=None):
 def flash(s,cid,text):s["flash"][cid]={"text":text,"until":s["tick"]+9}
 def technique_practice(w,s,cid,verb):
     # Only a confirmed hit, successful block or avoidance counts, never raw input.
-    if not s.get("chapter_scene") or verb not in COMMANDS:return
+    if not (s.get("chapter_scene") or s.get("lab_training")) or verb not in COMMANDS:return
     from skill_model import practice_gain
     char=w.characters[cid];key="technique_"+verb
+    counts=s.setdefault("practice_counts",{}).setdefault(cid,{})
+    counts[verb]=counts.get(verb,0)+1
     char.skills[key]=min(100,char.skills.get(key,0)+practice_gain(char,key,1))
     w.life_events.append({"type":"technique_practice","minute":w.minute,"actor":cid,"skill":verb})
 def execute(w,cid,verb,direction=None):
@@ -345,7 +347,9 @@ def tick(w,player_id):
         if not beast_hit and not people_hit:
             clear_rotation(s,cid);flash(s,cid,"揮空");continue
         rotation=1+.10*abs(p.get("spin",0)) if p["style"]=="heavy" else 1.0
-        power=p.get("power",1.0)*rotation*magic.on_hit(s,cid)
+        # Only actual learned technique proficiency contributes; no hit-count exploit.
+        proficiency=max(0,min(100,c.skills.get("technique_"+p.get("verb",""),0)))
+        power=p.get("power",1.0)*rotation*magic.on_hit(s,cid)*(1+.1*proficiency/100)
         clear_rotation(s,cid)
         technique_practice(w,s,cid,p.get("verb",""))
         for other in people_hit:human_hit(w,s,cid,other,p["style"],power)

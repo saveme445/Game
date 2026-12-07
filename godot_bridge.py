@@ -13,7 +13,11 @@ import special_commitment as special
 import equipment_model as gear
 
 class Lab:
-    def __init__(self,lobby=False,smoke_fixture=False):
+    def __init__(self,lobby=False,smoke_fixture=False,model="basic"):
+        from chapter_ai import NPCJobs
+        self.research_jobs=NPCJobs(model)
+        self.research={"status":"idle","reason":"選擇基礎術式","candidates":[]}
+        self.discovery=None
         self.w=start(42,480);alpha_story.enable_extended(self.w);sc.enable(self.w)
         self.w.advance_time(720);self.w.realtime=True
         self.actor="a";sc.ensure(self.w)
@@ -44,7 +48,11 @@ class Lab:
         # Preserve entry inventory organization when entering, not on explicit reset.
         layout=carry.view(self.w,sc.state(self.w),self.actor)
         worn=dict(gear.slots(sc.state(self.w),self.actor))
-        self.__init__(lobby=self.lobby_mode,smoke_fixture=self.smoke_fixture);self.seq=seq
+        prior=self.research;discovery=self.discovery;model=self.research_jobs.model
+        self.research_jobs.invalidate()
+        self.__init__(lobby=self.lobby_mode,smoke_fixture=self.smoke_fixture,model=model);self.seq=seq
+        self.research=prior;self.discovery=discovery
+        if self.research.get("status")=="reviewing":self.research["status"]="ready"
         for item in layout["items"]:
             carry.transfer(self.w,sc.state(self.w),self.actor,item["id"],item["container"])
         for slot,oid in worn.items():gear.equip(self.w,sc.state(self.w),self.actor,slot,oid)
@@ -55,6 +63,7 @@ class Lab:
         s["arena_terrain"]=[[x,y] for x,y in ((5,4),(6,4),(21,4),(22,4),(5,12),(6,12),(23,12),(24,12),(18,14),(19,14))]
         for cid,c in w.characters.items():
             if cid!=self.actor:c.location=HOME
+        s["lab_training"]=True
         s["positions"]={self.actor:[8,9]}
         s["beast"]=[13,9];s["facing"][self.actor]=[1,0]
         if scenario=="group":
@@ -72,7 +81,8 @@ class Lab:
         s=sc.state(self.w);v=a.get("action")
         if v=="reset":
             old_seq=self.seq
-            self.__init__(lobby=self.lobby_mode,smoke_fixture=self.smoke_fixture);self.seq=old_seq
+            model=self.research_jobs.model;self.research_jobs.invalidate()
+            self.__init__(lobby=self.lobby_mode,smoke_fixture=self.smoke_fixture,model=model);self.seq=old_seq
             return True
         if v=="enter" and self.in_lobby:return self.enter(a.get("scenario"))
         if v=="equip" and self.in_lobby:
@@ -83,6 +93,15 @@ class Lab:
             ok=carry.transfer(self.w,s,self.actor,a["id"],a.get("container"))
             self.pack_revision+=1;self.pack_notice="已移動物品" if ok else "無法移動：夾層容量不足或物品無效"
             return ok
+        if v=="research_preview":
+            import magic_research as research
+            self.research_jobs.invalidate();self.discovery=None
+            self.research=research.compile_nodes(a.get("nodes"),magic.init(s)["known"].get(self.actor,[]))
+            self.discovery=research.default_selection(self.research)
+            if self.discovery and a.get("ai") is True and self.research_jobs.enabled:
+                if self.research_jobs.submit("research",self.actor,self.research,{}):self.research["status"]="reviewing"
+                else:self.research["reason"]="模型忙碌；保留規則核准"
+            return bool(self.discovery)
         if self.in_lobby:return False
         if v=="smoke_death_probe" and self.smoke_fixture and self.scenario=="solo" and self.w.characters[self.actor].hp>0:
             # Only the explicitly enabled automated fixture can reduce HP. Actual damage still kills.
@@ -116,6 +135,9 @@ class Lab:
                 return special.press(self.w,s,self.actor,key)
             face=None if s["locks"].get(self.actor) else s["facing"].get(self.actor)
             return sc.submit(self.w,self.actor,v,face)
+        if v=="research_cast":
+            if not self.discovery or self.research.get("status")=="reviewing":return False
+            return magic.research_submit(self.w,s,self.actor,self.discovery["nodes"],self.discovery["id"])
         if v=="magic_fusion":return magic.fusion_submit(self.w,s,self.actor,a.get("spell"))
         if v=="magic_link":return magic.link_submit(self.w,s,self.actor,a.get("spells"))
         if v=="magic_combo":return magic.combo_submit(self.w,s,self.actor,a.get("spells"))
@@ -123,6 +145,13 @@ class Lab:
         if v=="lock":sc.toggle_lock(self.w,self.actor);return True
         return False
     def step(self):
+        import magic_research as research
+        for kind,cid,context,result,error in self.research_jobs.poll():
+            if kind=="research":
+                approved=research.select(self.research,result) if not error else None
+                if approved:self.discovery=approved;self.research["reason"]="AI命名與敘述；引擎已驗證效果"
+                else:self.research["reason"]="模型無有效回覆；保留規則結果"
+                self.research["status"]="ready"
         if self.started:
             s=sc.state(self.w)
             if self.move_intent!=(0,0) and s["tick"]<self.move_deadline:
@@ -134,11 +163,11 @@ class Lab:
     def snapshot(self):
         w=self.w;s=sc.state(w);h=hunt.state(w);m=magic.init(s);c=w.characters[self.actor];self.seq+=1
         return {"gear":gear.view(w,s,self.actor),"seq":self.seq,"tick":s["tick"],"started":self.started,"lobby":self.in_lobby,"scenario":self.scenario,"catalog":lab_catalog.catalog(w,self.actor) if self.in_lobby else {},"profile":lab_catalog.profile(c) if self.in_lobby else {},"carry":carry.view(w,s,self.actor),"pack_revision":self.pack_revision,"pack_notice":self.pack_notice,"rotation":sc.attack_rotation(s,self.actor),"rotation_risk":sc.rotation_risk(s,self.actor),"special_ready":self.scenario!="none" and special.eligible(w,s,self.actor),"special":s.get("special_attempt",{}).get(self.actor),"parallel_ticks":self.parallel_ticks,"move_attack_ticks":self.move_attack_ticks,"actor":self.actor,"people":[{"id":cid,"name":w.characters[cid].name,"tile":p,"facing":s["facing"].get(cid,[1,0]),"hp":w.characters[cid].hp,"hostile":s["hostile"].get(cid)==self.actor,"intent":("反擊／追擊" if s["hostile"].get(cid) in s["positions"] else "迎戰" if w.characters[cid].skills.get("blade",0)>=40 else "避難"),"pending":s["pending"].get(cid),"guard":s["guard"].get(cid,0)>s["tick"],"flash":s["flash"].get(cid,{}).get("text","")} for cid,p in s["positions"].items()],
-        "hp":c.hp,"stamina":c.stamina,"max_stamina":c.max_stamina,"mana":c.mana,"max_mana":c.attributes["MANA_CAP"],"beast":s["beast"],"beast_hp":h["beast_hp"],"beast_max":75,"beast_flash":s["flash"].get("beast",{}).get("text",""),"swing":s["swing"],"target":s["target"],"locked":bool(s["locks"].get(self.actor)),"queue":[x["verb"] for x in sc.queued(w,self.actor)],"stage":sc.status(w,self.actor),"move_intent":list(self.move_intent) if s["tick"]<self.move_deadline else [0,0],"cast":m["casting"].get(self.actor),"magic_queue":m["queue"].get(self.actor,[]),"combo_options":magic.combo_view(s,self.actor),"fusion_options":magic.fusion.options(s,self.actor),"fusion_fields":magic.fusion.view(s),"effects":m["effects"].get(self.actor,{}),"magic_note":m["notice"].get(self.actor,""),"physical_fields":__import__("magic_physics").view(s),"typed_magic_fields":magic.composition.view(s),"terrain":[list(p) for p in sorted(sc.terrain(w))],"corpses":s["corpses"],"drops":[{"id":o["id"],"tile":o["tile"],"label":o["label"]} for o in w.objects.values() if o["location"]==WILD and o["state"]=="dropped" and "tile" in o],"note":self.note}
+        "hp":c.hp,"stamina":c.stamina,"max_stamina":c.max_stamina,"mana":c.mana,"max_mana":c.attributes["MANA_CAP"],"beast":s["beast"],"beast_hp":h["beast_hp"],"beast_max":75,"beast_flash":s["flash"].get("beast",{}).get("text",""),"swing":s["swing"],"target":s["target"],"locked":bool(s["locks"].get(self.actor)),"queue":[x["verb"] for x in sc.queued(w,self.actor)],"stage":sc.status(w,self.actor),"move_intent":list(self.move_intent) if s["tick"]<self.move_deadline else [0,0],"cast":m["casting"].get(self.actor),"magic_queue":m["queue"].get(self.actor,[]),"combo_options":magic.combo_view(s,self.actor),"fusion_options":magic.fusion.options(s,self.actor),"research":self.research,"discovery":self.discovery,"research_nodes":__import__("magic_research").catalog(m["known"].get(self.actor,[])),"training":s.get("practice_counts",{}).get(self.actor,{}),"fusion_fields":magic.fusion.view(s),"effects":m["effects"].get(self.actor,{}),"magic_note":m["notice"].get(self.actor,""),"physical_fields":__import__("magic_physics").view(s),"typed_magic_fields":magic.composition.view(s),"terrain":[list(p) for p in sorted(sc.terrain(w))],"corpses":s["corpses"],"drops":[{"id":o["id"],"tile":o["tile"],"label":o["label"]} for o in w.objects.values() if o["location"]==WILD and o["state"]=="dropped" and "tile" in o],"note":self.note}
 def serve(port,ready_file=None,smoke_fixture=False,save_dir=None,model="basic",replay=False):
     from chapter_ai import NPCJobs
     jobs=NPCJobs(model)
-    lab=Lab(lobby=True,smoke_fixture=smoke_fixture)
+    lab=Lab(lobby=True,smoke_fixture=smoke_fixture,model=model)
     chapter=None
     with socket.socket() as server:
         server.bind(("127.0.0.1",port));server.listen(1)
@@ -176,7 +205,7 @@ def serve(port,ready_file=None,smoke_fixture=False,save_dir=None,model="basic",r
                             elif chapter is not None:
                                 if isinstance(command,dict) and command.get("action")=="reset":
                                     jobs.invalidate();chapter=None
-                                    lab=Lab(lobby=True,smoke_fixture=smoke_fixture)
+                                    lab=Lab(lobby=True,smoke_fixture=smoke_fixture,model=model)
                                 else:chapter.command(command)
                             else:lab.command(command)
                         except (ValueError,TypeError):pass
