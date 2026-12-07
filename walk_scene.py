@@ -44,7 +44,7 @@ def interaction_tile(scene, action):
     verb=action.get("action")
     if verb=="move": return scene["doors"].get(action.get("destination"))
     if verb in ("inspect","gather","pick_up","use","sleep","sow","buy","sell","pay_tax","parcel_recover"): return scene["objects"].get(action.get("object_id"))
-    if verb in ("talk","promise","give","seize_food","attack","wake_other","manor_demand","manor_punish","manor_serve","manor_refuse","parcel_return"): return scene["people"].get(action.get("target"))
+    if verb in ("talk","promise","give","seize_food","attack","wake_other","manor_demand","manor_punish","manor_serve","manor_refuse","parcel_return","learn_night"): return scene["people"].get(action.get("target"))
     if verb in ("farm","harvest"): return scene["field_gate"]
     return None
 
@@ -59,7 +59,7 @@ def reachable(scene, position, action, world=None):
             return any(adjacent(position,tile) and world.objects[oid]["kind"]=="farm_plot"
                        for oid,tile in scene["objects"].items())
         return False
-    if verb in ("move","inspect","gather","pick_up","use","sleep","talk","promise","give","seize_food","attack","wake_other","sow","buy","sell","pay_tax","manor_demand","manor_punish","manor_serve","manor_refuse","parcel_return","parcel_recover"):
+    if verb in ("move","inspect","gather","pick_up","use","sleep","talk","promise","give","seize_food","attack","wake_other","sow","buy","sell","pay_tax","manor_demand","manor_punish","manor_serve","manor_refuse","parcel_return","parcel_recover","learn_night"):
         return adjacent(position,interaction_tile(scene,action))
     return True
 
@@ -127,7 +127,11 @@ def still_feasible(world,snapshot,actor,action,human):
 
 
 def walkable_blocks(world,scene,actor):
-    return ({p for oid,p in scene["objects"].items() if world.objects[oid]["kind"]!="farm_plot"}
+    import night_world as night
+    from game import WILD
+    hazards=night.tiles(world) if world.characters[actor].location==WILD and night.form(world) in ("lava","swamp") else set()
+    occupied=set(scene["people"].values())|set(scene["objects"].values())
+    return ((hazards-occupied)|{p for oid,p in scene["objects"].items() if world.objects[oid]["kind"]!="farm_plot"}
             |set(scene["doors"].values())
             |{p for cid,p in scene["people"].items() if cid!=actor}
             |({scene["field_gate"]} if scene["field_gate"] is not None else set()))
