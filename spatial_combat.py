@@ -240,7 +240,7 @@ def move(w,cid,dx,dy,sprint=False):
     burden_ticks=round(load*2)
     if cid=="a" and s.get("lab_training") and s.get("lab_talent")=="footwork":burden_ticks=max(0,burden_ticks-1)
     speed_ticks=0
-    if cid=="a" and s.get("lab_custom_stats"):
+    if (cid=="a" or s.get("duel")) and s.get("lab_custom_stats"):
         speed_ticks=-1 if c.effective("SPD")>=75 else 1 if c.effective("SPD")<35 else 0
         if c.effective("BAL")>=75:burden_ticks=max(0,burden_ticks-1)
     extra=burden_ticks+speed_ticks+(2 if fusion.active(s,n,"ice") else 0)
@@ -301,7 +301,7 @@ def execute(w,cid,verb,direction=None):
         if verb in ranged.SPECS and not ranged.ammo(w,cid):flash(s,cid,"箭矢不足");return False
         base,n=profile(s,cid,verb)
         cost,windup,recovery,reach,power,weapon,wide=gear.attack(w,s,cid,base)
-        if cid=="a" and s.get("lab_custom_stats"):
+        if (cid=="a" or s.get("duel")) and s.get("lab_custom_stats"):
             factor=1+(50-c.effective("AGI"))/250
             windup=max(1,round(windup*factor));recovery=max(windup+1,round(recovery*factor))
         if cid=="a" and s.get("lab_training") and s.get("lab_talent")=="economy":cost=max(1,round(cost*.85))
@@ -321,7 +321,7 @@ def execute(w,cid,verb,direction=None):
         return True
     if verb=="guard":
         if c.stamina<2:flash(s,cid,"體力不足");return False
-        guard_ticks=8+(2 if cid=="a" and s.get("lab_custom_stats") and c.effective("REF")>=75 else 0)
+        guard_ticks=8+(2 if (cid=="a" or s.get("duel")) and s.get("lab_custom_stats") and c.effective("REF")>=75 else 0)
         c.stamina-=2;s["guard"][cid]=t+guard_ticks;s["last_action"][cid]=t
         if s.get("lab_training"):s.setdefault("guard_started",{})[cid]=t
         presentation.emit(s,"guard",cid,origin=list(s["positions"][cid]))
@@ -390,7 +390,10 @@ def human_hit(w,s,attacker,victim,style,power,direct_damage=None,pierce=False):
     s["stagger"][victim]=t+(2 if guarded else 5)
     s["pending"].pop(victim,None);s["buffer"].pop(victim,None);s["chain"].pop(victim,None)
     magic.interrupted(s,victim);clear_rotation(s,victim);flash(s,victim,f"-{damage:g}")
-    if guarded and damage:technique_practice(w,s,victim,"guard")
+    if guarded and damage:
+        technique_practice(w,s,victim,"guard")
+        if s.get("lab_flow") and 0<=t-s.get("guard_started",{}).get(victim,-99)<=2:
+            tech.recover(c,8);s.setdefault("riposte_until",{})[victim]=t+14
     if carry.impact(w,s,victim,s["positions"][attacker],damage):flash(s,victim,f"-{damage:g} 道具掉落")
     from daily_life import interrupt
     interrupt(w.daily[victim],w.minute)
@@ -411,7 +414,9 @@ def tick(w,player_id):
     for cid,v in list(s["flash"].items()):
         if v["until"]<=t:del s["flash"][cid]
     # Responsive strikes follow the current tile, while preserving startup facing.
-    for cid,p in list(s["pending"].items()):
+    pending_order=list(s["pending"].items())
+    if s.get("duel"):pending_order.sort(key=lambda item:item[0],reverse=bool(t%2))
+    for cid,p in pending_order:
         if p["due"]>t or cid not in s["pending"]:continue
         del s["pending"][cid]
         c=w.characters[cid]
@@ -427,6 +432,9 @@ def tick(w,player_id):
             flash(s,cid,"揮空");continue
         beast_hit=beast_present(w) and h["beast_hp"]>0 and s["beast"] is not None and tuple(s["beast"]) in cells
         people_hit=[other for other,pos in s["positions"].items() if other!=cid and w.characters[other].hp>0 and tuple(pos) in cells and t>=s["dodge"].get(other,0)] if s.get("responsive") else []
+        if s.get("lab_flow"):
+            for other,pos in s["positions"].items():
+                if other!=cid and tuple(pos) in cells and t<s["dodge"].get(other,0):tech.recover(w.characters[other],8)
         # No faction immunity. Intent selects aim, never filters physical hits.
         if not beast_hit and not people_hit:
             clear_rotation(s,cid);flash(s,cid,"揮空");continue
@@ -529,10 +537,10 @@ def tick(w,player_id):
             tech.recover(c,.65 if busy(s,cid) or cid in magic.init(s)["casting"] else 1.25)
         if stage(w,cid)=="可行動" and t-s["last_action"].get(cid,-100)>=10:
             if not s.get("lab_flow"):c.stamina=min(c.max_stamina,c.stamina+.3)
-            if (s.get("chapter_scene") or (cid=="a" and s.get("lab_custom_stats"))) and cid not in magic.init(s)["casting"] and t%10==0:
+            if (s.get("chapter_scene") or ((cid=="a" or s.get("duel")) and s.get("lab_custom_stats"))) and cid not in magic.init(s)["casting"] and t%10==0:
                 c.mana=min(c.attributes["MANA_CAP"],c.mana+.01*c.effective("MANA_REC"))
     if not s["positions"]:return
-    if s.get("responsive"):
+    if s.get("responsive") and not s.get("duel"):
         for cid,other in list(s.get("hostile",{}).items()):
             if cid==player_id or cid not in s["positions"] or other not in s["positions"]:continue
             if distance(s["positions"][cid],s["positions"][other])==1:

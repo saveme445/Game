@@ -82,6 +82,9 @@ def decide(v,style="mixed"):
     return [stop],"尋找可行路線"
 
 def plan(v,style="mixed"):
+    if v.get("build",{}).get("kit")=="bow":
+        import ranged_tactics
+        return ranged_tactics.plan(v)
     """Three independently refreshed intent lanes; engine still owns action legality.
     The existing navigation policy supplies a baseline; melee hybrid and emergency
     plans replace stale intentions, never append unbounded commands."""

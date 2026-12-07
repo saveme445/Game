@@ -214,7 +214,9 @@ def resolve_one(w,s,cid,spell):
     return hit
 def tick(w,s):
     m=init(s);t=s["tick"];physics.tick_fields(s);composition.tick(s);fusion.expire(s)
-    for cid,c in w.characters.items():
+    order=list(w.characters.items())
+    if s.get("duel"):order.sort(key=lambda item:item[0],reverse=bool(t%2))
+    for cid,c in order:
         if cid not in s["positions"] or c.hp<=0 or w.current_activity(cid)!="awake":
             interrupted(s,cid);continue
         e=m["effects"].setdefault(cid,{})

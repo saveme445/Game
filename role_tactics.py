@@ -3,6 +3,9 @@ from lab_observer import distance,direction,clear_ray
 from physical_techniques import TECHNIQUES
 
 def apply(v,lanes,note,style):
+    if v.get("build",{}).get("kit")=="bow":
+        import ranged_tactics
+        return ranged_tactics.plan(v,advanced=True)
     hero=next((x for x in v["people"] if x["id"]==v["actor"]),None)
     if not hero or v["hp"]<=0:return lanes,note
     p=tuple(hero["tile"]);targets=[tuple(v["beast"])] if v["beast"] is not None and v["beast_hp"]>0 else []
