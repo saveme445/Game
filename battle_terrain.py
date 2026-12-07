@@ -8,7 +8,7 @@ def setup(s):
     s["terrain_v2"]=True
     s["terrain_features"]=[{"kind":"hill","center":[195,125],"radius":30,"height":24},{"kind":"hill","center":[305,125],"radius":25,"height":18},{"kind":"mud","center":[250,105],"radius":14,"height":0},{"kind":"shallow_water","center":[250,145],"radius":12,"height":0}]
     s["terrain_objects"]={key(p):{"tile":p,"kind":"tree" if i%3 else "rock","hp":60 if i%3 else 120,"height":6 if i%3 else 4} for i,p in enumerate(s["arena_terrain"])}
-    s["terrain_delta"]={};s["terrain_rev"]=0
+    s["terrain_delta"]={};s["terrain_rev"]=0;s["terrain_debris"]={};s["terrain_damage"]={}
 
 def surface(s,p):
     z=0;kind="grass"
@@ -17,7 +17,7 @@ def surface(s,p):
         if d>=f["radius"]:continue
         if f["kind"]=="hill":z=max(z,round(f["height"]*(1-d/f["radius"])/2)*2);kind="hill"
         else:kind=f["kind"]
-    return max(0,z+s.get("terrain_delta",{}).get(key(p),0)),kind
+    return max(0,z+s.get("terrain_delta",{}).get(key(p),0)),s.get("terrain_debris",{}).get(key(p),kind)
 
 def elevation(s,p):return surface(s,p)[0]
 def top(s,p):return elevation(s,p)+s.get("terrain_objects",{}).get(key(p),{}).get("height",0)
@@ -43,7 +43,7 @@ def visible(s,a,b,vis=50):
 def move_extra(s,a,b):
     za,_=surface(s,a);zb,kind=surface(s,b)
     if abs(zb-za)>4:return None
-    return (1 if zb>za else 0)+({"mud":2,"shallow_water":1}.get(kind,0))
+    return (1 if zb>za else 0)+({"mud":2,"shallow_water":1,"fallen_tree":1,"rubble":2}.get(kind,0))
 
 def range_at_height(base,delta):
     # Abstract game arc with flat range normalized to base; clamp extreme terrain.
@@ -63,14 +63,19 @@ def damage(w,s,cid,p,amount):
     if obj:
         obj["hp"]-=amount
         if obj["hp"]<=0:
+            s.setdefault("terrain_debris",{})[key(p)]="fallen_tree" if obj.get("kind")=="tree" else "rubble"
             del s["terrain_objects"][key(p)]
             s["arena_terrain"]=[q for q in s["arena_terrain"] if tuple(q)!=tuple(p)]
             s["terrain_rev"]+=1
             return "障礙破壞"
+        obj["stage"]="damaged" if obj["hp"]<30 else "intact"
         return "武器撞擊"
-    if elevation(s,p)>0 and amount>=100:
-        z=elevation(s,p);s["terrain_delta"][key(p)]=s["terrain_delta"].get(key(p),0)-min(z,2*(amount//100));s["terrain_rev"]+=1
-        return "地表削切"
+    if elevation(s,p)>0:
+        damage=s.setdefault("terrain_damage",{});damage[key(p)]=damage.get(key(p),0)+amount
+        if damage[key(p)]>=100:
+            z=elevation(s,p);cut=min(z,2*(damage[key(p)]//100));damage[key(p)]%=100
+            s.setdefault("terrain_delta",{})[key(p)]=s.get("terrain_delta",{}).get(key(p),0)-cut;s["terrain_rev"]=s.get("terrain_rev",0)+1
+            return "地表削切"
     return "地形阻擋"
 
 def perceive(w,s,cid,v):

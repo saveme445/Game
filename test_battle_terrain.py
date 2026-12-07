@@ -32,3 +32,12 @@ class TerrainTests(unittest.TestCase):
         self.assertAlmostEqual(bt.arc_height(p,0),11.7)
         self.assertAlmostEqual(bt.arc_height(p,20),1)
         self.assertGreater(bt.arc_height(p,10),(11.7+1)/2)
+    def test_stationary_precision_arc_hits(self):
+        l=Lab(lobby=True);l.command({"action":"lab_preset","id":"sniper"});l.enter("large");s=sc.state(l.w)
+        s["terrain_features"]=[];s["terrain_objects"]={};s["arena_terrain"]=[]
+        s["positions"]["a"]=[200,125];s["beast"]=[280,125];s["ready"]["beast"]=10000;s["move_ready"]["beast"]=10000
+        hp=l.w.settlement["hunt"]["beast_hp"]
+        self.assertTrue(l.command({"action":"sniper_shot"}))
+        self.assertEqual(s["pending"]["a"]["shot_profile"]["length"],80)
+        for _ in range(45):l.step()
+        self.assertLess(l.w.settlement["hunt"]["beast_hp"],hp)

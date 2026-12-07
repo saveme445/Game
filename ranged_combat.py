@@ -14,7 +14,7 @@ def prepare(w,s,cid,p):
     import battle_terrain as bt
     import spatial_combat as sc
     origin=s["positions"][cid];dx,dy=p["facing"];base=p["reach"]
-    z=bt.elevation(s,origin);length=bt.range_at_height(base,z);end_z=0
+    z=bt.elevation(s,origin);length=bt.range_at_height(base,z);end_z=0;targeted=False
     targets=[(k,q) for k,q in s["positions"].items() if k!=cid and w.characters[k].hp>0]
     if s.get("beast") is not None and w.settlement["hunt"]["beast_hp"]>0:targets.append(("beast",s["beast"]))
     for k,q in sorted(targets,key=lambda r:sc.distance(origin,r[1])):
@@ -25,9 +25,9 @@ def prepare(w,s,cid,p):
             import duel_field
             if duel_field.hidden(w,s,k,cid):continue
         dz=z-bt.elevation(s,q)
-        if d<=bt.range_at_height(base,dz):length=d;end_z=bt.elevation(s,q);break
+        if d<=bt.range_at_height(base,dz):length=d;end_z=bt.elevation(s,q);targeted=True;break
     # Deliberately stylized game curve, not real arrow ballistics.
-    return {"length":length,"start_z":z+1.7,"end_z":end_z+1.0,"arc":min(20,max(1,length*.12))}
+    return {"length":length,"start_z":z+1.7,"end_z":end_z+1.0,"arc":min(20,max(1,length*.12)),"targeted":targeted}
 def ray(w,s,cid,p):
     import spatial_combat as sc
     import battle_terrain as bt
@@ -56,6 +56,7 @@ def release(w,s,cid,p):
     profile=p.get("shot_profile") if s.get("terrain_v2") else None
     row={"id":oid,"actor":cid,"tile":list(s["positions"][cid]),"facing":list(p["facing"]),"left":profile["length"] if profile else p["reach"],"profile":profile,"progress":0,"damage":power,"verb":p["verb"]}
     s.setdefault("projectiles",[]).append(row)
+    stats=s.setdefault("shot_stats",{}).setdefault(cid,{"shots":0,"hits":0,"miss_streak":0});stats["shots"]+=1
     fx.emit(s,"arrow_release",cid,origin=row["tile"][:],facing=row["facing"],verb=p["verb"])
     w.life_events.append({"type":"arrow_release","actor":cid,"verb":p["verb"],"minute":w.minute})
     return True
@@ -89,6 +90,11 @@ def tick(w,s):
                 hit=True
             elif h["beast_hp"]>0 and s.get("beast") is not None and tuple(s["beast"])==q and sc.beast_present(w):
                 dmg=combat_core.beast_damage(w,h,cid,row["damage"],kind="beast_strike")
+                if s.get("terrain_v2"):
+                    # Fictional investigation cue: only a nearby disturbance, never the exact hidden shooter.
+                    dx,dy=row["facing"];size=sc.dimensions(s)
+                    cue=(max(0,min(size[0]-1,q[0]-dx*12)),max(0,min(size[1]-1,q[1]-dy*12)))
+                    s["beast_alert"]={"tile":list(cue),"until":s["tick"]+100}
                 sc.flash(s,"beast",f"-{dmg}")
                 if h["beast_hp"]<=0:
                     s["swing"]=None;s["target"]=None;s["locks"].clear()
@@ -96,10 +102,13 @@ def tick(w,s):
                         if oid in w.objects:w.objects[oid]["tile"]=list(q)
                 hit=True
             if hit:
+                stats=s.setdefault("shot_stats",{}).setdefault(cid,{"shots":0,"hits":0,"miss_streak":0});stats["hits"]+=1;stats["miss_streak"]=0
                 sc.technique_practice(w,s,cid,row["verb"]);c=w.characters[cid]
                 c.skills["archery"]=min(100,c.skills.get("archery",0)+practice_gain(c,"archery",1))
                 fx.emit(s,"hit",target or "beast",origin=list(q))
                 w.life_events.append({"type":"arrow_hit","actor":cid,"target":target or "beast","minute":w.minute})
                 break
         if not hit and row["left"]>0:remaining.append(row)
+        elif not hit:
+            stats=s.setdefault("shot_stats",{}).setdefault(cid,{"shots":0,"hits":0,"miss_streak":0});stats["miss_streak"]+=1
     s["projectiles"]=remaining

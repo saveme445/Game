@@ -38,7 +38,9 @@ def plan(v,advanced=False):
     ray=clear_ray(p,q,blocked)
     if ready and ray:
         verb="bow_shot" if d<=normal else None
-        if sniper and 4<=d<=precision and v["stamina"]>=12:verb="sniper_shot"
+        if sniper and 4<=d<=precision and v["stamina"]>=12:
+            if v.get("shot_stats",{}).get("miss_streak",0)>=2 and d<=power:verb="bow_power" if d>normal else "bow_shot"
+            else:verb="sniper_shot"
         if advanced and not sniper:
             if 4<=d<=quick and v["stamina"]>=3:verb="bow_quick"
             if normal<d<=power and v["stamina"]>=6:verb="bow_power"

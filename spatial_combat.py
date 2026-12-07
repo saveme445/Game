@@ -118,7 +118,12 @@ def aim(w,cid,direction):
     s=state(w)
     if not active(w) or cid not in s["positions"] or tuple(direction) not in DIRS or w.characters[cid].hp<=0 or s["tick"]<s["stagger"].get(cid,0):return False
     s["locks"].pop(cid,None);s.setdefault("manual_face",{})[cid]=True
-    set_facing(w,cid,direction);return True
+    set_facing(w,cid,direction)
+    pending=s["pending"].get(cid)
+    if s.get("terrain_v2") and pending and pending.get("verb") in ranged.SPECS and pending["due"]-s["tick"]>2:
+        candidate=dict(pending,facing=list(direction));profile=ranged.prepare(w,s,cid,candidate)
+        if profile["targeted"]:pending["facing"]=list(direction);pending["shot_profile"]=profile
+    return True
 def stage(w,cid):
     s=state(w);t=s["tick"]
     if t<s["stagger"].get(cid,0):return "受擊硬直"
@@ -585,6 +590,13 @@ def tick(w,player_id):
     candidates=[cid for cid,p in s["positions"].items() if distance(p,s["beast"])<=sense]
     if not candidates and s.get("arena_terrain") is not None and not s["swing"] and t>=s["move_ready"].get("beast",0):
         route=((250,125),(270,125),(270,105),(230,105),(230,145),(270,145)) if dimensions(s)==grid.LARGE else ((13,9),(23,9),(23,4),(6,4),(6,14),(23,14))
+        alert=s.get("beast_alert",{})
+        if alert.get("until",0)>t:
+            blocked=terrain(w)|{tuple(v) for v in s["positions"].values()}
+            s["beast"]=list(step_toward(s["beast"],alert["tile"],blocked,dimensions(s)))
+            s["move_ready"]["beast"]=t+arena_monsters.profile(s)["speed"]
+            if distance(s["beast"],alert["tile"])<=1:s.pop("beast_alert",None)
+            return
         idx=s.get("patrol_index",0)
         if distance(s["beast"],route[idx])<=1:idx=(idx+1)%len(route)
         s["patrol_index"]=idx;s["target"]=None

@@ -1320,6 +1320,7 @@ func _draw():
 			var color=Color(0.65,0.78,0.41,clampf(float(cell[2])/80.0,0.0,0.35))
 			if cell[3]=="mud":color=Color("#825c3566")
 			if cell[3]=="shallow_water":color=Color("#398bc966")
+			if cell[3] in ["fallen_tree","rubble"]:color=Color("#886c5266")
 			draw_rect(Rect2(center-Vector2(12,12),Vector2(24,24)),color)
 		for cell in terrain_data.get("fog",[]):
 			if in_view(tile(cell)):draw_rect(Rect2(tile(cell)-Vector2(12,12),Vector2(24,24)),Color("#101820e8"))
