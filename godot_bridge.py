@@ -46,6 +46,7 @@ class Lab:
             if not isinstance(d,list) or len(d)!=2 or any(type(x) is not int for x in d) or tuple(d) not in (*sc.DIRS,(0,0)):return False
             self.move_intent=tuple(d);self.move_sprint=a.get("sprint") is True
             self.move_deadline=s["tick"]+4
+            if tuple(d)!=(0,0) and not s["locks"].get(self.actor):sc.set_facing(self.w,self.actor,d)
             return tuple(d)!=(0,0)
         if v in sc.COMMANDS:
             face=None if s["locks"].get(self.actor) else s["facing"].get(self.actor)

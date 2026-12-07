@@ -136,9 +136,6 @@ def move(w,cid,dx,dy,sprint=False):
     t=s["tick"];c=w.characters[cid]
     if s.get("responsive"):
         if c.hp<=0 or w.current_activity(cid)!="awake" or t<max(s["move_ready"].get(cid,0),s["stagger"].get(cid,0),s["dodge"].get(cid,0)):return False
-        if not magic.allow_move(w,s,cid,sprint):
-            # Movement wins a resource conflict; only the incompatible cast is lost.
-            magic.interrupted(s,cid)
     else:
         if c.hp<=0 or cid in s["pending"] or queued(w,cid) or t<max(s["move_ready"].get(cid,0),s["ready"].get(cid,0),s["stagger"].get(cid,0),s["guard"].get(cid,0)):return False
         if not magic.allow_move(w,s,cid,sprint):return False
@@ -148,6 +145,9 @@ def move(w,cid,dx,dy,sprint=False):
     if w.settlement["hunt"]["beast_hp"]>0:blocked.add(tuple(s["beast"]))
     if not legal(n,blocked):return False
     sprint=bool(sprint and c.stamina>=1)
+    if s.get("responsive") and not magic.allow_move(w,s,cid,sprint):
+        # Movement wins a real resource conflict, not an attempted walk into a wall.
+        magic.interrupted(s,cid)
     s["positions"][cid]=list(n);s["move_ready"][cid]=t+(1 if sprint else 2)
     if sprint:c.stamina-=1;s["last_action"][cid]=t
     return True
