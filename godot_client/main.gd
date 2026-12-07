@@ -205,7 +205,7 @@ func build_lobby():
 	column.add_child(monster_picker)
 	var observer_entries=HBoxContainer.new()
 	column.add_child(observer_entries)
-	for entry in [["observe","AI 示範"],["observe_rival","AI 決鬥"],["large","大型場"],["observe_large","大型 AI"],["pvp","AI PvP"]]:
+	for entry in [["observe","AI 示範"],["observe_rival","AI 決鬥"],["large","大型場"],["observe_large","大型 AI"],["pvp","AI PvP"],["pvp_large","遠距 PvP"]]:
 		var button=Button.new()
 		button.text=entry[1]
 		button.add_theme_font_size_override("font_size",18)

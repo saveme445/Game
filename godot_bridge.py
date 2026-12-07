@@ -60,7 +60,8 @@ class Lab:
         s["hostile"]={}
         if lobby:carry.setup(self.w,s,self.actor)
     def enter(self,scenario):
-        duel_mode=scenario=="pvp"
+        duel_mode=scenario in ("pvp","pvp_large")
+        duel_opening="long" if scenario=="pvp_large" else "near"
         if duel_mode:scenario="rival"
         large=scenario in ("large","observe_large")
         if large:scenario="observe" if scenario=="observe_large" else "solo"
@@ -119,7 +120,7 @@ class Lab:
         sc.ensure(w)
         if duel_mode:
             import pvp_duel
-            pvp_duel.configure(self,build_a=self.combat_role if self.combat_role in pvp_duel.BUILDS else "spellblade")
+            pvp_duel.configure(self,build_a=self.combat_role if self.combat_role in pvp_duel.BUILDS else "spellblade",opening=duel_opening)
         return True
     def command(self,a):
         if not isinstance(a,dict):return False

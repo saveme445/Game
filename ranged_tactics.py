@@ -13,11 +13,13 @@ def plan(v,advanced=False):
     danger=set(map(tuple,(v.get("swing") or {}).get("cells",[])))
     for r in v["attack_preview"]:
         if r["actor"]!=v["actor"]:danger.update(map(tuple,r["cells"]))
+    long=v.get("range_v2",False);sniper=v.get("sniper",False)
+    safety=20 if long and sniper else 10 if long else 3
     # Incoming projectiles are observable, not omniscient future decisions.
     for a in v.get("projectiles",[]):
         if a["actor"]!=v["actor"]:
             x,y=a["tile"];dx,dy=a["facing"]
-            danger.update((x+i*dx,y+i*dy) for i in range(1,min(2,a["left"])+1))
+            danger.update((x+i*dx,y+i*dy) for i in range(1,min(8 if long else 2,a["left"])+1))
     width,height=v.get("arena_size",(30,18))
     def legal(n):return 0<=n[0]<width and 0<=n[1]<height and n not in blocked
     opts=[((p[0]+dx,p[1]+dy),(dx,dy)) for dx,dy in DIRS if legal((p[0]+dx,p[1]+dy))]
@@ -25,14 +27,13 @@ def plan(v,advanced=False):
     def motion(step):lanes["operation"]=[{"action":"aim","direction":list(direction(p,q))},{"action":"move_intent","direction":list(step)}]
     motion((0,0));ready=v["stage"].startswith("可行動")
     if hero.get("pending"):return lanes,"拉弓中：不可移動"
-    if p in danger or d<=3 or v.get("ammo",0)<=0:
+    if p in danger or d<=safety or v.get("ammo",0)<=0:
         if safe:
             _,step=max(safe,key=lambda o:(distance(o[0],q),min(o[0][0],width-1-o[0][0],o[0][1],height-1-o[0][1])))
             motion(step)
             if advanced and ready and p in danger and v["stamina"]>=4:lanes["combat"]=[{"action":"hunt_evade","direction":list(step)}]
         elif ready and v["stamina"]>=2:lanes["combat"]=[{"action":"guard"}]
         return lanes,"箭矢不足：撤離" if not v.get("ammo") else "維持安全距離"
-    long=v.get("range_v2",False);sniper=v.get("sniper",False)
     normal=60 if long else 9;power=100 if long else 12;quick=25 if long else 6;precision=140 if long else 16
     ray=clear_ray(p,q,blocked)
     if ready and ray:
@@ -43,7 +44,7 @@ def plan(v,advanced=False):
             if normal<d<=power and v["stamina"]>=6:verb="bow_power"
         if verb and v["stamina"]>=2:lanes["combat"]=[{"action":verb}];return lanes,"遠程："+verb
     if not ready:
-        if d<=5 and safe:motion(max(safe,key=lambda o:distance(o[0],q))[1])
+        if d<=safety+2 and safe:motion(max(safe,key=lambda o:distance(o[0],q))[1])
         return lanes,"射擊收招"
     # Seek a clear firing lane instead of approaching melee.
     todo=deque([(p,None)]);seen={p};reach=precision if sniper else power if advanced else normal

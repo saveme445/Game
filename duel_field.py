@@ -2,11 +2,11 @@
 from collections import Counter
 import arena_grid as grid
 
-def hidden(w,s,cid,observer):
+def hidden(w,s,cid,observer,ignore_pending=False):
     import spatial_combat as sc
     if cid not in s.get("sniper_actors",[]) or not s.get("range_v2") or cid not in s["positions"] or observer not in s["positions"]:return False
     p=s["positions"][cid];q=s["positions"][observer];t=s["tick"]
-    if sc.distance(p,q)<=10 or t<s.get("revealed_until",{}).get(cid,0) or cid in s["pending"]:return False
+    if sc.distance(p,q)<=10 or t<s.get("revealed_until",{}).get(cid,0) or (cid in s["pending"] and not ignore_pending):return False
     # Cover is a game mechanic, not a real-world visibility simulation.
     return any(sc.distance(p,b)<=2 for b in sc.terrain(w)) and t-s.get("moved_at",{}).get(cid,-100)>=3
 

@@ -1,6 +1,7 @@
 """Persistent local object coordinates, allocated once per placement."""
 WIDTH,HEIGHT=30,18
-def assign_slots(objects,home):
+def assign_slots(objects,home,bounds=None):
+    bounds=bounds or {}
     used={}
     for o in objects.values():
         loc=o["location"]
@@ -8,8 +9,9 @@ def assign_slots(objects,home):
             o.pop("tile",None)
             continue
         p=o.get("tile")
+        width,height=bounds.get(loc,(WIDTH,HEIGHT))
         if p is not None:
-            if not isinstance(p,(list,tuple)) or len(p)!=2 or any(type(v) is not int for v in p) or not (0<=p[0]<WIDTH and 0<=p[1]<HEIGHT):
+            if not isinstance(p,(list,tuple)) or len(p)!=2 or any(type(v) is not int for v in p) or not (0<=p[0]<width and 0<=p[1]<height):
                 raise ValueError("Invalid object tile")
             used.setdefault(loc,set()).add(tuple(p))
     for o in objects.values():

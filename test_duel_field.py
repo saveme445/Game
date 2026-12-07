@@ -28,3 +28,9 @@ class FieldTests(unittest.TestCase):
         s["tick"]=8;duel_field.tick(w,s)
         self.assertEqual(s["move_ready"]["b"],20)
         self.assertEqual(s["traps"],[])
+    def test_large_death_drop(self):
+        lab,s=self.lab();w=lab.w
+        pos=s["positions"]["b"][:]
+        sc.human_hit(w,s,"a","b","normal",1,direct_damage=10000)
+        self.assertTrue(any(o.get("tile")==pos and o["state"]=="dropped" for o in w.objects.values()))
+        w.sync()

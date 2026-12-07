@@ -27,6 +27,7 @@ def release(w,s,cid,p):
     c=w.characters[cid]
     s.setdefault("revealed_until",{})[cid]=s["tick"]+30
     power=max(1,round((.16*c.effective("DEX")+.035*c.effective("STR")+.04*c.skills.get("archery",0))*p["power"]*magic.on_hit(s,cid)))
+    if p.get("concealed_opening"):power=round(power*1.6)
     row={"id":oid,"actor":cid,"tile":list(s["positions"][cid]),"facing":list(p["facing"]),"left":p["reach"],"damage":power,"verb":p["verb"]}
     s.setdefault("projectiles",[]).append(row)
     fx.emit(s,"arrow_release",cid,origin=row["tile"][:],facing=row["facing"],verb=p["verb"])

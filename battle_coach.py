@@ -75,7 +75,7 @@ def run(out,archive,engine):
                 first=fight(out/f"{idx:04d}-initial.jsonl",a,b,"utility","baseline",opening,False,seed=seed,limit=600)
                 rows.append(first)
                 # Losses trigger review; unresolved both sides also qualify, with one challenger per fight.
-                cid="b" if first["winner"]=="a" else "a" if first["winner"]=="b" else ("a" if idx%2==0 else "b")
+                cid="b" if first["winner"]=="a" else "a" if first["winner"]=="b" else ("a" if (idx//2)%2==0 else "b")
                 report=review(first,cid,table);reviews.append({"index":idx,**report})
                 pa,pb=first["policy_a"],first["policy_b"]
                 if cid=="a":pa=report["candidate"]

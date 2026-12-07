@@ -93,7 +93,9 @@ class MapWorld(World):
         return oid
 
     def sync(self):
-        assign_slots(self.objects,HOME)
+        from arena_grid import dimensions
+        spatial=(self.settlement or {}).get('hunt',{}).get('spatial',{})
+        assign_slots(self.objects,HOME,{WILD:dimensions(spatial)})
         self.ground={loc:{} for loc in LINKS}
         for c in self.characters.values():
             c.inventory={}

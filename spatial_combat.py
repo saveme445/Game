@@ -317,6 +317,11 @@ def execute(w,cid,verb,direction=None):
         facing=s["facing"].get(cid,[1,0])
         c.stamina-=cost
         s["pending"][cid]={"due":t+windup,"style":"heavy" if verb=="hunt_heavy" else "normal","origin":list(s["positions"][cid]),"facing":list(facing),"reach":reach,"power":power,"wide":wide or verb in ("hunt_heavy","sweep") or n==2,"chain":n+1 if verb=="hunt_strike" else 0,"spin":0,"weapon":weapon,"verb":verb,"paid_stamina":cost}
+        if verb=="sniper_shot" and s.get("duel_field"):
+            import duel_field
+            # Concealment is evaluated before the pending attack becomes visible.
+            other=next((k for k in s["positions"] if k!=cid),cid)
+            s["pending"][cid]["concealed_opening"]=duel_field.hidden(w,s,cid,other,ignore_pending=True)
         s["ready"][cid]=t+recovery
         s["chain"][cid]={"next":(n+1)%3,"until":t+recovery+5} if verb=="hunt_strike" else {}
         s["last_action"][cid]=t
