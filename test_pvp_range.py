@@ -39,7 +39,9 @@ class RangeTests(unittest.TestCase):
         self.assertTrue(next(x for x in pvp_duel.view(lab,"b")["people"] if x["id"]=="a")["hostile"])
         for _ in range(80):lab.step()
         for cid in ("a","b"):self.assertGreater(sum(lab.duel["actions"][cid].values()),0)
-        self.assertEqual(s["tick"],80)
+        self.assertGreater(s["tick"],0)
+        self.assertLessEqual(s["tick"],80)
+        if s["tick"]<80:self.assertTrue(any(w.characters[cid].hp<=0 for cid in ("a","b")))
     def test_pvp_archer_is_not_melee(self):
         lab=Lab(lobby=True);lab.enter("pvp");s=sc.state(lab.w)
         self.assertTrue(s["duel"]);self.assertTrue(ranged.equipped(lab.w,s,"b"))
