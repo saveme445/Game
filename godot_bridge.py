@@ -90,6 +90,7 @@ class Lab:
             if cid!=self.actor:c.location=HOME
         s["lab_training"]=True
         s["lab_price_v2"]=True
+        s["lab_flow"]=True
         s["arena_monster"]=self.monster;s["beast_armor"]=arena_monsters.profile(s)["armor"];s["beast_facing"]=[-1,0]
         hunt.state(w)["beast_hp"]=arena_monsters.profile(s)["hp"]
         s["positions"]={self.actor:[8,9]}

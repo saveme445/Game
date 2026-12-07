@@ -13,6 +13,7 @@ import combat_presentation as presentation
 import carry_combat as carry
 import equipment_model as gear
 import arena_monsters
+import physical_techniques as tech
 
 TICK_SECONDS=.1
 WIDTH,HEIGHT=30,18
@@ -23,6 +24,8 @@ HEAVY=(14,8,18,2,1.0)
 ATTACKS={"hunt_strike":CHAIN[0],"hunt_heavy":HEAVY,"quick_cut":(5,2,7,1,.65),"thrust":(10,5,12,2,1.1),"sweep":(13,6,15,1,.9)}
 WEAPON_TECHNIQUES={"great_cleave":"greatsword","long_thrust":"spear","close_slash":"dagger","staff_circle":"staff"}
 ATTACKS.update({"great_cleave":(16,9,19,2,1.15),"long_thrust":(12,6,13,4,1.05),"close_slash":(5,2,7,1,.9),"staff_circle":(10,5,12,1,.85)})
+ATTACKS.update({k:r[2:7] for k,r in tech.TECHNIQUES.items()})
+WEAPON_TECHNIQUES.update({k:r[0] for k,r in tech.TECHNIQUES.items()})
 COMMANDS=(*ATTACKS,"guard","hunt_evade")
 QUEUE_MAX=4  # legacy Tk client only
 BUFFER_TICKS=3  # responsive Godot: final 300ms, one pending command
@@ -134,6 +137,8 @@ def pending_cells(w,s,cid,p):
     cells=attack_cells(origin,p.get("facing",[1,0]),p.get("reach",1),p.get("wide",False))
     if p.get("special"):
         cells={(origin[0]+dx,origin[1]+dy) for dx in range(-2,3) for dy in range(-2,3) if 0<abs(dx)+abs(dy)<=2 and legal((origin[0]+dx,origin[1]+dy),set())}
+    if p.get("verb") in tech.TECHNIQUES:
+        r=tech.TECHNIQUES[p["verb"]];cells=attack_cells(origin,p["facing"],p["reach"],r[7]=="wide")
     if p.get("verb")=="great_cleave":
         x,y=origin;dx,dy=p["facing"]
         cells={(x+dx*i-dy*j,y+dy*i+dx*j) for i in (1,2) for j in (-1,0,1)}
@@ -291,12 +296,15 @@ def execute(w,cid,verb,direction=None):
             factor=1+(50-c.effective("AGI"))/250
             windup=max(1,round(windup*factor));recovery=max(windup+1,round(recovery*factor))
         if cid=="a" and s.get("lab_training") and s.get("lab_talent")=="economy":cost=max(1,round(cost*.85))
+        if s.get("lab_flow"):
+            cost=tech.price(verb,cost)
+            if verb in tech.TECHNIQUES:reach=tech.TECHNIQUES[verb][5];wide=tech.TECHNIQUES[verb][7]=="wide"
         if c.stamina<cost:flash(s,cid,"體力不足");return False
         if direction is not None:set_facing(w,cid,direction)
         if s["locks"].get(cid):s["facing"][cid]=list(direction_to(s["positions"][cid],s["beast"]))
         facing=s["facing"].get(cid,[1,0])
         c.stamina-=cost
-        s["pending"][cid]={"due":t+windup,"style":"heavy" if verb=="hunt_heavy" else "normal","origin":list(s["positions"][cid]),"facing":list(facing),"reach":reach,"power":power,"wide":wide or verb in ("hunt_heavy","sweep") or n==2,"chain":n+1 if verb=="hunt_strike" else 0,"spin":0,"weapon":weapon,"verb":verb}
+        s["pending"][cid]={"due":t+windup,"style":"heavy" if verb=="hunt_heavy" else "normal","origin":list(s["positions"][cid]),"facing":list(facing),"reach":reach,"power":power,"wide":wide or verb in ("hunt_heavy","sweep") or n==2,"chain":n+1 if verb=="hunt_strike" else 0,"spin":0,"weapon":weapon,"verb":verb,"paid_stamina":cost}
         s["ready"][cid]=t+recovery
         s["chain"][cid]={"next":(n+1)%3,"until":t+recovery+5} if verb=="hunt_strike" else {}
         s["last_action"][cid]=t
@@ -415,24 +423,34 @@ def tick(w,player_id):
         proficiency=max(0,min(100,c.skills.get("technique_"+p.get("verb",""),0)))
         power=p.get("power",1.0)*rotation*magic.on_hit(s,cid)*(1+.1*proficiency/100)
         clear_rotation(s,cid)
+        effect=tech.effect(p.get("verb",""))
+        if s.get("lab_flow"):
+            tech.recover(c,min(p.get("paid_stamina",0),3))
+            if effect=="tempo":s["ready"][cid]=max(t+1,s["ready"].get(cid,t)-2)
+            if effect=="counter" and t<=s.get("riposte_until",{}).get(cid,-1):
+                power*=1.35;s["riposte_until"].pop(cid,None)
         technique_practice(w,s,cid,p.get("verb",""))
         for other in people_hit:
             presentation.emit(s,"hit",other,origin=list(s["positions"][other]))
             local_power=power
             if s.get("lab_training") and p.get("verb")=="close_slash" and rear(s["positions"][other],origin,s["facing"].get(other,[1,0])):local_power*=1.6
+            if effect=="rear" and rear(s["positions"][other],origin,s["facing"].get(other,[1,0])):local_power*=1.6
             human_hit(w,s,cid,other,p["style"],local_power)
+            if effect=="push" and w.characters[other].hp>0:knockback(w,s,cid,other)
             if s.get("lab_training") and p.get("verb")=="staff_circle" and w.characters[other].hp>0:knockback(w,s,cid,other)
         if beast_hit:
             if s.get("lab_training"):
-                if p.get("verb") in ("great_cleave","hunt_heavy") and s.get("beast_armor",0)>0:
+                if (p.get("verb") in ("great_cleave","hunt_heavy") or effect=="armor") and s.get("beast_armor",0)>0:
                     s["beast_armor"]=max(0,s["beast_armor"]-12)
                     if not s["beast_armor"]:s["beast_open"]=t+12
-                if p.get("verb")=="close_slash" and rear(s["beast"],origin,s.get("beast_facing",[-1,0])):
+                if (p.get("verb")=="close_slash" or effect=="rear") and rear(s["beast"],origin,s.get("beast_facing",[-1,0])):
                     power*=1.6
                     if s.get("beast_open",0)>t:
                         power*=1.4;s["beast_open"]=t
+            if effect=="interrupt" and not s.get("beast_armor",0) and s["swing"] and t>=s.get("interrupt_ready",0):
+                s["swing"]=None;s["interrupt_ready"]=t+25
             damage=combat_core.strike(w,h,cid,p["style"],power)
-            if s.get("lab_training") and p.get("verb")=="staff_circle" and h["beast_hp"]>0 and not s.get("beast_armor",0):knockback(w,s,cid,"beast")
+            if s.get("lab_training") and (p.get("verb")=="staff_circle" or effect=="push") and h["beast_hp"]>0 and not s.get("beast_armor",0):knockback(w,s,cid,"beast")
             flash(s,"beast",f"-{damage}")
             presentation.emit(s,"hit","beast",origin=list(s["beast"]))
             if h["beast_hp"]<=0:
@@ -447,7 +465,9 @@ def tick(w,player_id):
         cells=beast_cells(s)
         s["swing"]=None
         for cid,p in s["positions"].items():
-            if tuple(p) in cells and t<s["dodge"].get(cid,0):technique_practice(w,s,cid,"hunt_evade")
+            if tuple(p) in cells and t<s["dodge"].get(cid,0):
+                technique_practice(w,s,cid,"hunt_evade")
+                if s.get("lab_flow"):tech.recover(w.characters[cid],8)
         victims=[cid for cid,p in s["positions"].items() if tuple(p) in cells and t>=s["dodge"].get(cid,0)]
         for cid in victims:
             c=w.characters[cid]
@@ -459,6 +479,8 @@ def tick(w,player_id):
             dmg=combat_core.hit(w,h,cid,magic.ward(s,cid)*rotation_risk(s,cid)*gear.protection(w,s,cid)*swing.get("damage",1.0))
             if s.get("lab_training") and guarded and 0<=t-s.get("guard_started",{}).get(cid,-99)<=2:
                 s["beast_open"]=t+12;s["ready"]["beast"]=max(s["ready"].get("beast",0),t+12)
+                if s.get("lab_flow"):
+                    tech.recover(c,8);s.setdefault("riposte_until",{})[cid]=t+14
             dropped=carry.impact(w,s,cid,s["beast"],dmg)
             if dmg:magic.interrupted(s,cid);clear_rotation(s,cid)
             if guarded and dmg:technique_practice(w,s,cid,"guard")
@@ -490,8 +512,10 @@ def tick(w,player_id):
                 s["buffer"].pop(cid,None);s["chain"].pop(cid,None)
                 flash(s,cid,"連段中斷")
         c=w.characters[cid]
+        if s.get("lab_flow") and t>=s["stagger"].get(cid,0):
+            tech.recover(c,.65 if busy(s,cid) or cid in magic.init(s)["casting"] else 1.25)
         if stage(w,cid)=="可行動" and t-s["last_action"].get(cid,-100)>=10:
-            c.stamina=min(c.max_stamina,c.stamina+.3)
+            if not s.get("lab_flow"):c.stamina=min(c.max_stamina,c.stamina+.3)
             if (s.get("chapter_scene") or (cid=="a" and s.get("lab_custom_stats"))) and cid not in magic.init(s)["casting"] and t%10==0:
                 c.mana=min(c.attributes["MANA_CAP"],c.mana+.01*c.effective("MANA_REC"))
     if not s["positions"]:return

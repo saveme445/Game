@@ -7,7 +7,7 @@ import magic_fusion as fusion
 import combat_presentation as presentation
 SPELLS={
  "enchant":{"name":"附魔","ticks":12,"mana":8,"focus":25,"hands":False},
- "ward":{"name":"護持","ticks":8,"mana":6,"focus":20,"hands":False},
+ "ward":{"name":"防護屏障","ticks":8,"mana":6,"focus":20,"hands":False},
  "disrupt":{"name":"干擾","ticks":10,"mana":10,"focus":35,"hands":True},
  "ember":{"name":"火矢","ticks":9,"mana":9,"focus":32,"hands":True,"range":5,"damage":12},
  "frost":{"name":"霜縛","ticks":11,"mana":11,"focus":33,"hands":True,"range":4,"damage":5},
