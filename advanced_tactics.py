@@ -8,10 +8,10 @@ def plan(v,lanes,note,style):
     disciplined=v.get("tuning")=="disciplined"
     attempt=v.get("special");stop=[{"action":"move_intent","direction":[0,0]}]
     if attempt:
-        i=attempt["index"];due=attempt["start"]+8+10*i
+        i=attempt["index"];due=attempt["start"]+attempt.get("first",8)+attempt.get("step",10)*i
         lanes={"operation":stop,"magic":[],"combat":[]}
         if targets:lanes["operation"].insert(0,{"action":"aim","direction":list(direction(p,min(targets,key=lambda q:distance(p,q))))})
-        if attempt["mode"]=="sequence" or v["tick"]>=due:lanes["combat"]=[{"action":"special_press","key":attempt["pattern"][i]}]
+        if v["tick"]>=due:lanes["combat"]=[{"action":"special_press","key":attempt["pattern"][i]}]
         return lanes,"承諾戰技：按拍執行"
     if not targets:return lanes,note
     q=min(targets,key=lambda q:distance(p,q));d=distance(p,q)
@@ -20,9 +20,9 @@ def plan(v,lanes,note,style):
     for x in v.get("attack_preview",[]):
         if x["actor"]!=actor:danger.update(map(tuple,x["cells"]))
     if p in danger or not clear_ray(p,q,blocked):return lanes,note
-    if v.get("special_ready") and d<=2 and v["stamina"]>=45 and not v.get("cast") and not v.get("magic_queue") and v.get("build",{}).get("kit") not in ("bow","staff","unarmed"):
+    if v.get("special_ready") and v["stamina"]>=45 and not v.get("cast") and not v.get("magic_queue") and (d<=3 or v.get("build",{}).get("kit")=="bow" and 15<=d<=80):
         recent_fail=any(e["kind"] in ("commit_fail","commit_release") and e["actor"]==actor for e in v.get("visual_events",[]))
-        opportunity=(v.get("beast_open") or v.get("riposte")) if disciplined else (v.get("beast_open") or v.get("riposte") or (v.get("beast") is not None and not swing))
+        opportunity=(v.get("beast_open") or v.get("riposte") or v.get("commit_status",{}).get("desperate") or (not swing and not danger and (d>=2 or not disciplined)))
         if opportunity and (not disciplined or not recent_fail):
             return {"operation":[{"action":"aim","direction":list(direction(p,q))},*stop],"magic":[],"combat":[{"action":"special","mode":"rhythm" if d==1 and not disciplined else "sequence"}]},"承諾戰技：利用空檔"
     if style=="mixed" and not v.get("cast") and not v.get("magic_queue"):

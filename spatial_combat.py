@@ -146,7 +146,7 @@ def pending_cells(w,s,cid,p):
     origin=s["positions"][cid] if s.get("responsive") else p["origin"]
     if p.get("verb") in ranged.SPECS:return set(ranged.ray(w,s,cid,p))
     cells=attack_cells(origin,p.get("facing",[1,0]),p.get("reach",1),p.get("wide",False),dimensions(s))
-    if p.get("special"):
+    if p.get("special") and not p.get("commit_shape"):
         cells={(origin[0]+dx,origin[1]+dy) for dx in range(-2,3) for dy in range(-2,3) if 0<abs(dx)+abs(dy)<=2 and legal((origin[0]+dx,origin[1]+dy),set(),dimensions(s))}
     if p.get("verb") in tech.TECHNIQUES:
         r=tech.TECHNIQUES[p["verb"]];cells=attack_cells(origin,p["facing"],p["reach"],r[7]=="wide",dimensions(s))
@@ -223,6 +223,7 @@ def step_toward(start,target,blocked,size=(WIDTH,HEIGHT)):
 def move(w,cid,dx,dy,sprint=False):
     s=state(w)
     if not active(w) or cid not in s["positions"] or (dx,dy) not in DIRS:return False
+    if cid in s.get("special_attempt",{}):return False
     if s["pending"].get(cid,{}).get("verb") in ranged.SPECS:return False
     t=s["tick"];c=w.characters[cid]
     if fusion.frozen(s,cid):return False
@@ -257,6 +258,7 @@ def move(w,cid,dx,dy,sprint=False):
         speed_ticks=-1 if c.effective("SPD")>=75 else 1 if c.effective("SPD")<35 else 0
         if c.effective("BAL")>=75:burden_ticks=max(0,burden_ticks-1)
     extra=terrain_extra+burden_ticks+speed_ticks+(2 if fusion.active(s,n,"ice") else 0)
+    s.get("conceal_until",{}).pop(cid,None)
     s.setdefault("moved_at",{})[cid]=t
     s["positions"][cid]=list(n);s["move_ready"][cid]=t+max(1,(1 if sprint else 2)+extra-(1 if magic.active_effect(s,cid,"stride") else 0))
     cost=(1+load if sprint else load*.5)
@@ -469,7 +471,8 @@ def tick(w,player_id):
         people_hit=[other for other,pos in s["positions"].items() if other!=cid and w.characters[other].hp>0 and tuple(pos) in cells and t>=s["dodge"].get(other,0)] if s.get("responsive") else []
         if s.get("lab_flow"):
             for other,pos in s["positions"].items():
-                if other!=cid and tuple(pos) in cells and t<s["dodge"].get(other,0):tech.recover(w.characters[other],8)
+                if other!=cid and tuple(pos) in cells and t<s["dodge"].get(other,0):
+                    tech.recover(w.characters[other],8);presentation.emit(s,"perfect_dodge",other,origin=list(pos))
         # No faction immunity. Intent selects aim, never filters physical hits.
         if not beast_hit and not people_hit:
             clear_rotation(s,cid);flash(s,cid,"揮空");continue
@@ -487,7 +490,9 @@ def tick(w,player_id):
         technique_practice(w,s,cid,p.get("verb",""))
         for other in people_hit:
             presentation.emit(s,"hit",other,origin=list(s["positions"][other]),heavy=p["style"]=="heavy")
-            if p.get("special"):presentation.emit(s,"commit_hit",cid,origin=list(s["positions"][other]))
+            if p.get("special"):presentation.emit(s,"commit_hit",cid,origin=list(s["positions"][other]),mode=p.get("commit_mode"),name=p.get("commit_name"))
+            if magic.active_effect(s,cid,"enchant"):presentation.emit(s,"enchanted_hit",cid,origin=list(s["positions"][other]))
+            if effect=="interrupt" and other in s["pending"]:presentation.emit(s,"interrupt_hit",cid,origin=list(s["positions"][other]))
             local_power=power
             if s.get("lab_training") and p.get("verb")=="close_slash" and rear(s["positions"][other],origin,s["facing"].get(other,[1,0])):local_power*=1.6
             if effect=="rear" and rear(s["positions"][other],origin,s["facing"].get(other,[1,0])):
@@ -507,11 +512,13 @@ def tick(w,player_id):
                         power*=1.4;s["beast_open"]=t
             if effect=="interrupt" and not s.get("beast_armor",0) and s["swing"] and t>=s.get("interrupt_ready",0):
                 s["swing"]=None;s["interrupt_ready"]=t+25
+                presentation.emit(s,"interrupt_hit",cid,origin=list(s["beast"]))
             damage=combat_core.strike(w,h,cid,p["style"],power)
             if s.get("lab_training") and (p.get("verb")=="staff_circle" or effect=="push") and h["beast_hp"]>0 and not s.get("beast_armor",0):knockback(w,s,cid,"beast")
             flash(s,"beast",f"-{damage}")
             presentation.emit(s,"hit","beast",origin=list(s["beast"]),heavy=p["style"]=="heavy",damage=damage)
-            if p.get("special"):presentation.emit(s,"commit_hit",cid,origin=list(s["beast"]))
+            if p.get("special"):presentation.emit(s,"commit_hit",cid,origin=list(s["beast"]),mode=p.get("commit_mode"),name=p.get("commit_name"))
+            if magic.active_effect(s,cid,"enchant"):presentation.emit(s,"enchanted_hit",cid,origin=list(s["beast"]))
             if h["beast_hp"]<=0:
                 presentation.emit(s,"defeat","beast",origin=list(s["beast"]))
                 s["swing"]=None;s["target"]=None;s["locks"].clear()

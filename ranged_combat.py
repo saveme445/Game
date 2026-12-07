@@ -56,7 +56,7 @@ def release(w,s,cid,p):
     power=max(1,round((.16*c.effective("DEX")+.035*c.effective("STR")+.04*c.skills.get("archery",0))*p["power"]*magic.on_hit(s,cid)))
     if p.get("concealed_opening"):power=round(power*1.6)
     profile=p.get("shot_profile") if s.get("terrain_v2") else None
-    row={"id":oid,"actor":cid,"tile":list(s["positions"][cid]),"facing":list(p["facing"]),"left":profile["length"] if profile else p["reach"],"profile":profile,"progress":0,"damage":power,"verb":p["verb"]}
+    row={"id":oid,"actor":cid,"tile":list(s["positions"][cid]),"facing":list(p["facing"]),"left":profile["length"] if profile else p["reach"],"profile":profile,"progress":0,"damage":power,"verb":p["verb"],"concealed_opening":bool(p.get("concealed_opening")),"commit_mode":p.get("commit_mode"),"commit_name":p.get("commit_name"),"targeted":bool(profile and profile.get("targeted"))}
     s.setdefault("projectiles",[]).append(row)
     stats=s.setdefault("shot_stats",{}).setdefault(cid,{"shots":0,"hits":0,"miss_streak":0});stats["shots"]+=1
     fx.emit(s,"arrow_release",cid,origin=row["tile"][:],facing=row["facing"],verb=p["verb"])
@@ -108,6 +108,9 @@ def tick(w,s):
                 sc.technique_practice(w,s,cid,row["verb"]);c=w.characters[cid]
                 c.skills["archery"]=min(100,c.skills.get("archery",0)+practice_gain(c,"archery",1))
                 fx.emit(s,"hit",target or "beast",origin=list(q))
+                fx.emit(s,"arrow_hit",cid,origin=list(q),target=target or "beast")
+                if row.get("concealed_opening"):fx.emit(s,"concealed_hit",cid,origin=list(q))
+                if row.get("commit_name"):fx.emit(s,"commit_hit",cid,origin=list(q),mode=row.get("commit_mode"),name=row["commit_name"])
                 w.life_events.append({"type":"arrow_hit","actor":cid,"target":target or "beast","minute":w.minute})
                 break
         if not hit and row["left"]>0:remaining.append(row)

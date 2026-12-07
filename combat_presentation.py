@@ -2,6 +2,9 @@
 import magic_ring
 def emit(s,kind,cid,**data):
     if not s.get("lab_training"):return
+    if kind in ("perfect_guard","perfect_dodge","backstab","interrupt_hit","enchanted_hit","arrow_hit","concealed_hit") or (kind in ("magic","area_cast") and data.get("ok")):
+        import special_commitment
+        special_commitment.credit(s,cid,"magic_success" if kind in ("magic","area_cast") else kind)
     events=s.setdefault("visual_events",[])
     s["visual_serial"]=s.get("visual_serial",0)+1
     events.append(dict(kind=kind,actor=cid,tick=s["tick"],serial=s["visual_serial"],**data))
