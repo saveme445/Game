@@ -4,6 +4,7 @@ Layered graph is a data model, not a free-form graphical editor.
 """
 from itertools import product
 import magic_physics as p
+from magic_profiles import metrics
 
 # Each new primitive can independently produce a bounded typed field marker.
 # Domain-specific persistent material/biological simulation is not yet present.
@@ -66,7 +67,8 @@ def plan(spell,known):
     if spell=="frost" and valid:
         reach=1+int("energy_transfer" in used)+int("phase_change" in used)+int("reshape" in used)
     return {"spell":spell,"valid":valid,"full":full,"used":used,"missing":[x for x in seq if x not in used],
-            "strength":strength,"mode":mode,"range":reach,"damage":damage,"field":field}
+            "strength":strength,"mode":mode,"range":reach,"damage":damage,"field":field,
+            "metrics":metrics(spell,seq,used,valid)}
 def variants(spell):
     seq=RECIPES[spell][0]
     for mask in product((False,True),repeat=len(seq)):
@@ -103,10 +105,11 @@ def cast_node(w,s,cid,op):
         char=w.characters[cid];state=m.init(s)
         effects=state["effects"].setdefault(cid,{})
         strengths=state.setdefault("strength",{}).setdefault(cid,{})
-        if op=="force_field":effects["ward"]=s["tick"]+10;strengths["ward"]=.2
+        actual=state.setdefault("effect_values",{}).setdefault(cid,{})
+        if op=="force_field":effects["ward"]=s["tick"]+10;strengths["ward"]=.2;actual["ward"]=.1
         elif op=="tissue_repair":char.hp=min(100,char.hp+1)
         elif op=="bio_energy":char.stamina=min(char.max_stamina,char.stamina+2)
-        elif op=="attention":effects["focus"]=s["tick"]+10;strengths["focus"]=.2
+        elif op=="attention":effects["focus"]=s["tick"]+10;strengths["focus"]=.2;actual["focus"]=3
     data=s.setdefault("typed_magic_fields",{})
     key=p.tile_key(s,tile)+":"+op
     data[key]={"tile":list(tile),"node":op,"kind":NODES[op][1],"value":NODES[op][2],"until":s["tick"]+100}

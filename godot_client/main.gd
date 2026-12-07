@@ -211,6 +211,37 @@ func close_chapter_panel():
 	dialogue_target=""
 	send_command({"action":"dialog","target":null})
 	get_viewport().gui_release_focus()
+func show_combo_panel():
+	chapter_open=true
+	chapter_panel.show()
+	send_command({"action":"move_intent","direction":[0,0]})
+	for child in chapter_list.get_children():
+		chapter_list.remove_child(child);child.queue_free()
+	var title=Label.new()
+	title.text="雙術式連攜｜依序詠唱，非融合新魔法"
+	title.add_theme_font_size_override("font_size",22)
+	chapter_list.add_child(title)
+	var options:Array=snapshot.get("combo_options",[])
+	if options.size()<2:
+		var message=Label.new()
+		message.text="需要至少兩種可施展的複合魔法。"
+		chapter_list.add_child(message)
+		return
+	var first=OptionButton.new()
+	var second=OptionButton.new()
+	for item in options:
+		var label="%s｜%s 魔力" % [item["name"],item["mana"]]
+		first.add_item(label);second.add_item(label)
+	chapter_list.add_child(first);chapter_list.add_child(second)
+	second.select(1)
+	var button=Button.new()
+	button.text="安排連攜"
+	button.pressed.connect(func():
+		if first.selected==second.selected:
+			button.text="請選擇兩種不同魔法";return
+		send_command({"action":"magic_combo","spells":[options[first.selected]["id"],options[second.selected]["id"]]})
+		close_chapter_panel())
+	chapter_list.add_child(button)
 func show_chapter_panel():
 	chapter_open=true
 	chapter_panel.show()
@@ -257,6 +288,10 @@ func show_chapter_skills():
 		chapter_list.add_child(line)
 		var detail=Label.new()
 		detail.text=item["detail"]
+		if v!=null and learned:
+			var vals:Dictionary=v.get("metrics",{})
+			var labels={"mana":"魔力","damage":"基礎傷害","slow":"緩速 Tick","duration":"持續 Tick","range":"射程","delay":"干擾 Tick","bonus":"增益","reduction":"減傷比例","heal":"生命恢復","restore":"體力恢復"}
+			for metric in vals:detail.text+="\n"+str(labels.get(metric,metric))+"："+str(vals[metric])
 		detail.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 		detail.add_theme_font_size_override("font_size",17)
 		chapter_list.add_child(detail)
@@ -543,6 +578,13 @@ func _unhandled_key_input(event):
 	if not event is InputEventKey or not event.pressed or event.echo: return
 	var code = event.physical_keycode
 	if snapshot.get("lobby",true):return
+	if code==KEY_F9:
+		if chapter_open:close_chapter_panel()
+		else:show_combo_panel()
+		return
+	if chapter_open and not snapshot.get("chapter",false):
+		if code==KEY_ESCAPE:close_chapter_panel()
+		return
 	if snapshot.get("chapter",false):
 		if code==KEY_I or code==KEY_ESCAPE:
 			if chapter_open:close_chapter_panel()
