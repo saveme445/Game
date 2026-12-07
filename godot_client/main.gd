@@ -250,10 +250,10 @@ func show_chapter_skills():
 		var v=snapshot.get("knowledge",{}).get("variants",{}).get(id)
 		if v!=null:
 			line.text+="（%d / %d 術式%s）" % [v["used"].size(),v["used"].size()+v["missing"].size(),"・重構" if learned and not v["full"] else ""]
-			if learned and not v["full"]:line.add_theme_color_override("font_color",Color("#c8a6e5"))
+			if learned and not v["full"]:line.text+="｜"+str(v["mode"])
 		elif understood.has(id) and not learned:line.text+="（已研讀 %d 項）" % understood[id].size()
 		line.add_theme_font_size_override("font_size",21)
-		line.add_theme_color_override("font_color",Color("#efd39b") if learned else Color("#87969b"))
+		line.add_theme_color_override("font_color",Color("#c8a6e5") if v!=null and learned and not v["full"] else Color("#efd39b") if learned else Color("#87969b"))
 		chapter_list.add_child(line)
 		var detail=Label.new()
 		detail.text=item["detail"]

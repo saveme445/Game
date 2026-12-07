@@ -23,7 +23,9 @@ def variant(s,cid,spell):
     return composition.plan(spell,init(s)["known"].get(cid,[])) if spell in composition.RECIPES else None
 def cost(s,cid,spell):
     spec=SPELLS[spell];v=variant(s,cid,spell)
-    return spec["mana"] if v is None else max(1,round(spec["mana"]*v["strength"]))
+    if v is None:return spec["mana"]
+    if spell=="ember":return physics.recipe_cost(v["used"])
+    return max(1,round(spec["mana"]*v["strength"]))
 def init(s):
     return s.setdefault("magic",{"known":{},"queue":{},"casting":{},"effects":{},"notice":{}})
 def capacity(c):return 25+.65*c.effective("FOC")+.10*c.effective("MANA_CTL")
@@ -67,7 +69,7 @@ def resolve_ray(w,s,cid,spell):
     spec=SPELLS[spell];t=s["tick"];x,y=s["positions"][cid];dx,dy=s["facing"].get(cid,[1,0])
     v=variant(s,cid,spell)
     if not v or not v["valid"]:return False
-    if v["mode"]=="field":return physics.cast_primitive(w,s,cid,"fire_source")
+    if v["mode"]=="field":return physics.place_composite_field(w,s,cid,v["field"])
     blocked=sc.terrain(w);h=w.settlement["hunt"];target=None
     for i in range(1,v["range"]+1):
         p=(x+i*dx,y+i*dy)
@@ -108,7 +110,11 @@ def tick(w,s):
             m.setdefault("strength",{}).setdefault(cid,{})[spell]=strength
             if spell in physics.PRIMITIVES:hit=physics.cast_primitive(w,s,cid,spell)
             elif spell in composition.NEW:hit=composition.cast_node(w,s,cid,spell)
-            elif spell=="enchant":e["enchant"]=t+max(1,round(100*strength))
+            elif spell=="enchant":
+                if "trigger" in v["used"]:e["enchant"]=t+max(1,round(100*strength))
+                else:
+                    # No release circuit: retain a visible field, not bonus damage.
+                    hit=physics.cast_primitive(w,s,cid,"fire_source")
             elif spell=="ward":e["ward"]=t+max(1,round(60*strength))
             elif spell=="disrupt":
                 if s["swing"] and s["beast"] is not None and sum(abs(a-b) for a,b in zip(s["positions"][cid],s["beast"]))<=5:
@@ -117,9 +123,14 @@ def tick(w,s):
             elif spell in ("ember","frost"):
                 hit=resolve_ray(w,s,cid,spell)
                 if not hit:m["notice"][cid]=SPELLS[spell]["name"]+"落空"
-            elif spell=="mend":c.hp=min(100,c.hp+10*strength)
-            elif spell=="vigor":c.stamina=min(c.max_stamina,c.stamina+16*strength)
-            elif spell=="stride":e["stride"]=t+max(1,round(60*strength))
+            elif spell=="mend":
+                # Repair without sensing is less precise; no free full healing.
+                c.hp=min(100,c.hp+10*strength*(1 if "bio_sense" in v["used"] else .5))
+            elif spell=="vigor":c.stamina=min(c.max_stamina,c.stamina+16*strength*(1 if "metabolic" in v["used"] else .5))
+            elif spell=="stride":
+                # Without directional force, a breeze is a field rather than a speed buff.
+                if "impulse" in v["used"]:e["stride"]=t+max(1,round(60*strength))
+                else:hit=physics.cast_primitive(w,s,cid,"gas_flow")
             elif spell=="focus":e["focus"]=t+max(1,round(80*strength))
             m["notice"][cid]=SPELLS[spell]["name"]+("（重構）" if v and not v["full"] else "")+("完成" if hit else "未形成有效術式")
             if s.get("chapter_scene"):

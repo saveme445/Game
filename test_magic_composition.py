@@ -38,3 +38,16 @@ class CompositionTests(unittest.TestCase):
         for _ in range(6):lab.step()
         self.assertTrue(any(v["node"]=="force_field" for v in c.view(s)))
         c.validate(s)
+
+    def test_field_variant_energy_and_paid_nodes(self):
+        lab=Lab();s=sc.state(lab.w);s["positions"]["a"]=[8,9];s["facing"]["a"]=[1,0];s["arena_terrain"]=[]
+        m.init(s)["known"]["a"]=["ember","fire_source","amplify","compress"]
+        self.assertEqual(m.cost(s,"a","ember"),5)
+        self.assertTrue(m.resolve_ray(lab.w,s,"a","ember"))
+        import magic_physics as p
+        field=p.fields(s)[p.tile_key(s,(9,9))]["field"]
+        self.assertEqual(field["heat"],8);self.assertEqual(field["volume"],.5)
+    def test_qualitative_variants(self):
+        self.assertEqual(c.plan("stride",["gas_flow"])["mode"],"breeze")
+        self.assertEqual(c.plan("frost",["heat_extract"])["mode"],"cooling_ray")
+        self.assertEqual(c.plan("enchant",["fire_source","material_bind"])["mode"],"stored_field")

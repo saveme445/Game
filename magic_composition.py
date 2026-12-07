@@ -59,6 +59,9 @@ def plan(spell,known):
         # Energy is conserved through concentration and transfer; control changes coupling.
         damage=p.arrow_damage({"field":field}) if mode=="ray" else 0
     else:field=None;mode="effect" if valid else "invalid";reach=0;damage=0
+    if valid and spell=="stride" and "impulse" not in used:mode="breeze"
+    if valid and spell=="enchant" and "trigger" not in used:mode="stored_field"
+    if valid and spell=="frost" and "phase_change" not in used:mode="cooling_ray"
     if not valid:mode="invalid"
     if spell=="frost" and valid:
         reach=1+int("energy_transfer" in used)+int("phase_change" in used)+int("reshape" in used)
@@ -88,7 +91,22 @@ def cast_node(w,s,cid,op):
     import spatial_combat as sc
     x,y=s["positions"][cid];dx,dy=s["facing"].get(cid,[1,0]);tile=(x+dx,y+dy)
     if not sc.legal(tile,sc.terrain(w)):return False
-    # Typed markers are real persistent timed state, not full environmental effects.
+    # Selected standalone nodes have bounded concrete effects on existing world state.
+    # Others still only create typed markers, pending domain simulation.
+    import parallel_magic as m
+    if op=="heat_extract":
+        row=p.fields(s).get(p.tile_key(s,tile))
+        if not row or row["field"]["heat"]<=0:return False
+        row["field"]["heat"]=max(0,row["field"]["heat"]-2)
+        # Removed energy is an explicit sink into the abstract environment.
+    elif op in ("force_field","tissue_repair","bio_energy","attention"):
+        char=w.characters[cid];state=m.init(s)
+        effects=state["effects"].setdefault(cid,{})
+        strengths=state.setdefault("strength",{}).setdefault(cid,{})
+        if op=="force_field":effects["ward"]=s["tick"]+10;strengths["ward"]=.2
+        elif op=="tissue_repair":char.hp=min(100,char.hp+1)
+        elif op=="bio_energy":char.stamina=min(char.max_stamina,char.stamina+2)
+        elif op=="attention":effects["focus"]=s["tick"]+10;strengths["focus"]=.2
     data=s.setdefault("typed_magic_fields",{})
     key=p.tile_key(s,tile)+":"+op
     data[key]={"tile":list(tile),"node":op,"kind":NODES[op][1],"value":NODES[op][2],"until":s["tick"]+100}

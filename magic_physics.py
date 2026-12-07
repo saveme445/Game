@@ -80,6 +80,17 @@ def cast_primitive(w,s,cid,op):
         data[dest_key]={"tile":list(target),"field":dest,"until":s["tick"]+100}
     data[key]={"tile":list(p),"field":new,"until":s["tick"]+100}
     return True
+def place_composite_field(w,s,cid,field):
+    import spatial_combat as sc
+    x,y=s["positions"][cid];dx,dy=s["facing"].get(cid,[1,0]);pos=(x+dx,y+dy)
+    if not sc.legal(pos,sc.terrain(w)):return False
+    q=dict(field,flow=[dx,dy] if field["flow"]!=[0,0] else [0,0])
+    validate_field(q);tick_fields(s)
+    # Refuse to overwrite another existing thermal field; no energy duplication.
+    key=tile_key(s,pos)
+    if key in fields(s) and fields(s)[key]["field"]["heat"]>0:return False
+    fields(s)[key]={"tile":list(pos),"field":q,"until":s["tick"]+100}
+    return True
 def validate(s):
     data=s.get("physical_fields",{})
     if not isinstance(data,dict) or len(data)>4096:raise ValueError("invalid field collection")

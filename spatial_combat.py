@@ -468,6 +468,8 @@ def validate(w,s):
         gear.validate(w,s)
         import magic_physics
         magic_physics.validate(s)
+        import magic_composition
+        magic_composition.validate(s)
         if "study_magic" in s:
             import magic_knowledge
             magic_knowledge.validate(w,s)
