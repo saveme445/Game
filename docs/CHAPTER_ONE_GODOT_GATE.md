@@ -7,3 +7,6 @@ Migration order:
 4. Night: visible hazards, the Ridgeback Hunter and human threats using authoritative spatial combat, compatible known magic, actual equipment, retreat/aid, damage and death persist. No invisible legacy scene damage.
 5. Dawn at 05:00: resolve survivor outcomes and return path, maintain deaths, losses, inventory and memory; verify multiple feasible branches including death before dawn.
 Acceptance: automated tests plus actual Godot end-to-end scripted inputs and screenshots for village to dawn, Windows launch and save/reload, real model/timeout isolation, measured frame and input latency. Do not label chapter complete based on Tkinter or headless world progression alone. No user download requested until these are ready or a meaningful scoped playtest is explicitly requested.
+
+## dev.12a
+First chapter controller added; real world start, contextual actions and save slot. UI integration pending. Rule-based fallback is not a live LLM; no invisible village punishment. Tests that directly advance clock are not full playthrough evidence.
