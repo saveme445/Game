@@ -1,0 +1,66 @@
+name: Publish validated combat showcase and replay
+on:
+  push:
+    branches: ['ops/showcase-dev32']
+    paths: ['.github/workflows/publish-showcase.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+      - name: Verify exact source and all gates
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for id in 47867284560 47867284313 47867284405; do
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id" | jq -e '.head_sha=="3b16fa86a15dd17e72b00f26490a4a18469113e3" and .conclusion=="success"' >/dev/null
+          done
+      - uses: actions/download-artifact@v4
+        with:
+          name: showcase-rendered
+          run-id: 47867284560
+          github-token: ${{ github.token }}
+          path: gallery/dev32
+      - uses: actions/download-artifact@v4
+        with:
+          name: showcase-pvp
+          run-id: 47867284560
+          github-token: ${{ github.token }}
+          path: /tmp/pvp
+      - uses: actions/download-artifact@v4
+        with:
+          name: showcase-pve
+          run-id: 47867284560
+          github-token: ${{ github.token }}
+          path: /tmp/pve
+      - name: Publish truthful replay samples
+        run: |
+          set -euo pipefail
+          for mode in pvp pve; do
+            cp "/tmp/$mode/$mode.gz" "gallery/dev32/$mode.gz"
+          done
+          python - <<'PY'
+          from pathlib import Path
+          import gzip,json,hashlib
+          for mode in ("pvp","pve"):
+              p=Path(f"gallery/dev32/{mode}.gz")
+              with gzip.open(p,"rb") as f: lines=f.readlines()
+              assert hashlib.sha256(b"".join(lines[1:-1])).hexdigest()==json.loads(lines[-1])["sha256"]
+              assert Path(f"gallery/dev32/{mode}.mp4").stat().st_size>1000
+          p=Path("combat-replay.html")
+          s=p.read_text(encoding="utf-8")
+          block='<section class="wrap" id="dev32-showcase"><h2>dev.32 戰鬥演出實驗</h2><p>從84場配對實驗中選出的真實回放，未修改生命值或戰鬥結果；目前仍是像素原型，影片無音效。進階AI勝率未達升級門檻，並非高手認證。</p><div class="grid two"><article class="card"><h3>重裝戰士 vs 岩脊守衛獸</h3><p>勝利；12次承諾戰技命中（序列或節奏模式未獨立統計）。</p><video controls preload="metadata" style="width:100%" poster="gallery/dev32/pve.png" src="gallery/dev32/pve.mp4"></video><p><a href="gallery/dev32/pve.gz" download>下載回放資料</a> · <a href="gallery/dev32/pve.png">實際截圖</a></p></article><article class="card"><h3>魔法劍士 vs 狙擊手</h3><p>未決；3次完美格擋、2次承諾戰技命中。</p><video controls preload="metadata" style="width:100%" poster="gallery/dev32/pvp.png" src="gallery/dev32/pvp.mp4"></video><p><a href="gallery/dev32/pvp.gz" download>下載回放資料</a> · <a href="gallery/dev32/pvp.png">實際截圖</a></p></article></div><a href="https://github.com/saveme445/Game/actions/runs/47867284560">驗收紀錄</a></section>'
+          assert 'id="dev32-showcase"' not in s
+          p.write_text(s.replace("</main>",block+"</main>"),encoding="utf-8")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add gallery/dev32 combat-replay.html
+          git commit -m "Publish actual dev32 experimental combat replays and videos"
+          git push origin HEAD:gh-pages
