@@ -1,25 +1,32 @@
 """First encounter combat kernel. Fixed game-minute substeps, not real-time spatial physics."""
 from skill_model import practice_gain
 import random
+from game import WILD
+
+ATTACKS={"normal":{"cost":8,"windup":5,"recovery":10,"power":1.0},"heavy":{"cost":14,"windup":10,"recovery":20,"power":1.65}}
 
 def hit(w,s,cid):
     c=w.characters[cid]
-    if c.hp<=0 or c.location!="World/Wilderness": return 0
+    if c.hp<=0 or c.location!=WILD: return 0
     evade=s["evade_until"].get(cid,0)>w.minute
     guard=w.settlement["guard_until"].get(cid,0)>w.minute
     damage=0 if evade else max(1,round((10-.055*c.effective("CON"))*(.5 if guard else 1)))
     c.hp=max(0,c.hp-damage)
     c.stress=min(100,c.stress+3)
     if damage:
+        # A heavy attack can be interrupted by a hit before completion.
+        if s.get("strike_styles",{}).get(cid)=="heavy":
+            s["strikes"].pop(cid,None);s["strike_styles"].pop(cid,None)
+            w.life_events.append({"type":"strike_interrupted","minute":w.minute,"actor":cid})
         from daily_life import interrupt
         interrupt(w.daily[cid],w.minute)
     w.life_events.append({"type":"beast_encounter","minute":w.minute,"actor":cid,"damage":damage})
     return damage
 
-def strike(w,s,cid):
+def strike(w,s,cid,style="normal"):
     c=w.characters[cid]
     # Real skill, stamina and damage, never a protagonist bonus.
-    damage=max(1,round(.08*c.effective("STR")+.04*c.effective("DEX")+.18*c.skills.get("blade",0)))
+    damage=max(1,round(ATTACKS[style]["power"]*(.08*c.effective("STR")+.04*c.effective("DEX")+.18*c.skills.get("blade",0))))
     s["beast_hp"]=max(0,s["beast_hp"]-damage)
     seed=w.settlement["night_world"]["seed"]+w.minute+sum(map(ord,cid))
     c.skills["blade"]=min(100,c.skills.get("blade",0)+practice_gain(c,"blade",5,outcome_draw=random.Random(seed).random()))
