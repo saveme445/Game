@@ -63,11 +63,12 @@ class Lab:
         s["hostile"]={}
         if lobby:carry.setup(self.w,s,self.actor)
     def enter(self,scenario):
-        duel_mode=scenario in ("pvp","pvp_large")
-        duel_opening="long" if scenario=="pvp_large" else "near"
+        duel_mode=scenario in ("pvp","pvp_large","pvp_huge")
+        duel_opening="huge" if scenario=="pvp_huge" else "long" if scenario=="pvp_large" else "near"
+        huge=scenario in ("huge","observe_huge")
         if duel_mode:scenario="rival"
-        large=scenario in ("large","observe_large")
-        if large:scenario="observe" if scenario=="observe_large" else "solo"
+        large=scenario in ("large","observe_large","huge","observe_huge")
+        if large:scenario="observe" if scenario in ("observe_large","observe_huge") else "solo"
         observer="mixed" if scenario=="observe" else "blade" if scenario=="observe_rival" else "off"
         if observer!="off":scenario="solo" if observer=="mixed" else "rival"
         if scenario not in ("solo","group","rival"):return False
@@ -121,13 +122,14 @@ class Lab:
         if large:
             s["range_v2"]=True
             import arena_grid
-            s["arena_size"]=list(arena_grid.LARGE)
-            s["arena_terrain"]=arena_grid.obstacles()
+            s["arena_size"]=list(arena_grid.HUGE if huge else arena_grid.LARGE)
+            s["arena_terrain"]=arena_grid.obstacles(tuple(s["arena_size"]))
             import battle_terrain
             battle_terrain.setup(s)
             import ranged_support
             ranged_support.init(s,self.actor)
-            s["positions"]={self.actor:[245,125]};s["beast"]=[325,125] if self.kit=="bow" else [250,125]
+            cx,cy=s["arena_size"][0]//2,s["arena_size"][1]//2
+            s["positions"]={self.actor:[cx-5,cy]};s["beast"]=[cx+75,cy] if self.kit=="bow" else [cx,cy]
         sc.ensure(w)
         if duel_mode:
             import pvp_duel

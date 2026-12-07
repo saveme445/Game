@@ -592,7 +592,8 @@ def tick(w,player_id):
     sense=arena_monsters.profile(s).get("sense",12) if s.get("lab_training") else 12
     candidates=[cid for cid,p in s["positions"].items() if distance(p,s["beast"])<=sense]
     if not candidates and s.get("arena_terrain") is not None and not s["swing"] and t>=s["move_ready"].get("beast",0):
-        route=((250,125),(270,125),(270,105),(230,105),(230,145),(270,145)) if dimensions(s)==grid.LARGE else ((13,9),(23,9),(23,4),(6,4),(6,14),(23,14))
+        cx,cy=dimensions(s)[0]//2,dimensions(s)[1]//2
+        route=tuple((cx+dx,cy+dy) for dx,dy in ((0,0),(20,0),(20,-20),(-20,-20),(-20,20),(20,20))) if dimensions(s)!=grid.SMALL else ((13,9),(23,9),(23,4),(6,4),(6,14),(23,14))
         alert=s.get("beast_alert",{})
         if alert.get("until",0)>t:
             blocked=terrain(w)|{tuple(v) for v in s["positions"].values()}

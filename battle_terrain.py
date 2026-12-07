@@ -26,6 +26,10 @@ def setup(s):
     invalidate(s)
     s["terrain_v2"]=True
     s["terrain_features"]=[{"kind":"hill","center":[195,125],"radius":30,"height":24},{"kind":"hill","center":[305,125],"radius":25,"height":18},{"kind":"mud","center":[250,105],"radius":14,"height":0},{"kind":"shallow_water","center":[250,145],"radius":12,"height":0}]
+    if arena_grid.dimensions(s)==arena_grid.HUGE:
+        cx,cy=1250,1000
+        for f in s["terrain_features"]:f["center"]=[f["center"][0]-250+cx,f["center"][1]-125+cy]
+        s["terrain_features"] += [{"kind":"hill","center":[700,650],"radius":120,"height":70},{"kind":"hill","center":[1800,1400],"radius":160,"height":90},{"kind":"mud","center":[900,1100],"radius":60,"height":0},{"kind":"shallow_water","center":[1500,650],"radius":70,"height":0}]
     s["terrain_objects"]={key(p):{"tile":p,"kind":"tree" if i%3 else "rock","hp":60 if i%3 else 120,"height":6 if i%3 else 4} for i,p in enumerate(s["arena_terrain"])}
     s["terrain_delta"]={};s["terrain_rev"]=0;s["terrain_debris"]={};s["terrain_damage"]={}
 

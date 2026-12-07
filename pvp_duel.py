@@ -23,16 +23,16 @@ def configure(lab,build_a="spellblade",build_b="archer",policy_a="baseline",poli
         lab_builds.kit(w,s,cid,BUILDS[preset])
         magic.init(s)["known"][cid]=[] if preset in ("archer","sniper") else list(magic.SPELLS)
     s["sniper_actors"]=[cid for cid,preset in (("a",build_a),("b",build_b)) if preset=="sniper"]
-    long=opening in ("long","long_offset")
+    long=opening in ("long","long_offset","huge")
     if long:
         s["duel_field"]=True;s["trap_charges"]={"a":2,"b":2};s["traps"]=[]
         import arena_grid
-        s["arena_size"]=list(arena_grid.LARGE);s["range_v2"]=True;s["arena_terrain"]=arena_grid.obstacles()
+        s["arena_size"]=list(arena_grid.HUGE if opening=="huge" else arena_grid.LARGE);s["range_v2"]=True;s["arena_terrain"]=arena_grid.obstacles(tuple(s["arena_size"]))
         import battle_terrain
         battle_terrain.setup(s)
         import ranged_support
         for cid in ("a","b"):ranged_support.init(s,cid)
-    pos={"near":([11,9],[16,9]),"far":([5,9],[22,9]),"offset":([8,6],[21,11]),"long":([185,125],[305,125]),"long_offset":([185,112],[305,135])}[opening]
+    pos={"near":([11,9],[16,9]),"far":([5,9],[22,9]),"offset":([8,6],[21,11]),"long":([185,125],[305,125]),"long_offset":([185,112],[305,135]),"huge":([1185,1000],[1305,1000])}[opening]
     if swap:pos=pos[::-1]
     s["positions"]={"a":list(pos[0]),"b":list(pos[1])};s["hostile"]={"a":"b","b":"a"}
     s["facing"]={"a":list(sc.direction_to(*pos)),"b":list(sc.direction_to(*pos[::-1]))}

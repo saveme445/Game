@@ -2,8 +2,11 @@
 from heapq import heappop,heappush
 SMALL=(30,18)
 LARGE=(500,250)
+HUGE=(2500,2000)
 DIRS=((1,0),(-1,0),(0,1),(0,-1))
-def dimensions(s):return LARGE if s and s.get("arena_size")==list(LARGE) and s.get("lab_training") else SMALL
+def dimensions(s):
+    size=tuple(s.get("arena_size",SMALL)) if s and s.get("lab_training") else SMALL
+    return size if size in (SMALL,LARGE,HUGE) else SMALL
 def legal(p,blocked,size=SMALL):return 0<=p[0]<size[0] and 0<=p[1]<size[1] and tuple(p) not in blocked
 def distance(a,b):return abs(a[0]-b[0])+abs(a[1]-b[1])
 def step(start,target,blocked,size,limit=4096):
@@ -34,6 +37,9 @@ def near(p,blocked,size):
                 if legal(q,blocked,size):cells.append(q)
         if cells:return min(cells)
     return p
-def obstacles():
+def obstacles(size=LARGE):
     # Sparse deterministic groves and corridors, leave central ritual clearing.
-    return [[x,y] for x in range(15,490,17) for y in range(10,240,13) if not (210<=x<=290 and 85<=y<=165)]
+    if size==LARGE:return [[x,y] for x in range(15,490,17) for y in range(10,240,13) if not (210<=x<=290 and 85<=y<=165)]
+    cx,cy=size[0]//2,size[1]//2
+    # Sparse clusters and corridors; no dense 5-million-cell allocation.
+    return [[x,y] for x in range(31,size[0]-10,61) for y in range(31,size[1]-10,53) if abs(x-cx)>90 or abs(y-cy)>60]

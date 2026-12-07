@@ -42,6 +42,11 @@ var demo_stage=0
 var demo_last_tick=-1
 var demo_frame=0
 var demo_busy=false
+var demo_drawn_actors=0
+var demo_draw_tick=-1
+var demo_motion={}
+var demo_previous=""
+var demo_activity=0
 var wire_requested=false
 var wire_serial=-1
 var monster_signature=""
@@ -95,7 +100,13 @@ func _ready():
 	Engine.max_fps=60
 	last_snapshot_wall_ms=Time.get_ticks_msec()
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	font = ThemeDB.fallback_font
+	var cjk=SystemFont.new()
+	cjk.font_names=PackedStringArray(["Noto Sans CJK TC","Microsoft JhengHei","PingFang TC","Noto Sans CJK SC"])
+	font=cjk if cjk.has_char(0x6230) else ThemeDB.fallback_font
+	var ui_theme=Theme.new();ui_theme.default_font=font
+	ThemeDB.get_default_theme().default_font=font
+	if "--combat-demo" in OS.get_cmdline_user_args() and not font.has_char(0x6230):
+		push_error("Missing Traditional Chinese glyph");get_tree().quit(22);return
 	print("CLAUSUS_USER_DATA_DIR=",OS.get_user_data_dir())
 	sprites["hero"] = pixel_sprite(HERO, {"h":Color("#55443b"),"s":Color("#e0ad85"),"b":Color("#d3aa62"),"d":Color("#34454c")})
 	sprites["npc"] = pixel_sprite(HERO, {"h":Color("#55443b"),"s":Color("#e0ad85"),"b":Color("#6996a6"),"d":Color("#34454c")})
@@ -232,7 +243,7 @@ func build_lobby():
 		ai_pickers[key]=picker;ai_options[key]=ids;ai_row.add_child(picker)
 	var observer_entries=HBoxContainer.new()
 	column.add_child(observer_entries)
-	for entry in [["observe","AI 示範"],["observe_rival","AI 決鬥"],["large","大型場"],["observe_large","大型 AI"],["pvp","AI PvP"],["pvp_large","遠距 PvP"]]:
+	for entry in [["observe","AI 示範"],["observe_rival","AI 決鬥"],["large","大型場"],["observe_large","大型 AI"],["pvp","AI PvP"],["pvp_large","遠距 PvP"],["observe_huge","超大型 AI"],["pvp_huge","超大型 PvP"]]:
 		var button=Button.new()
 		button.text=entry[1]
 		button.add_theme_font_size_override("font_size",18)
@@ -1009,6 +1020,7 @@ func _process(delta):
 				send_command({"action":"move_intent","direction":[d.x,d.y],"sprint":Input.is_physical_key_pressed(KEY_SHIFT)})
 			last_direction=d
 		if combat_demo:
+			queue_redraw()
 			drive_combat_demo();return
 		if replay_mode:
 			replay_frames+=1
@@ -1219,6 +1231,7 @@ func draw_combat_label(p:Vector2,message:String,col:Color,offset:float):
 	draw_rect(Rect2(x-4,y-18,width+8,23),Color("#132129dd"))
 	text_at(Vector2(x,y),message,17,col)
 func _draw():
+	demo_drawn_actors=0;demo_draw_tick=int(snapshot.get("tick",-1))
 	text_at(Vector2(24,30),"CLAUSUS  /  Godot 戰鬥實驗場",24,Color("#efd39b"))
 	text_at(Vector2(24,58),status_line,17)
 	if snapshot.is_empty() or snapshot.get("lobby",false):return
@@ -1293,6 +1306,7 @@ func _draw():
 		var tex:Texture2D=sprites["hero"] if is_hero else sprites["npc"]
 		draw_rect(Rect2(p+Vector2(-10,8),Vector2(20,4)),Color("#26342c"))
 		draw_texture_rect(tex,Rect2(p-Vector2(15,21),Vector2(30,30)),false)
+		demo_drawn_actors+=1
 		var hostile:bool=person.get("hostile",false)
 		if is_hero:
 			draw_arc(p+Vector2(0,9),12,0,TAU,20,Color("#ffe09a"),2)
@@ -1323,6 +1337,7 @@ func _draw():
 		var scale_factor=1.3 if species=="elder" else .82 if species=="stalker" else 1.0
 		var skin=Color("#bcc7dc") if species=="elder" else Color("#99d0bf") if species=="stalker" else Color.WHITE
 		draw_texture_rect(sprites["beast"],Rect2(p-Vector2(24,16-collapse*10)*scale_factor,Vector2(48,28-collapse*14)*scale_factor),false,skin.lerp(Color("#797477"),collapse))
+		demo_drawn_actors+=1
 		if snapshot.get("locked"):draw_arc(p,28,0,TAU,24,Color("#eacb81"),2)
 		if snapshot["beast_hp"]>0:
 			bar(p+Vector2(-22,-25),44,snapshot["beast_hp"],snapshot["beast_max"],Color("#db815f"))
@@ -1521,7 +1536,13 @@ func drive_combat_demo():
 	if t==demo_last_tick:return
 	demo_last_tick=t
 	demo_busy=true
+	queue_redraw()
 	await RenderingServer.frame_post_draw
+	if demo_draw_tick!=t or demo_drawn_actors<1:
+		push_error("Combat demo did not draw current actors");get_tree().quit(23);return
+	var state_key=str(snapshot.get("people",[]))+str(snapshot.get("beast"))+str(snapshot.get("beast_hp"))
+	if state_key!=demo_previous:demo_activity+=1;demo_previous=state_key
+	if demo_drawn_actors>=2:demo_motion["both"]=int(demo_motion.get("both",0))+1
 	if replay_capture_dir!="" and DisplayServer.get_name()!="headless":
 		var image=get_viewport().get_texture().get_image()
 		var prefix="pvp" if demo_stage==1 else "pve"
@@ -1530,6 +1551,12 @@ func drive_combat_demo():
 	demo_frame+=1
 	demo_busy=false
 	if demo_stage==1 and (t>=200 or float(snapshot.get("hp",100))<=0 or not snapshot.get("people",[]).any(func(p):return p.get("id")=="b" and float(p.get("hp",0))>0)):
-		demo_stage=2;demo_frame=0;demo_last_tick=-1;send_command({"action":"reset"})
+		if demo_activity<5 or int(demo_motion.get("both",0))<5:
+			push_error("PvP capture lacks visible combat activity");get_tree().quit(24);return
+		print("COMBAT_VISIBLE pvp frames=",demo_frame," activity=",demo_activity," both=",demo_motion.get("both",0))
+		demo_stage=2;demo_frame=0;demo_last_tick=-1;demo_activity=0;demo_motion.clear();demo_previous="";send_command({"action":"reset"})
 	elif demo_stage==3 and (t>=200 or float(snapshot.get("hp",100))<=0 or float(snapshot.get("beast_hp",100))<=0):
+		if demo_activity<5 or int(demo_motion.get("both",0))<5:
+			push_error("PvE capture lacks visible combat activity");get_tree().quit(25);return
+		print("COMBAT_VISIBLE pve frames=",demo_frame," activity=",demo_activity," both=",demo_motion.get("both",0))
 		print("GODOT_COMBAT_DEMO_OK");get_tree().quit(0)
