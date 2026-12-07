@@ -41,7 +41,8 @@ def event_sentence(event):
     name = event["name"]
     if not event["ok"]:
         return f"{name} 的行動未成功（{event['message']}）。"
-    if verb == "parcel_recover": return f"{name} 撿到了一袋有主人標記的糧食。"
+    if verb == "mark": return f"{item}。"
+    if verb == "parcel_recover": return f"{name} 撿到了一袋帶有記號的糧食。"
     if verb == "parcel_return": return f"{name} 歸還糧袋，收到 {event.get('coins',0)} 枚錢幣。"
     if verb == "parcel_keep": return f"{name} 打開糧袋，取得 {event['produced']} 份糧食。"
     if verb == "parcel_drop": return f"{name} 放下糧袋。"

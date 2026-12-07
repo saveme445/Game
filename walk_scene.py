@@ -120,6 +120,9 @@ def still_feasible(world,snapshot,actor,action,human):
     if previous is None or previous["location"]!=world.characters[actor].location:
         return False
     proposal=dict(action)
+    if proposal.get("action")=="mark":
+        from item_marks import valid_text
+        if not valid_text(proposal.pop("text",None)): return False
     if proposal.get("action") in ("talk","promise","propose"):
         text=proposal.pop("text",None)
         if not isinstance(text,str) or not text.strip() or len(text)>240: return False

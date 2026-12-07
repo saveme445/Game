@@ -1,6 +1,6 @@
 # Game — Autonomous Fantasy RPG
 
-Status: pre-alpha / phase 4 local LLM player adapter (v0.1). Live magic runtime not implemented.
+Status: Alpha 0.10-dev.2 source milestone (development branch; not a packaged release). [Development changelog](docs/CHANGELOG.md). Live magic and full hunting combat not implemented.
 
 ## Vision
 An open-ended medieval fantasy RPG where humans and autonomous AI agents play under the same world rules. AI is a player using the same action and observation interface, not a scripted NPC or a narrator that can edit the world. Character controller type must not be exposed in gameplay; players are informed that the world contains AI. No guarantee of behavioral indistinguishability.

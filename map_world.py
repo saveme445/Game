@@ -7,6 +7,7 @@ from thought_network import new_mind, attention, remember, validate_mind, receiv
 from game import Character, World, HOME, WILD, ROOMS, ITEMS, LODGE
 import settlement as st
 import opportunities as opp
+import item_marks as marks
 import manor
 from spatial_slots import assign_slots
 import daily_life as dl
@@ -111,6 +112,8 @@ class MapWorld(World):
                 "carried_objects":[deepcopy(o) for o in self.objects.values() if o["owner"]==actor],
                 "relationships":deepcopy(self.bonds.get(actor,{})),
                 "destinations":self.destinations(actor),"actions":["observe","move","gather","pick_up","drop","give","eat","rest","wait","inspect","use","talk","promise"] if c.hp>0 else ["observe"]}
+        if c.hp>0 and any(marks.can_mark(o,actor) for o in obs["carried_objects"]):
+            obs["actions"].append("mark")
         if self.survival and c.hp>0:
             plots=[o for o in self.objects.values() if o["kind"]=="farm_plot"]
             if self.settlement is not None: plots=[o for o in plots if o.get("farm_owner")==actor]
@@ -182,6 +185,7 @@ class MapWorld(World):
         if self.living and self.current_activity(actor)!="awake" and verb not in ("wake","inspect","talk","manor_refuse"):
             return result(False,"Finish or interrupt current rest first")
         if self.living and self.current_activity(actor)=="sleep" and verb=="talk": return result(False,"Character is asleep")
+        if verb=="mark": return marks.perform(self,actor,action)
         if self.settlement is not None:
             extra=opp.perform(self,actor,action)
             if extra is not None: return extra
@@ -213,8 +217,9 @@ class MapWorld(World):
             if any(d["object_id"]==oid and self.current_activity(cid)!="awake" for cid,d in self.daily.items() if cid!=actor): return result(False,"Furniture occupied")
             mins=480
         elif verb in ("gather","pick_up","inspect","use"):
-            if obj is None or obj["location"]!=c.location: return result(False,"Object not present")
-            if verb=="inspect": return result(True,obj["label"]+" inspected",object_label=obj["label"])
+            carried=verb=="inspect" and obj is not None and obj["state"]=="carried" and obj["owner"]==actor
+            if obj is None or (obj["location"]!=c.location and not carried): return result(False,"Object not present")
+            if verb=="inspect": return result(True,marks.label(obj)+" inspected",object_label=marks.label(obj))
             if verb=="use":
                 if obj["state"]!="furniture" or obj["use"]!="rest": return result(False,"No active use yet")
                 mins=60
@@ -286,7 +291,7 @@ class MapWorld(World):
         else: return result(False,"Unknown action")
         if c.stamina<cost: return result(False,"Insufficient stamina")
         c.stamina-=cost
-        label=obj["label"] if obj else ""
+        label=marks.label(obj) if obj else ""
         if verb=="move": c.location=dest
         elif verb in ("gather","pick_up"): obj.update(location=None,state="carried",owner=actor)
         elif verb=="drop":
@@ -387,6 +392,7 @@ class MapWorld(World):
         for oid,o in w.objects.items():
             if oid!=o["id"] or not oid.startswith("o") or not oid[1:].isdigit() or int(oid[1:])>w.serial: raise ValueError("Invalid object ID")
             if o["kind"]=="farm_plot" and (type(o.get("ready_minute")) is not int or o["ready_minute"]<0): raise ValueError("Invalid crop timer")
+            marks.validate(o)
             state=o["state"]
             if state not in ("natural","dropped","carried","furniture"): raise ValueError("Invalid object state")
             if state=="carried":

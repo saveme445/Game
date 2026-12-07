@@ -26,6 +26,7 @@ All links are public design or implementation notes, not confidential canon. Sta
 ## Development
 - [ROADMAP](ROADMAP.md): chronological development history, earlier entries may be superseded
 - [STATUS](STATUS.md): current implementation versus planned work
+- [CHANGELOG](CHANGELOG.md): versioned development log and verification status
 - [PLAYTEST_01](PLAYTEST_01.md): historical test
 - CI: .github/workflows/tests.yml; user reports local only. Author-only material is kept separately, never copied into this repository or a distributed client.
 

@@ -2,6 +2,7 @@
 from game import HOME,WILD
 FOOD=3
 REWARD=5
+PARCEL_MARK="Elina"
 VERBS=("parcel_recover","parcel_return","parcel_keep","parcel_drop")
 def state(w):
     return (w.settlement or {}).get("parcel")
@@ -17,6 +18,7 @@ def enable(w):
     bag=w.add("lost_parcel",WILD,"furniture",label="遺失的糧袋")
     board=w.add("notice_board",HOME,"furniture",label="村落告示牌")
     w.objects[bag]["tile"]=[5,13]
+    w.objects[bag]["marks"]=[PARCEL_MARK]
     w.objects[board]["tile"]=[16,16]
     w.settlement["parcel"]={"owner":owner,"carrier":None,"object_id":bag,"board_id":board,
                             "food":FOOD,"reward":REWARD,"status":"lost","resolver":None}
@@ -31,8 +33,9 @@ def view(w,actor):
             "status":p["status"],"food":p["food"] if actor==p["carrier"] else None,
             "reward":p["reward"],"visible_object":p["object_id"] if visible else None,
             "holding":p["carrier"]==actor,
+            "marks":[PARCEL_MARK] if actor==p["carrier"] else (w.objects[p["object_id"]].get("marks",[]) if visible else []),
             "owner_nearby":w.characters[p["owner"]].location==c.location and w.characters[p["owner"]].hp>0,
-            "notice":"Elina lost a marked grain parcel near the wilderness path. Return it unopened for a funded reward." if p["status"] in ("lost","carried") else "The parcel is no longer available."}
+            "notice":"Notice: Elina reports losing a grain parcel marked Elina near the wilderness path. Return it unopened for a funded reward." if p["status"] in ("lost","carried") else "The parcel is no longer available."}
 def available(obs):
     p=obs.get("parcel")
     if not p: return []
@@ -45,6 +48,7 @@ def available(obs):
     return result
 def release(w,p,loc):
     oid=w.add("lost_parcel",loc,"furniture",label="遺失的糧袋")
+    w.objects[oid]["marks"]=[PARCEL_MARK]
     p.update(status="lost",carrier=None,object_id=oid)
     w.sync()
 def update(w):

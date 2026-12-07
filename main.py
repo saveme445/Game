@@ -3,6 +3,7 @@ import queue
 import os
 import alpha_story
 import opportunities as opp
+import item_marks as marks
 import json
 from player_progress import STEPS,quest_index,advance_quest,chat_row,pair_history,chat_text
 from datetime import datetime
@@ -839,9 +840,9 @@ class GameClient:
         if oid==p["board_id"]:
             desc=(f"{owner}：我在荒野小路附近遺失糧袋。若有人找回並歸還，願付 {p['reward']} 枚錢幣。" if p["status"] in ("lost","carried") else "這則尋物告示已結束。")
         elif oid is not None:
-            desc=f"袋口繫著布條，上面有 {owner} 的名字。裡面裝著糧食。你可以帶走、歸還或留下。"
+            desc=marks.label(self.world.objects[oid])+"。裡面裝著糧食。你可以帶走或留下。告示上的描述可作為辨識線索。"
         else:
-            desc=f"你帶著 {owner} 的糧袋（{p['food']} 份糧食）。歸還可領 {p['reward']} 錢幣並增加對方信任；也能打開據為己有，但不會得到報酬。"
+            desc=f"你帶著一袋糧食（{p['food']} 份）。袋上有個記號：「{opp.PARCEL_MARK}」。依告示歸還可領 {p['reward']} 錢幣；也能打開留下糧食。"
         self.label(win,desc,13,INK,wraplength=500,justify="left").pack(padx=14,pady=12)
         feedback=self.label(win,"",11,GOLD,wraplength=500); feedback.pack(side="bottom",pady=8)
         def perform(action):
@@ -1006,8 +1007,38 @@ class GameClient:
         p=opp.state(self.world)
         if p and p["carrier"]==self.actor:
             self.button(win,"查看持有的糧袋",self.parcel_panel,True).pack(pady=4)
+        self.button(win,"個別物品與刻印",self.item_mark_panel).pack(pady=4)
         self.button(win,"吃一份食物",lambda:(self.act({"action":"eat"}),self.close_panel()),True).pack(pady=15)
         self.button(win,"返回",self.close_panel).pack(pady=4)
+
+    def item_mark_panel(self):
+        win=self.popup("個別物品與刻印")
+        self.label(win,"個別物品與刻印",20,GOLD).pack(pady=5)
+        items=[o for o in self.world.objects.values() if o["state"]=="carried" and o["owner"]==self.actor and o["kind"] in marks.MARKABLE]
+        box=tk.Listbox(win,height=5,exportselection=False)
+        box.pack(fill="x",pady=4)
+        for o in items: box.insert("end",o["label"]+" · "+o["id"])
+        detail=self.label(win,"選擇一件石頭或木材。",12,INK,wraplength=460)
+        detail.pack(pady=4)
+        entry=tk.Entry(win,font=(FONT,12))
+        entry.pack(fill="x",pady=4)
+        feedback=self.label(win,"輸入文字或符號（最多 40 字元）",10,MUTED,wraplength=460)
+        feedback.pack(pady=4)
+        def selected():
+            idx=box.curselection()
+            return self.world.objects.get(items[idx[0]]["id"]) if idx else None
+        def update(event=None):
+            o=selected()
+            detail.config(text=marks.label(o) if o else "選擇一件物品。")
+        def carve():
+            o=selected()
+            if o is None: return
+            e=self.act({"action":"mark","object_id":o["id"],"text":entry.get()})
+            if e and e["ok"]: entry.delete(0,"end"); update()
+            feedback.config(text=("刻印完成" if e and e["ok"] else "無法刻印：請確認物品、體力與文字。"))
+        box.bind("<<ListboxSelect>>",update)
+        self.button(win,"刻下記號",carve,True).pack(pady=4)
+        self.button(win,"返回背包",self.show_bag).pack(pady=4)
 
     def show_journal(self):
         win=self.popup("我的日誌")

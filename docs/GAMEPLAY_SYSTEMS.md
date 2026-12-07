@@ -1,5 +1,7 @@
 # Gameplay systems before object expansion
 
+**Alpha 0.10-dev.2 clarification:** personal movable goods have physical location/current custody and optional inscriptions, not an intrinsic legal-owner lock. An inscription is a clue, not authentication or a permission. Existing farm tenure and estate duties are separate systems. Capacity, transport and generic theft are pending.
+
 Design around reconstruction and ordinary life, not a catalogue of scenery or combat. Each object must support a real interaction or be explicitly decorative. General action primitives combine with properties/affordances: inspect, move, take/place, use, consume, transfer, request, speak, work, study, build/repair; future actions require engine implementation. Ownership, location, time, costs, permissions, depletion and consequences are shared by human and AI.
 
 | System | First playable loop | Needed objects/infrastructure |

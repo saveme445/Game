@@ -1,4 +1,6 @@
 # Current status
+
+Current development source milestone: **Alpha 0.10-dev.2** (physical marks and hunting-threat groundwork). See [CHANGELOG](CHANGELOG.md) for implemented code versus pending tests. The actual encounter loop, capacity and generic theft/transport remain unimplemented; 0.9 release unchanged.
 Player client main.py; older pixel_game.py / walk_game.py for developer experiments. Local six-character village, object identity, farming, food, conflict, memories, behavior feedback, save/load, personal HUD, independent clock and local NPC navigation prototype. In-window panels and physical Windows map-key polling experimental. No verified native Windows IME result yet. GUI integration tests use mocked model; real Ollama playtests remain necessary for model quality.
 Independent prototypes: 35 regions and four-year aggregate prehistory, climate/luck/residue, skill progression and magic math. These are NOT yet a unified world simulation.
 Next integration: stable controls and NPC activity; authoritative shared tile/action timing; real household, class, prehistory and weather; learning/skills and first live spell; political agents, transport, exploration, multiplayer. Retain hidden luck and author secrets outside ordinary observations.
