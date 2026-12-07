@@ -284,6 +284,23 @@ try:
         assert button(client.overlay,"開始我的人生") is not None
         button(client.overlay,"開始我的人生").invoke()
         assert "一塊麵包" in client.guide.cget("text")
+        import opportunities as opp
+        p=opp.state(client.world)
+        client.position=(15,16)
+        client.parcel_panel(p["board_id"]); root.update()
+        assert button(client.overlay,"返回") is not None
+        client.close_panel()
+        client.hero.location=WILD
+        client.position=(5,14)
+        client.parcel_panel(p["object_id"]); root.update()
+        button(client.overlay,"帶走糧袋").invoke()
+        assert p["carrier"]==client.actor
+        food=client.hero.inventory["food"]
+        client.show_bag(); root.update()
+        button(client.overlay,"查看持有的糧袋").invoke(); root.update()
+        button(client.overlay,"打開糧袋").invoke()
+        assert client.hero.inventory["food"]==food+3
+        assert p["status"]=="kept"
         client.menu(); root.update()
         assert not errors,errors
         print("ALPHA_STORY_GUI_OK: birth introduction and optional story guide")

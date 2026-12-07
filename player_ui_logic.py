@@ -4,6 +4,8 @@ from agent import compact_observation, clip_declaration
 from observer import event_sentence
 
 ERRORS={
+    "Parcel unavailable":"糧袋已被其他人取得。",
+    "You do not hold the parcel":"你沒有持有這袋糧食。",
     "Not enough mature plots":"成熟農田不足",
     "Not enough free land":"沒有足夠的空地",
     "Insufficient stamina":"體力不足，請先休息",

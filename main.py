@@ -2,6 +2,7 @@
 import queue
 import os
 import alpha_story
+import opportunities as opp
 import json
 from player_progress import STEPS,quest_index,advance_quest,chat_row,pair_history,chat_text
 from datetime import datetime
@@ -417,8 +418,11 @@ class GameClient:
                     self.combat_feedback.config(text=player_feedback(event),fg=RED)
             elif verb=="harvest": self.effects.append((time.monotonic()+2.0,self.actor,f"+{event['produced']} 糧食",GOLD))
             elif verb=="sow": self.effects.append((time.monotonic()+2.0,self.actor,"已播種",GREEN))
+            elif verb=="parcel_return": self.effects.append((time.monotonic()+2.0,event["actor"],f"+{event['coins']} 錢幣",GOLD))
+            elif verb=="parcel_keep": self.effects.append((time.monotonic()+2.0,event["actor"],f"+{event['produced']} 糧食",GOLD))
+            elif verb=="parcel_recover": self.effects.append((time.monotonic()+2.0,event["actor"],"發現糧袋",GOLD))
             elif verb=="eat": self.effects.append((time.monotonic()+2.0,self.actor,"已進食",GREEN))
-        if self.world.settlement is not None and event["ok"] and event["action"]["action"] in ("talk","give","promise","seize_food","attack","wake_other","manor_demand","manor_punish","manor_refuse"):
+        if self.world.settlement is not None and event["ok"] and event["action"]["action"] in ("talk","give","promise","seize_food","attack","wake_other","manor_demand","manor_punish","manor_refuse","parcel_return"):
             target=event["action"].get("target")
             if target in self.world.characters and target!=self.actor and self.world.characters[target].hp>0:
                 self.reactions.add(target)
@@ -498,6 +502,13 @@ class GameClient:
                     rect(x+j-.035,y+.26,x+j+.035,y+.82,"#73944e")
                     poly([(x+j,y+.24),(x+j-.14,y+.48),(x+j+.13,y+.43)],"#e1ca70" if ripe else "#98b96b")
                     poly([(x+j,y+.55),(x+j-.13,y+.69),(x+j+.14,y+.65)],"#bfb960" if ripe else "#83a960")
+            elif kind=="lost_parcel":
+                poly([(x+.1,y+.85),(x+.18,y+.3),(x+.39,y+.2),(x+.36,y+.04),(x+.64,y+.04),(x+.61,y+.2),(x+.82,y+.3),(x+.9,y+.85)],"#b18a54")
+                rect(x+.3,y+.18,x+.7,y+.25,"#604c37"); txt(x+.5,y-.3,"遺失糧袋",GOLD,.4)
+                txt(x+.5,y+.58,"!",GOLD,.5)
+            elif kind=="notice_board":
+                rect(x+.17,y+.15,x+.83,y+.8,"#69513b"); rect(x+.23,y+.18,x+.77,y+.63,"#e6d2a4")
+                txt(x+.5,y+.4,"!", "#55432e",.58); txt(x+.5,y-.25,"告示牌",GOLD,.4)
             elif kind in ("market","tax_office"):
                 rect(x-.15,y-.1,x+1.15,y+1,"#b29358" if kind=="market" else "#697d98")
                 txt(x+.5,y+.5,"商" if kind=="market" else "稅",INK,.55)
@@ -625,6 +636,8 @@ class GameClient:
                 self.open_crop(obj["id"])
             elif obj["kind"] in ("market","tax_office"):
                 self.office_panel(obj["id"])
+            elif obj["kind"] in ("lost_parcel","notice_board"):
+                self.parcel_panel(obj["id"])
             else: self.act({"action":x["verb"],"object_id":x["id"]})
 
     def harvest_selected(self):
@@ -799,6 +812,9 @@ class GameClient:
         self.label(win,other.name,21,GOLD).pack(pady=12)
         self.label(win,f"生命 {other.hp:.0f}/100  ·  "+{"awake":"清醒","sleep":"睡眠中","relax":"休息中","labor":"服勞役中"}[self.world.current_activity(target)],13).pack(pady=5)
         self.button(win,"交談",lambda:self.open_dialogue(target),True).pack(pady=5)
+        p=opp.state(self.world)
+        if p and target==p["owner"] and p["carrier"]==self.actor:
+            self.button(win,"歸還糧袋（+5 錢幣）",lambda:self.return_parcel(target),True).pack(pady=5)
         m=manor.state(self.world)
         if m and target==m["steward"]: self.button(win,"領地勞役與身分",self.estate_panel).pack(pady=5)
         if self.world.current_activity(target)!="awake":
@@ -809,6 +825,35 @@ class GameClient:
         self.button(win,"戰鬥",lambda:self.combat_panel(target)).pack(pady=5)
         self.button(win,"贈送物品",lambda:self.gift_panel(target)).pack(pady=5)
         self.button(win,"返回",self.close_panel).pack(pady=5)
+
+    def return_parcel(self,target):
+        e=self.act({"action":"parcel_return","target":target})
+        if e and e["ok"]: self.close_panel()
+
+    def parcel_panel(self,oid=None):
+        p=opp.state(self.world)
+        if not p: return
+        win=self.popup("失物與選擇")
+        owner=self.world.characters[p["owner"]].name
+        self.label(win,"遺失的糧袋",20,GOLD).pack(pady=8)
+        if oid==p["board_id"]:
+            desc=(f"{owner}：我在荒野小路附近遺失糧袋。若有人找回並歸還，願付 {p['reward']} 枚錢幣。" if p["status"] in ("lost","carried") else "這則尋物告示已結束。")
+        elif oid is not None:
+            desc=f"袋口繫著布條，上面有 {owner} 的名字。裡面裝著糧食。你可以帶走、歸還或留下。"
+        else:
+            desc=f"你帶著 {owner} 的糧袋（{p['food']} 份糧食）。歸還可領 {p['reward']} 錢幣並增加對方信任；也能打開據為己有，但不會得到報酬。"
+        self.label(win,desc,13,INK,wraplength=500,justify="left").pack(padx=14,pady=12)
+        feedback=self.label(win,"",11,GOLD,wraplength=500); feedback.pack(side="bottom",pady=8)
+        def perform(action):
+            e=self.act(action)
+            if e and e["ok"]: self.close_panel()
+            else: feedback.config(text=player_feedback(e) if e else "請靠近目標。")
+        if oid is not None and oid==p["object_id"] and p["status"]=="lost":
+            self.button(win,"帶走糧袋",lambda:perform({"action":"parcel_recover","object_id":oid}),True).pack(pady=5)
+        if p["carrier"]==self.actor:
+            self.button(win,"打開糧袋，留下糧食",lambda:perform({"action":"parcel_keep"})).pack(pady=5)
+            self.button(win,"放下糧袋",lambda:perform({"action":"parcel_drop"})).pack(pady=5)
+        self.button(win,"返回",self.close_panel).pack(pady=6)
 
     def gift_panel(self,target):
         win=self.popup("贈送物品")
@@ -958,6 +1003,9 @@ class GameClient:
         if self.world.settlement is not None:
             acc=st.account(self.world,self.actor)
             self.label(win,f"錢幣 {acc['coins']}｜種子 {acc['seed']}｜待繳糧稅 {acc['tax']}",13).pack(pady=8)
+        p=opp.state(self.world)
+        if p and p["carrier"]==self.actor:
+            self.button(win,"查看持有的糧袋",self.parcel_panel,True).pack(pady=4)
         self.button(win,"吃一份食物",lambda:(self.act({"action":"eat"}),self.close_panel()),True).pack(pady=15)
         self.button(win,"返回",self.close_panel).pack(pady=4)
 

@@ -1,6 +1,7 @@
 """Optional authored opening; actual engine actions determine the ending."""
 from game import HOME,WILD,ROOMS
 import manor
+import opportunities as opp
 
 TITLE="第一章：一塊麵包的代價"
 INTRO=("十八年前，漫長戰爭終於暫時結束。你出生在艾斯特利亞王國西國的一座領地，"
@@ -8,7 +9,7 @@ INTRO=("十八年前，漫長戰爭終於暫時結束。你出生在艾斯特利
        "十八歲的今天，你第一次獨自承擔家中的義務。六份糧食、六粒種子、四枚錢幣，"
        "以及不屬於你的土地，是你目前的一切。村裡的管事 Daren 正等著徵用你的時間。\n\n"
        "你需要找到下一份口糧，並決定如何面對領主的命令。服從、交涉、拒絕、逃避，"
-       "甚至反抗，都不會被主線直接禁止。今天的目標不是拯救世界，而是活下去，自己決定下一步。")
+       "甚至反抗，都不會被主線直接禁止。今天的目標不是拯救世界，而是活下去，自己決定下一步。\n\n村口告示牌上有人尋找遺失的糧袋，願付報酬。你可以去看看，也可以完全不理會。")
 ENDINGS={
     "obedient":"你帶著口糧回到小屋。今天的勞役已完成，但明日仍有命令。你明白，活下去與自由並不是同一件事。",
     "resistant":"你帶著自己取得的糧食回到小屋。你沒有順從所有命令，代價與後果仍在。明日，你還可以選擇不同的路。",
@@ -25,6 +26,7 @@ def enable(w):
     if not m: raise ValueError("Opening requires estate")
     if not state(w):
         m["alpha_story"]={"started":w.minute,"food_found":False,"decision":False,"ending":None}
+    opp.enable(w)
     return state(w)
 
 def validate(s):
@@ -55,7 +57,7 @@ def on_action(w,actor,action,outcome):
     if not s or s["ending"] or not outcome["ok"]: return
     m=manor.state(w); a=m["tenant"]; v=action["action"]
     if actor==a:
-        if v=="harvest" and outcome.get("produced",0)>0: s["food_found"]=True
+        if v in ("harvest","parcel_keep") and outcome.get("produced",0)>0: s["food_found"]=True
         if v in ("gather","pick_up") and w.objects.get(action.get("object_id"),{}).get("kind")=="food": s["food_found"]=True
         if v=="buy" and action.get("item")=="food": s["food_found"]=True
         if v=="seize_food" and (outcome.get("conflict") or {}).get("transferred"): s["food_found"]=True

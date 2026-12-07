@@ -41,6 +41,10 @@ def event_sentence(event):
     name = event["name"]
     if not event["ok"]:
         return f"{name} 的行動未成功（{event['message']}）。"
+    if verb == "parcel_recover": return f"{name} 撿到了一袋有主人標記的糧食。"
+    if verb == "parcel_return": return f"{name} 歸還糧袋，收到 {event.get('coins',0)} 枚錢幣。"
+    if verb == "parcel_keep": return f"{name} 打開糧袋，取得 {event['produced']} 份糧食。"
+    if verb == "parcel_drop": return f"{name} 放下糧袋。"
     if verb == "manor_demand": return f"{name} 宣告：「{a['text']}」"
     if verb == "manor_serve": return f"{name} 開始服勞役。"
     if verb == "manor_refuse": return f"{name} 拒絕勞役。"
@@ -127,6 +131,7 @@ class ObserverSession:
                  "units":result.get("units",0),"produced":result.get("produced",0),"conflict":result.get("conflict"),
                  "target_name": self.world.characters[action["target"]].name
                  if isinstance(action.get("target"), str) and action["target"] in self.world.characters else ""}
+        event["coins"]=result.get("coins",0)
         event["damage"]=result.get("damage",0)
         event["target_hp"]=result.get("target_hp")
         event["deaths"]=[self.world.characters[cid].name for cid in alive_before if self.world.characters[cid].hp<=0]

@@ -6,6 +6,7 @@ from behavior import evolve
 from thought_network import new_mind, attention, remember, validate_mind, received_events, acknowledge_received
 from game import Character, World, HOME, WILD, ROOMS, ITEMS, LODGE
 import settlement as st
+import opportunities as opp
 import manor
 from spatial_slots import assign_slots
 import daily_life as dl
@@ -134,6 +135,8 @@ class MapWorld(World):
         if self.settlement is not None:
             obs["economy"]=st.view(self,actor)
             if manor.state(self): obs["manor"]=manor.view(self,actor)
+            parcel=opp.view(self,actor)
+            if parcel: obs["parcel"]=parcel
         if self.settlement is not None: obs["incoming_interactions"]=received_events(self.minds[actor])
         obs["thought_context"]=attention(self.minds[actor],obs)
         return obs
@@ -160,9 +163,10 @@ class MapWorld(World):
             target=action.get("target")
             other=self.characters[target].name if isinstance(target,str) and target in self.characters else ""
             remember(self.minds[actor],self.minute,action,outcome,other)
-            if action.get("action") in ("talk","give","promise","seize_food","attack","wake_other","manor_demand","manor_punish","manor_refuse","manor_serve") and isinstance(target,str) and target in self.minds:
+            if action.get("action") in ("talk","give","promise","seize_food","attack","wake_other","manor_demand","manor_punish","manor_refuse","manor_serve","parcel_return") and isinstance(target,str) and target in self.minds:
                 remember(self.minds[target],self.minute,action,outcome,self.characters[actor].name,"received")
         if self.settlement is not None:
+            opp.update(self)
             import alpha_story
             alpha_story.on_action(self,actor,action,outcome)
         return outcome
@@ -179,6 +183,8 @@ class MapWorld(World):
             return result(False,"Finish or interrupt current rest first")
         if self.living and self.current_activity(actor)=="sleep" and verb=="talk": return result(False,"Character is asleep")
         if self.settlement is not None:
+            extra=opp.perform(self,actor,action)
+            if extra is not None: return extra
             extra=manor.perform(self,actor,action)
             if extra is not None: return extra
             extra=st.perform(self,actor,action)
@@ -354,6 +360,7 @@ class MapWorld(World):
             x.hunger=min(100,raw)
             if self.living and x.hp>0: dl.advance(x,self.daily[x.id],previous,self.minute)
         if self.settlement is not None:
+            opp.update(self)
             import alpha_story
             alpha_story.update(self)
 

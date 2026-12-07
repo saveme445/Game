@@ -18,8 +18,9 @@ def start(seed,minute):
 
 def totals(w):
     s=w.settlement
-    return (sum(o["kind"]=="food" for o in w.objects.values())+s["market"]["food"]+s["treasury"]+manor.state(w)["reserve"],
-            sum(a["coins"] for a in s["accounts"].values())+s["market"]["coins"],
+    parcel=s.get("parcel",{})
+    return (sum(o["kind"]=="food" for o in w.objects.values())+s["market"]["food"]+s["treasury"]+manor.state(w)["reserve"]+parcel.get("food",0),
+            sum(a["coins"] for a in s["accounts"].values())+s["market"]["coins"]+parcel.get("reward",0),
             sum(a["seed"] for a in s["accounts"].values())+s["market"]["seed"])
 
 def check(w):
@@ -61,6 +62,11 @@ def options(w):
     if c.location==HOME:
         other=next((o for o in w.objects.values() if o["kind"]=="farm_plot" and o.get("farm_owner")!=a),None)
         if other: add("foreign_harvest",a,{"action":"harvest","object_id":other["id"]})
+    from opportunities import available
+    for cid in (a,d):
+        if w.characters[cid].hp>0:
+            for a2 in available(w.observe(cid)):
+                add(a2["action"]+"_"+cid,cid,a2)
     order=manor.next_order(w)
     if order: add("institution_"+order[1]["action"],*order)
     unique={}
