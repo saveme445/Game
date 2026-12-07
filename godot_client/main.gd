@@ -29,6 +29,7 @@ var connection_failed = false
 var saw_reset = false
 var font: Font
 var terrain_layer: Node2D
+var view_origin=Vector2i.ZERO
 var lobby_panel: PanelContainer
 var detail_list: VBoxContainer
 var current_tab = "技能"
@@ -204,7 +205,7 @@ func build_lobby():
 	column.add_child(monster_picker)
 	var observer_entries=HBoxContainer.new()
 	column.add_child(observer_entries)
-	for entry in [["observe","AI 示範：魔武獵獸"],["observe_rival","AI 對戰：物理決鬥"]]:
+	for entry in [["observe","AI 示範"],["observe_rival","AI 決鬥"],["large","大型場"],["observe_large","大型 AI"]]:
 		var button=Button.new()
 		button.text=entry[1]
 		button.add_theme_font_size_override("font_size",18)
@@ -904,6 +905,7 @@ func _process(delta):
 						if not death_at.has(cid):death_at[cid]=clock
 					if parsed.get("beast_hp",0)<=0 and snapshot.get("beast_hp",0)>0 and parsed.get("scenario")!="rival":death_at["beast"]=clock
 				snapshot = parsed
+				update_view_origin()
 				if research_active:update_research_panel()
 				if chapter_open and dialogue_target!="" and is_instance_valid(chapter_reply):
 					chapter_reply.text=str(snapshot.get("dialogue_reply",""))
@@ -1092,8 +1094,26 @@ func drive_chapter_replay():
 		send_command({"action":"load"})
 	for command in replay_driver.decide(snapshot):send_command(command)
 	send_command({"action":"replay_step"})
+func update_view_origin():
+	var size:Array=snapshot.get("arena_size",[30,18])
+	var next_origin=Vector2i.ZERO
+	if int(size[0])>30 or int(size[1])>18:
+		for person in snapshot.get("people",[]):
+			if person["id"]==snapshot.get("actor"):
+				var p:Array=person["tile"]
+				next_origin=Vector2i(clampi(int(p[0])-15,0,int(size[0])-30),clampi(int(p[1])-9,0,int(size[1])-18))
+				break
+	if next_origin!=view_origin:
+		var shift=Vector2(view_origin-next_origin)*CELL
+		for id in drawn:drawn[id]=Vector2(drawn[id])+shift
+		view_origin=next_origin
+		terrain_layer.queue_redraw()
+
 func tile(p) -> Vector2:
-	return ORIGIN+Vector2(float(p[0]),float(p[1]))*CELL+Vector2(CELL/2,CELL/2)
+	return ORIGIN+(Vector2(float(p[0]),float(p[1]))-Vector2(view_origin))*CELL+Vector2(CELL/2,CELL/2)
+
+func in_view(p:Vector2)->bool:
+	return Rect2(ORIGIN,Vector2(720,432)).has_point(p)
 
 func text_at(p:Vector2,value:String,size:int=18,col:Color=Color("#eee5d5")):
 	draw_string(font,p,value,HORIZONTAL_ALIGNMENT_LEFT,-1,size,col)
@@ -1104,12 +1124,15 @@ func draw_ground():
 	for y in range(18):
 		for x in range(30):
 			var p=ORIGIN+Vector2(x,y)*CELL
-			var c=Color("#34443b") if (x*7+y*11)%5<2 else Color("#35453b")
+			var wx=x+view_origin.x
+			var wy=y+view_origin.y
+			var c=Color("#34443b") if (wx*7+wy*11)%5<2 else Color("#35453b")
 			terrain_layer.draw_rect(Rect2(p,Vector2(24,24)),c)
-			if (x*13+y*17)%23==0:
+			if (wx*13+wy*17)%23==0:
 				terrain_layer.draw_rect(Rect2(p+Vector2(5,6),Vector2(3,6)),Color("#61745b"))
 				terrain_layer.draw_rect(Rect2(p+Vector2(8,4),Vector2(3,4)),Color("#758767"))
 	for p in snapshot.get("terrain",[]):
+		if not in_view(tile(p)):continue
 		terrain_layer.draw_rect(Rect2(tile(p)-Vector2(11,11),Vector2(22,22)),Color("#59463e"))
 		terrain_layer.draw_rect(Rect2(tile(p)-Vector2(6,7),Vector2(12,5)),Color("#80675a"))
 
@@ -1160,6 +1183,7 @@ func _draw():
 	if snapshot.get("chapter",false):draw_chapter_scene()
 	for field in snapshot.get("physical_fields",[]):
 		var p=tile(field["tile"])
+		if not in_view(p):continue
 		var heat=float(field["heat"])
 		if heat>0:
 			draw_circle(p,clampf(7/sqrt(float(field["volume"])),5,13),Color("#e7a15a66"))
@@ -1170,6 +1194,7 @@ func _draw():
 		if field["shape"]=="arrow" and heat>0:draw_line(p-Vector2(6,0),p+Vector2(6,0),Color("#ffe0a3"),3)
 	for field in snapshot.get("fusion_fields",[]):
 		var center=tile(field["tile"])
+		if not in_view(center):continue
 		if field["kind"]=="mist":
 			draw_rect(Rect2(center-Vector2(12,12),Vector2(24,24)),Color("#c6d5dc66"))
 			draw_circle(center,9,Color("#dfe9ec40"))
@@ -1178,10 +1203,12 @@ func _draw():
 			draw_line(center-Vector2(9,5),center+Vector2(8,7),Color("#c9edff"),1.5)
 	for field in snapshot.get("typed_magic_fields",[]):
 		var p=tile(field["tile"])
+		if not in_view(p):continue
 		draw_arc(p,9,0,TAU,16,Color("#b3a0d2"),1.5)
 	var swing=snapshot.get("swing")
 	if swing!=null:
 		for p in swing.get("cells",[swing["tile"]]):
+			if not in_view(tile(p)):continue
 			draw_rect(Rect2(tile(p)-Vector2(11,11),Vector2(22,22)),Color("#c34b3b55"))
 			draw_rect(Rect2(tile(p)-Vector2(11,11),Vector2(22,22)),Color("#f7a071"),false,1.5)
 	# Ground layer: cast circles and authoritative predicted attack cells before sprites.
@@ -1190,6 +1217,7 @@ func _draw():
 		var col=Color("#9ed8d7") if preview["kind"]=="magic" else Color("#f5d299")
 		if not is_player:col=Color("#ff947d")
 		for cell in preview["cells"]:
+			if not in_view(tile(cell)):continue
 			draw_rect(Rect2(tile(cell)-Vector2(11,11),Vector2(22,22)),Color(col,.17))
 			draw_rect(Rect2(tile(cell)-Vector2(10,10),Vector2(20,20)),Color(col,.8),false,1.4)
 	if snapshot.get("cast_visual")!=null:
@@ -1201,6 +1229,7 @@ func _draw():
 			fx_ring_frames+=1
 	for cid in snapshot.get("corpses",{}):
 		var p:Vector2=tile(snapshot["corpses"][cid])
+		if not in_view(p):continue
 		var t=clampf((clock-float(death_at.get(cid,clock)))/.7,0,1)
 		var pose=smoothstep(0,1,t)
 		draw_set_transform(p+Vector2(0,pose*7),pose*PI/2,Vector2.ONE)
@@ -1210,10 +1239,12 @@ func _draw():
 			death_pose_done[cid]=true
 			text_at(p+Vector2(-14,27),"倒下",15,Color("#b5a4a1"))
 	for drop in snapshot.get("drops",[]):
+		if not in_view(tile(drop["tile"])):continue
 		draw_rect(Rect2(tile(drop["tile"])-Vector2(3,3),Vector2(6,6)),Color("#eed19b"))
 	for person in snapshot.get("people",[]):
 		var id=person["id"]
 		var p:Vector2=drawn.get(id,tile(person["tile"]))
+		if not in_view(p):continue
 		var is_hero:bool=id==snapshot["actor"]
 		var tex:Texture2D=sprites["hero"] if is_hero else sprites["npc"]
 		draw_rect(Rect2(p+Vector2(-10,8),Vector2(20,4)),Color("#26342c"))
@@ -1241,7 +1272,7 @@ func _draw():
 			draw_line(p,p+facing*float(pending.get("reach",1))*CELL,Color("#f5db9f"),2)
 		if person.get("guard"):draw_arc(p,15,0,TAU,24,Color("#a0ddeb"),2)
 		if is_hero and snapshot.get("cast_visual")==null and snapshot.get("cast")!=null:draw_arc(p+Vector2(0,9),19,clock*3,clock*3+4.6,20,Color("#ba9dec"),2)
-	if snapshot.get("beast")!=null and snapshot.get("scenario")!="rival":
+	if snapshot.get("beast")!=null and snapshot.get("scenario")!="rival" and in_view(drawn.get("beast",tile(snapshot["beast"]))):
 		var p:Vector2=drawn.get("beast",tile(snapshot["beast"]))
 		var collapse=clampf((clock-float(death_at.get("beast",clock)))/.7,0,1) if snapshot["beast_hp"]<=0 else 0.0
 		var species=str(snapshot.get("monster_choice","ridgeback"))
@@ -1260,7 +1291,7 @@ func _draw():
 			if snapshot.get("target")==snapshot.get("actor"):text_at(p+Vector2(-23,35),"追擊你",17,Color("#ffb077"))
 		# Result text is drawn after effects in a separate pass.
 	for event in snapshot.get("visual_events",[]):
-		if event.get("origin")==null:continue
+		if event.get("origin")==null or not in_view(tile(event["origin"])):continue
 		var age=(float(snapshot["tick"])-float(event["tick"]))*0.1
 		if not snapshot.get("observer_paused",false):age+=minf(.1,clock-last_snapshot_at)
 		fx.event(self,event,tile(event["origin"]),age,CELL)
@@ -1269,10 +1300,12 @@ func _draw():
 		var message=str(person.get("flash",""))
 		if message=="" or message=="閃避":continue
 		var p:Vector2=drawn.get(person["id"],tile(person["tile"]))
-		draw_combat_label(p,message,Color("#ffd2a1"),-66)
-	if snapshot.get("beast")!=null and str(snapshot.get("beast_flash",""))!="":
+		if in_view(p):draw_combat_label(p,message,Color("#ffd2a1"),-66)
+	if snapshot.get("beast")!=null and str(snapshot.get("beast_flash",""))!="" and in_view(tile(snapshot["beast"])):
 		draw_combat_label(drawn.get("beast",tile(snapshot["beast"])),str(snapshot["beast_flash"]),Color("#ffdcaa"),-84)
 	# Side panel is secondary: action status, not vital resources.
+	if snapshot.get("arena_size",[30,18])==[500,250]:
+		text_at(Vector2(28,78),"大型場 500×250｜視窗 "+str(view_origin),16,Color("#a8d18f"))
 	draw_rect(Rect2(752,86,190,432),Color("#1d2b30"))
 	text_at(Vector2(764,114),"AI 觀察模式" if snapshot.get("observer","off")!="off" else "戰鬥狀態",21,Color("#efd39b"))
 	var movement="移動中" if snapshot.get("move_intent",[0,0])!=[0,0] else "待命"

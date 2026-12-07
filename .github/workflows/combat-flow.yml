@@ -1,0 +1,27 @@
+name: Combat flow and large arena
+on:
+  push:
+    branches: ['dev/alpha11-combat-flow']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: combat-flow-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest -v test_combat_flow test_large_arena test_combat_lanes test_lab_observer test_ritual_model
+      - run: python combat_trials.py --out "test runs/flow-batch" --batch
+      - run: python combat_experience.py "test runs/flow-batch" --out "test runs/flow-experience.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: flow-batch-${{ github.sha }}
+          path: test runs/
