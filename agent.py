@@ -23,9 +23,9 @@ def available_actions(obs):
     result.extend({"action":"learn_night","target":p} for p in n.get("teachers",[]))
     if n.get("knowledge") and c["stamina"]>=3: result.append({"action":"study_night"})
     h=obs.get("hunt",{})
-    if h.get("danger"):
+    if h.get("danger") or h.get("pursued"):
         if h.get("can_evade"): result.append({"action":"hunt_evade"})
-        if c["stamina"]>=8: result.append({"action":"hunt_strike"})
+        if h.get("danger") and c["stamina"]>=8: result.append({"action":"hunt_strike"})
     if "farm" in obs.get("actions",[]):
         production=obs["food_production"]
         result.extend({"action":"farm","units":n} for n in production["farm_batches"])
