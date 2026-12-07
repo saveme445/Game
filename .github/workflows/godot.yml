@@ -19,7 +19,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Parallel action and lifecycle tests
-        run: python -m unittest -v test_parallel_magic test_godot_lifecycle test_responsive_combat test_lab_entry test_carry_rotation test_death_presentation test_godot_chapter test_chapter_ai test_content_expansion
+        run: python -m unittest -v test_parallel_magic test_godot_lifecycle test_responsive_combat test_lab_entry test_carry_rotation test_death_presentation test_godot_chapter test_chapter_ai test_content_expansion test_magic_knowledge test_website
       - name: Full chapter command replay (no state shortcuts)
         run: python chapter_replay.py
       - name: Install pinned Godot 4.4.1 (Linux)

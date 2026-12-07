@@ -19,3 +19,6 @@ Full ordinary-command engine replay added as a gate, with death and survival exp
 
 ## dev.12f
 Optional asynchronous local Ollama bridge added with bounded pending work and generation checks. Default basic mode and mock tests; real installed model quality and timeout isolation are still unverified. Do not claim full native playtest or release.
+
+## dev.13b
+Nine actual spell effects and basic physical techniques; first persistent non-linear knowledge study integration (three required sections per spell, provisional physical sources). No fixture grants in story. Full mastery, partial effects, magic invention/modification and true model/visual long-run acceptance remain open.

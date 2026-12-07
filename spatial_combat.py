@@ -464,7 +464,11 @@ def validate(w,s):
     if isinstance(s,dict):
         for key in EXTRA:s.setdefault(key,{})
         s.setdefault("beast_moves",0)
-    if isinstance(s,dict):gear.validate(w,s)
+    if isinstance(s,dict):
+        gear.validate(w,s)
+        if "study_magic" in s:
+            import magic_knowledge
+            magic_knowledge.validate(w,s)
     if not isinstance(s,dict) or type(s.get("tick")) is not int or s["tick"]<0:raise ValueError("Invalid spatial tick")
     for key in ("positions","pending","ready","move_ready","guard","flash","corpses"):
         if not isinstance(s.get(key),dict):raise ValueError("Invalid spatial "+key)

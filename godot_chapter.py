@@ -7,6 +7,8 @@ from scenario_tree import start
 import alpha_story,hunt,night_world,manor,walk_scene as ws,spatial_combat as sc
 import lab_catalog,carry_combat as carry,basic_agent,equipment_model as gear
 from chapter_ai import NPCJobs
+import magic_knowledge as knowledge
+import parallel_magic as magic
 from agent import grounded_choices
 NPC_ALLOWED={"eat","rest","sleep","harvest","sow","buy","sell","gather","pick_up","move","wait","talk","give","promise","learn_night","attack"}
 
@@ -25,6 +27,7 @@ class Chapter:
         self.last_location=self.hero.location
         self.local[self.actor]=[self.hero.location,list(ws.SPAWN)]
         self.init_combat()
+        knowledge.seed_sources(self.w)
         # Provisional starting gear on the existing trained warrior; not a player grant.
         warrior=hunt.state(self.w)["warrior"]
         if warrior:
@@ -95,7 +98,10 @@ class Chapter:
                 add({"action":"talk","target":other},"交談 "+w.characters[other].name)
                 if other==manor.state(w)["steward"]:
                     for v in ("manor_serve","manor_refuse"):add({"action":v,"target":other},LABELS[v])
-        return out[:32]
+        if not self.combat():out.extend(knowledge.choices(w,self.spatial(),cid))
+        if cid in knowledge.state(self.spatial())["active"]:
+            return [{"action":{"action":"cancel_study"},"label":"停止研讀"}]
+        return out[:40]
     def perform(self,a):
         if not isinstance(a,dict):return False
         text=a.get("text");base={k:v for k,v in a.items() if k!="text"}
@@ -104,6 +110,13 @@ class Chapter:
         if base["action"]=="talk":
             if not isinstance(text,str) or not text.strip() or len(text)>240:return False
         elif text is not None:return False
+        if base["action"]=="study_spell":
+            ok=knowledge.begin(self.w,self.spatial(),self.actor,base)
+            self.notice="開始研讀；留在手稿旁，直到研讀完成" if ok else "現在無法研讀"
+            self.intent=(0,0)
+            return ok
+        if base["action"]=="cancel_study":
+            knowledge.cancel(self.spatial(),self.actor);self.notice="研讀中斷";return True
         e=self.w.act(self.actor,a);self.notice=e["message"]
         if e["ok"] and base["action"]=="talk":
             target=base["target"]
@@ -201,6 +214,8 @@ class Chapter:
             hunt.update(self.w);night_world.update(self.w);return
         self.ticks+=1;self.sync_location();self.poll_ai();self.move()
         sc.tick(self.w,self.actor)
+        study_notice=knowledge.tick(self.w,self.spatial(),self.actor,self.combat())
+        if study_notice:self.notice=study_notice
         if self.hero.hp<=0:
             hunt.update(self.w);night_world.update(self.w);return
         if self.ticks%10==0:
@@ -256,6 +271,7 @@ class Chapter:
         if v=="save":return self.save()
         if v=="equip":
             if self.hero.hp<=0 or sc.busy(s,self.actor) or self.w.current_activity(self.actor)!="awake":return False
+            if self.actor in knowledge.state(s)["active"]:return False
             ok=gear.equip(self.w,s,self.actor,a.get("slot"),a.get("id"))
             self.notice="裝備已更新" if ok else "裝備無效或不在身上"
             return ok
@@ -273,11 +289,17 @@ class Chapter:
         if v=="move_intent":
             d=a.get("direction")
             if not isinstance(d,list) or len(d)!=2 or any(type(n) is not int for n in d) or tuple(d) not in (*sc.DIRS,(0,0)):return False
+            if tuple(d)!=(0,0) and knowledge.cancel(s,self.actor):self.notice="移動中斷研讀"
             self.intent=tuple(d);self.deadline=self.ticks+4;self.sprint=a.get("sprint") is True;return True
         if v=="pickup" and isinstance(a.get("id"),str):
             if self.combat():return carry.pickup(self.w,s,self.actor,a["id"])
             return self.perform({"action":"pick_up","object_id":a["id"]})
+        if v=="magic" and isinstance(a.get("spell"),str):
+            if not magic.submit(self.w,s,self.actor,a["spell"]):
+                self.notice="未習得該魔法，或目前無法詠唱";return False
+            knowledge.cancel(s,self.actor);return True
         if v in sc.COMMANDS:
+            knowledge.cancel(s,self.actor)
             face=None if s["locks"].get(self.actor) else s["facing"].get(self.actor)
             return sc.submit(self.w,self.actor,v,face)
         if v=="turn" and type(a.get("amount")) is int:return sc.turn(self.w,self.actor,a["amount"])
@@ -288,6 +310,8 @@ class Chapter:
     def snapshot(self):
         w=self.w;c=self.hero;h=hunt.state(w);s=sc.state(w);scene=self.scene();combat=self.combat();self.seq+=1
         beast_visible=sc.beast_present(w)
+        m=magic.init(s);k=knowledge.view(s,self.actor)
+        skills=[dict(item,known=(item.get("id") not in magic.SPELLS or item.get("id") in k["known"]) and item.get("id") not in ("sequence","rhythm")) for item in lab_catalog.SKILLS]
         people=[]
         for cid,p in scene["people"].items():
             char=w.characters[cid]
@@ -296,4 +320,4 @@ class Chapter:
         import settlement
         economy=settlement.view(w,self.actor)
         fields={"allocated":sum(settlement.owner_at(w,p)==self.actor for p in settlement.PLOTS),"cultivated":len(economy["owned_plots"]),"coins":economy["coins"],"seed":economy["seed"],"tax":economy["tax"]}
-        return {"ai_mode":self.jobs.model,"ai_pending":len(self.jobs.pending),"ai_error":self.ai_error,"dialogue_reply":self.last_reply,"gear":gear.view(w,s,self.actor),"fields":fields,"seq":self.seq,"tick":self.ticks,"lobby":False,"started":True,"scenario":"chapter","chapter":True,"location":c.location,"place":PLACES[c.location],"minute":w.minute,"phase":h["phase"],"dawn_result":h["dawn_result"],"returned":self.actor in h["returned"],"objective":alpha_story.objective(w),"notice":self.notice,"activity":w.current_activity(self.actor),"hunger":c.hunger,"speed":1 if combat else self.speed,"combat":combat,"night_form":night_world.form(w) if c.location==WILD else None,"actor":self.actor,"people":people,"objects":objs,"doors":[{"tile":list(p),"label":PLACES[d],"open":d in w.destinations(self.actor)} for d,p in scene["doors"].items()],"choices":self.choices(),"hp":c.hp,"stamina":c.stamina,"max_stamina":c.max_stamina,"mana":c.mana,"max_mana":c.attributes["MANA_CAP"],"beast":s["beast"] if beast_visible else None,"beast_hp":h["beast_hp"],"beast_max":75,"beast_flash":s["flash"].get("beast",{}).get("text",""),"swing":s["swing"] if beast_visible else None,"target":s["target"] if combat else None,"locked":bool(s["locks"].get(self.actor)) if combat else False,"queue":[x["verb"] for x in sc.queued(w,self.actor)],"stage":sc.status(w,self.actor) if w.current_activity(self.actor)=="awake" else w.current_activity(self.actor),"move_intent":list(self.intent) if self.ticks<self.deadline else [0,0],"cast":None,"magic_queue":[],"effects":{},"magic_note":"","rotation":sc.attack_rotation(s,self.actor),"rotation_risk":sc.rotation_risk(s,self.actor),"terrain":[list(p) for p in sorted(sc.terrain(w))] if combat else [],"corpses":s["corpses"],"drops":[o for o in objs if o["state"]=="dropped"],"carry":carry.view(w,s,self.actor),"profile":lab_catalog.profile(c),"catalog":{}}
+        return {"ai_mode":self.jobs.model,"ai_pending":len(self.jobs.pending),"ai_error":self.ai_error,"dialogue_reply":self.last_reply,"gear":gear.view(w,s,self.actor),"fields":fields,"seq":self.seq,"tick":self.ticks,"lobby":False,"started":True,"scenario":"chapter","chapter":True,"location":c.location,"place":PLACES[c.location],"minute":w.minute,"phase":h["phase"],"dawn_result":h["dawn_result"],"returned":self.actor in h["returned"],"objective":alpha_story.objective(w),"notice":self.notice,"activity":w.current_activity(self.actor),"hunger":c.hunger,"speed":1 if combat else self.speed,"combat":combat,"night_form":night_world.form(w) if c.location==WILD else None,"actor":self.actor,"people":people,"objects":objs,"doors":[{"tile":list(p),"label":PLACES[d],"open":d in w.destinations(self.actor)} for d,p in scene["doors"].items()],"choices":self.choices(),"hp":c.hp,"stamina":c.stamina,"max_stamina":c.max_stamina,"mana":c.mana,"max_mana":c.attributes["MANA_CAP"],"beast":s["beast"] if beast_visible else None,"beast_hp":h["beast_hp"],"beast_max":75,"beast_flash":s["flash"].get("beast",{}).get("text",""),"swing":s["swing"] if beast_visible else None,"target":s["target"] if combat else None,"locked":bool(s["locks"].get(self.actor)) if combat else False,"queue":[x["verb"] for x in sc.queued(w,self.actor)],"stage":sc.status(w,self.actor) if w.current_activity(self.actor)=="awake" else w.current_activity(self.actor),"move_intent":list(self.intent) if self.ticks<self.deadline else [0,0],"cast":m["casting"].get(self.actor),"magic_queue":m["queue"].get(self.actor,[]),"effects":m["effects"].get(self.actor,{}),"magic_note":m["notice"].get(self.actor,""),"knowledge":k,"skills":skills,"rotation":sc.attack_rotation(s,self.actor),"rotation_risk":sc.rotation_risk(s,self.actor),"terrain":[list(p) for p in sorted(sc.terrain(w))] if combat else [],"corpses":s["corpses"],"drops":[o for o in objs if o["state"]=="dropped"],"carry":carry.view(w,s,self.actor),"profile":lab_catalog.profile(c),"catalog":{}}

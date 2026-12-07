@@ -207,6 +207,11 @@ func show_chapter_panel():
 	equipment_button.add_theme_font_size_override("font_size",20)
 	equipment_button.pressed.connect(show_chapter_gear)
 	chapter_list.add_child(equipment_button)
+	var skill_button=Button.new()
+	skill_button.text="技能與魔法知識"
+	skill_button.add_theme_font_size_override("font_size",20)
+	skill_button.pressed.connect(show_chapter_skills)
+	chapter_list.add_child(skill_button)
 	for row in snapshot.get("choices",[]):
 		var b=Button.new()
 		b.text=row["label"]
@@ -217,6 +222,25 @@ func show_chapter_panel():
 		var info=Label.new()
 		info.text="目前沒有附近行動。請靠近人物或物品。"
 		chapter_list.add_child(info)
+func show_chapter_skills():
+	for child in chapter_list.get_children():
+		chapter_list.remove_child(child);child.queue_free()
+	var understood:Dictionary=snapshot.get("knowledge",{}).get("sections",{})
+	for item in snapshot.get("skills",[]):
+		var line=Label.new()
+		var id=str(item.get("id",""))
+		var learned=bool(item.get("known",false))
+		var key=bindings.label(id) if item.has("id") else "被動"
+		line.text="%s  %s  %s" % [item["name"],"已掌握" if learned else "未習得",key]
+		if understood.has(id) and not learned:line.text+="（理解 %d / 3）" % understood[id].size()
+		line.add_theme_font_size_override("font_size",21)
+		line.add_theme_color_override("font_color",Color("#efd39b") if learned else Color("#87969b"))
+		chapter_list.add_child(line)
+		var detail=Label.new()
+		detail.text=item["detail"]
+		detail.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+		detail.add_theme_font_size_override("font_size",17)
+		chapter_list.add_child(detail)
 func show_chapter_gear():
 	for child in chapter_list.get_children():
 		chapter_list.remove_child(child);child.queue_free()
@@ -882,7 +906,7 @@ func draw_chapter_scene():
 			for n in range(3):draw_line(p+Vector2(-8+n*8,-6),p+Vector2(-8+n*8,6),Color("#3a4b3e"),2)
 		elif o["state"]!="dropped":
 			draw_rect(Rect2(p-Vector2(8,8),Vector2(16,16)),color)
-			if o["kind"] in ["market","tax_office"]:text_at(p+Vector2(-20,-13),o["label"],14)
+			if o["kind"] in ["market","tax_office","magic_notes"]:text_at(p+Vector2(-20,-13),o["label"],14)
 	for door in snapshot.get("doors",[]):
 		var p=tile(door["tile"])
 		draw_rect(Rect2(p-Vector2(11,11),Vector2(22,22)),Color("#bda16d") if door["open"] else Color("#855e59"))
@@ -908,6 +932,14 @@ func draw_chapter_hud():
 	text_at(Vector2(764,359),"F6 儲存 / F7 讀取",16)
 	text_at(Vector2(764,385),"F8 時間速度",17)
 	text_at(Vector2(764,415),"F5 返回主選單",17)
+	var study=snapshot.get("knowledge",{}).get("active")
+	var cast=snapshot.get("cast")
+	if study!=null:
+		var progress=clampf((float(snapshot["minute"])-float(study["start"]))/maxf(1,float(study["due"])-float(study["start"])),0,1)
+		text_at(Vector2(764,310),"研讀 %d%%" % roundi(progress*100),16,Color("#cbb5ed"))
+		bar(Vector2(764,316),164,progress,1,Color("#cbb5ed"))
+	elif cast!=null:
+		text_at(Vector2(764,310),"魔法詠唱中",17,Color("#cbb5ed"))
 	text_at(Vector2(764,447),"AI：規則式" if snapshot.get("ai_mode","basic")=="basic" else "AI：本地模型",16,Color("#a8bdb6"))
 	if str(snapshot.get("ai_error",""))!="":text_at(Vector2(764,470),"模型曾逾時／失敗",15,Color("#e5aa8a"))
 	draw_rect(Rect2(24,31,918,48),Color("#172126"))
