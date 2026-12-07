@@ -160,4 +160,7 @@ def validate(w,m):
         if type(m.get(k)) is not int or m[k]<0: raise ValueError("Invalid manor counter")
     for k in ("announced","punished"):
         if type(m.get(k)) is not bool: raise ValueError("Invalid manor flag")
+    if "alpha_story" in m:
+        import alpha_story
+        alpha_story.validate(m["alpha_story"])
     return deepcopy(m)

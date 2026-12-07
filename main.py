@@ -1,5 +1,7 @@
 """Clausus player client — clean UI, local world, optional Ollama NPCs."""
 import queue
+import os
+import alpha_story
 import json
 from player_progress import STEPS,quest_index,advance_quest,chat_row,pair_history,chat_text
 from datetime import datetime
@@ -55,13 +57,13 @@ class GameClient:
         self.pending=queue.Queue()
         self.busy=False
         self.inflight={}
-        self.worker_limit=tk.IntVar(root,value=2)
+        self.worker_limit=tk.IntVar(root,value=1 if os.environ.get("GAME_DISTRIBUTED")=="1" else 2)
         self.chat_log=[]
         self.quest_done=[]
         self.guide_visible=tk.BooleanVar(root,value=True)
         self.generation=0
         self.running=False
-        self.model=tk.StringVar(root,value="qwen3:4b-instruct")
+        self.model=tk.StringVar(root,value=os.environ.get("GAME_MODEL","qwen3:4b-instruct"))
         self.enable_ai=tk.BooleanVar(root,value=True)
         self.clock_speed=tk.IntVar(root,value=1)
         self.model_state="等待決策"
@@ -76,8 +78,8 @@ class GameClient:
         self.effects=[]
         self.combat_feedback=None
         root.title("CLAUSUS | 克勞賽斯")
-        root.geometry("1240x850")
-        root.minsize(950,700)
+        root.geometry(f"{min(1240,root.winfo_screenwidth()-40)}x{min(850,root.winfo_screenheight()-90)}")
+        root.minsize(900,620)
         root.configure(bg=BG)
         self.screen=tk.Frame(root,bg=BG)
         self.screen.pack(fill="both",expand=True)
@@ -131,7 +133,8 @@ class GameClient:
             self.root.after(150,poll)
         self.button(win,"匯出回報 ZIP",export).pack(pady=5)
         send_button=self.button(win,"送出至 GitHub（私人）",lambda:export(True),True)
-        send_button.pack(pady=5)
+        if os.environ.get("GAME_DISTRIBUTED")!="1": send_button.pack(pady=5)
+        else: self.label(win,"封閉測試：匯出 ZIP 後私下交給開發者，不需要 GitHub 帳號。",10,MUTED,wraplength=520).pack(pady=4)
         if getattr(self,"report_uploading",False): send_button.config(state="disabled")
         self.button(win,"返回",self.close_panel).pack(pady=5)
         entry.focus_set()
@@ -181,7 +184,8 @@ class GameClient:
             art.create_window(w*.5,h*.61,window=menu,width=320)
             art.create_text(w*.5,h*.95,text="村落原型  /  LOCAL WORLD",fill=MUTED,font=(FONT,10))
         menu=tk.Frame(art,bg=BG,padx=24,pady=18)
-        self.button(menu,"農奴人生（西國）",self.new_serf_game,True).pack(fill="x",pady=5)
+        self.button(menu,"第一章：一塊麵包的代價",self.new_alpha_game,True).pack(fill="x",pady=5)
+        self.button(menu,"農奴人生（自由模式）",self.new_serf_game).pack(fill="x",pady=5)
         self.button(menu,"開始新人生",self.new_game).pack(fill="x",pady=5)
         self.button(menu,"繼續遊戲",self.load_game).pack(fill="x",pady=5)
         self.button(menu,"設定",self.settings).pack(fill="x",pady=5)
@@ -191,6 +195,18 @@ class GameClient:
 
     def new_game(self):
         self.open_world(starter_world(mapped=True,survival=True),new=True)
+
+    def new_alpha_game(self):
+        self.new_serf_game()
+        alpha_story.enable(self.world)
+        self.guide_visible.set(True)
+        self.refresh()
+        win=self.popup("故事序章")
+        self.label(win,alpha_story.TITLE,21,GOLD).pack(pady=12)
+        self.button(win,"開始我的人生",self.close_panel,True).pack(side="bottom",pady=12)
+        box=tk.Text(win,bg=BG,fg=INK,wrap="word",font=(FONT,13),relief="flat")
+        box.pack(fill="both",expand=True,padx=18,pady=8)
+        box.insert("1.0",alpha_story.INTRO); box.config(state="disabled")
 
     def new_serf_game(self):
         w=starter_world(mapped=True,survival=True)
@@ -345,7 +361,7 @@ class GameClient:
             self.farm_label.config(text=self.farm_label.cget("text")+"\n"+self.estate_status(m))
         count=sum(x.hp>0 and x.id!=self.actor and x.location==c.location for x in self.world.characters.values())
         status=(f"{len(self.inflight)} 筆思考請求中" if self.busy else self.model_state) if self.running else "暫停"
-        self.ai_label.config(text=f"本場景居民：{count} 人\nNPC：{status}")
+        self.ai_label.config(text=f"本場景居民：{count} 人\nNPC：{status}"+("\n基礎模式・規則型人物" if self.model.get()=="basic" else ""))
         self.draw()
 
     def set_speed(self,n):
@@ -359,6 +375,9 @@ class GameClient:
         self.canvas.focus_set()
 
     def refresh_guide(self):
+        if alpha_story.state(self.world):
+            self.guide.config(text=alpha_story.TITLE+"｜"+alpha_story.objective(self.world) if self.guide_visible.get() else "",wraplength=850)
+            return
         if manor.state(self.world):
             self.guide.config(text="領地生活｜"+self.estate_status(manor.state(self.world)) if self.guide_visible.get() else "")
             return
@@ -1017,7 +1036,7 @@ class GameClient:
         workers=tk.Frame(win,bg=PANEL); workers.pack(pady=2)
         for n in (1,2):
             tk.Radiobutton(workers,text=str(n),variable=self.worker_limit,value=n,bg=PANEL,fg=INK,selectcolor=BG,activebackground=PANEL,activeforeground=INK).pack(side="left",padx=8)
-        self.label(win,"本地 Ollama 模型",11,MUTED).pack(pady=6)
+        self.label(win,"本地 Ollama 模型（basic 為無模型基礎模式）",11,MUTED).pack(pady=6)
         tk.Entry(win,textvariable=self.model,bg=BG,fg=INK,insertbackground=GOLD,font=(FONT,12)).pack(padx=25,fill="x",ipady=5)
         def apply():
             self.running=bool(self.session and self.enable_ai.get())
@@ -1116,8 +1135,12 @@ class GameClient:
         self.diagnostics.log("request_start",actor=actor,dialogue=bool(job),model=model,minute=self.world.minute,location=self.world.characters[actor].location,sleep_pressure=obs.get("daily",{}).get("sleep_pressure"),destinations=obs["destinations"])
         def worker():
             try:
-                player=OllamaPlayer(model)
-                result=dialogue_reply(player,obs,speaker,speech,recent,detailed=True) if job else decide_grounded(player,obs,history)
+                if model=="basic":
+                    import basic_agent
+                    result=basic_agent.reply(obs,speaker,speech) if job else basic_agent.decide(obs,history)
+                else:
+                    player=OllamaPlayer(model)
+                    result=dialogue_reply(player,obs,speaker,speech,recent,detailed=True) if job else decide_grounded(player,obs,history)
                 error=None
             except Exception as exc: result=None; error=type(exc).__name__+": "+str(exc)
             self.pending.put((generation,session,actor,snapshot,job,result,error,incoming_ids))

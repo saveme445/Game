@@ -1,0 +1,74 @@
+"""Optional authored opening; actual engine actions determine the ending."""
+from game import HOME,WILD,ROOMS
+import manor
+
+TITLE="第一章：一塊麵包的代價"
+INTRO=("十八年前，漫長戰爭終於暫時結束。你出生在艾斯特利亞王國西國的一座領地，"
+       "那時許多人失去家園，重建卻需要人手。父母被編入領地，靠耕種換取口糧與居所。\n\n"
+       "十八歲的今天，你第一次獨自承擔家中的義務。六份糧食、六粒種子、四枚錢幣，"
+       "以及不屬於你的土地，是你目前的一切。村裡的管事 Daren 正等著徵用你的時間。\n\n"
+       "你需要找到下一份口糧，並決定如何面對領主的命令。服從、交涉、拒絕、逃避，"
+       "甚至反抗，都不會被主線直接禁止。今天的目標不是拯救世界，而是活下去，自己決定下一步。")
+ENDINGS={
+    "obedient":"你帶著口糧回到小屋。今天的勞役已完成，但明日仍有命令。你明白，活下去與自由並不是同一件事。",
+    "resistant":"你帶著自己取得的糧食回到小屋。你沒有順從所有命令，代價與後果仍在。明日，你還可以選擇不同的路。",
+    "outside":"你踏入荒野，帶著今日取得的糧食。暫時離開領地廣場不等於獲得自由；往後的生存仍取決於你的選擇。",
+    "dead":"你的第一段人生在領地終結。這不是必須重複的固定劇情；其他選擇可能改變結局。",
+}
+
+def state(w):
+    m=manor.state(w)
+    return m.get("alpha_story") if m else None
+
+def enable(w):
+    m=manor.state(w)
+    if not m: raise ValueError("Opening requires estate")
+    if not state(w):
+        m["alpha_story"]={"started":w.minute,"food_found":False,"decision":False,"ending":None}
+    return state(w)
+
+def validate(s):
+    if not isinstance(s,dict) or set(s)!={"started","food_found","decision","ending"}: raise ValueError("Invalid opening state")
+    if type(s["started"]) is not int or s["started"]<0 or any(type(s[k]) is not bool for k in ("food_found","decision")): raise ValueError("Invalid opening flags")
+    if s["ending"] is not None and s["ending"] not in ENDINGS: raise ValueError("Invalid opening ending")
+
+def update(w):
+    s=state(w)
+    if not s or s["ending"]: return
+    m=manor.state(w); c=w.characters[m["tenant"]]
+    history=[e for e in m["history"] if e["minute"]>=s["started"]]
+    if any(e["kind"]=="served" and e.get("ration",0)>0 for e in history): s["food_found"]=True
+    if any(e["kind"] in ("served","refused","interrupted","punishment") or (e["kind"]=="new_day" and e.get("missed_days",0)>0) for e in history):
+        s["decision"]=True
+    ending=None
+    if c.hp<=0: ending="dead"
+    elif s["food_found"] and s["decision"]:
+        if c.location==WILD: ending="outside"
+        elif c.location in ROOMS:
+            ending="obedient" if m["status"]=="served" and not any(e["kind"] in ("refused","interrupted","punishment") for e in history) else "resistant"
+    if ending:
+        s["ending"]=ending
+        manor.log(w,"chapter_end",ENDINGS[ending],ending=ending)
+
+def on_action(w,actor,action,outcome):
+    s=state(w)
+    if not s or s["ending"] or not outcome["ok"]: return
+    m=manor.state(w); a=m["tenant"]; v=action["action"]
+    if actor==a:
+        if v=="harvest" and outcome.get("produced",0)>0: s["food_found"]=True
+        if v in ("gather","pick_up") and w.objects.get(action.get("object_id"),{}).get("kind")=="food": s["food_found"]=True
+        if v=="buy" and action.get("item")=="food": s["food_found"]=True
+        if v=="seize_food" and (outcome.get("conflict") or {}).get("transferred"): s["food_found"]=True
+        if v=="move" and action.get("destination")==WILD: s["decision"]=True
+        if v=="attack" and action.get("target")==m["steward"]: s["decision"]=True
+    elif v=="give" and action.get("target")==a and action.get("item")=="food": s["food_found"]=True
+    update(w)
+
+def objective(w):
+    s=state(w)
+    if not s: return ""
+    if s["ending"]: return "第一章結束｜"+ENDINGS[s["ending"]]
+    if not s["food_found"] and not s["decision"]: return "找到額外糧食，並決定如何面對勞役。"
+    if not s["food_found"]: return "取得一份額外糧食：勞役口糧、收成、採集、交易或他人贈送。"
+    if not s["decision"]: return "決定如何面對管事：完成勞役、拒絕、離開或反抗。"
+    return "回到小屋休整，或前往荒野，結束第一章。"

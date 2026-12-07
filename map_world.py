@@ -162,6 +162,9 @@ class MapWorld(World):
             remember(self.minds[actor],self.minute,action,outcome,other)
             if action.get("action") in ("talk","give","promise","seize_food","attack","wake_other","manor_demand","manor_punish","manor_refuse","manor_serve") and isinstance(target,str) and target in self.minds:
                 remember(self.minds[target],self.minute,action,outcome,self.characters[actor].name,"received")
+        if self.settlement is not None:
+            import alpha_story
+            alpha_story.on_action(self,actor,action,outcome)
         return outcome
 
     def _act(self,actor,action):
@@ -350,6 +353,9 @@ class MapWorld(World):
                     x.hp=min(100,x.hp+mins/60)
             x.hunger=min(100,raw)
             if self.living and x.hp>0: dl.advance(x,self.daily[x.id],previous,self.minute)
+        if self.settlement is not None:
+            import alpha_story
+            alpha_story.update(self)
 
 
     def dumps(self):
