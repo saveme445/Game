@@ -1,0 +1,54 @@
+name: Offline playtest 2.0 candidate
+on:
+  push:
+    branches: ['dev/alpha11-playtest2-terrain']
+    paths:
+      - 'VERSION'
+      - '.github/workflows/playtest2-package.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: playtest2-package-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build install test and portable smoke
+        shell: pwsh
+        run: ./packaging/build_combat_lab.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: playtest-2.0-candidate
+          path: release/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: installed-test-logs
+          path: package-build/Test Data/Logs/
+          if-no-files-found: ignore
+  gate:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Verify exact commit regressions before calling package validated
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 120); do
+            runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$GITHUB_SHA&event=push&per_page=100")
+            status=$(echo "$runs" | jq -r '[.workflow_runs[] | select(.name=="Godot migration smoke" or .name=="Python game tests" or .name=="Terrain and combat experience experiment")] | group_by(.name) | map(max_by(.run_attempt)) | if any(.[]; .status=="completed" and .conclusion!="success") then "failed" elif length==3 and all(.[]; .conclusion=="success") then "passed" else "pending" end')
+            case "$status" in
+              failed) echo "Regression failed; candidate not validated"; exit 1;;
+              passed) echo "All three exact-commit regression workflows passed. Candidate artifact may be reviewed for publication."; exit 0;;
+            esac
+            sleep 15
+          done
+          echo "Regression status not confirmed"; exit 1

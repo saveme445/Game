@@ -45,7 +45,8 @@ if (!(Test-Path "$bundle\python\LICENSE.txt")) { throw "Python license missing" 
 if ($LASTEXITCODE -ne 0) { throw "Embedded runtime imports failed" }
 $iscc = Join-Path ([Environment]::GetFolderPath("ProgramFilesX86")) "Inno Setup 6\ISCC.exe"
 if (!(Test-Path $iscc)) { throw "Inno Setup compiler not installed on runner" }
-& $iscc "$root\packaging\combat_lab.iss"
+$buildVersion = (Get-Content "$root\VERSION" -Raw).Trim()
+& $iscc "/DBuildVersion=$buildVersion" "$root\packaging\combat_lab.iss"
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup compilation failed" }
 $setup = Join-Path $root "release\CLAUSUS-CombatLab-Windows-x64-Setup.exe"
 if (!(Test-Path $setup)) { throw "Installer output missing" }
