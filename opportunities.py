@@ -62,6 +62,8 @@ def perform(w,actor,a):
         if p["status"]!="lost" or a.get("object_id")!=p["object_id"] or w.objects[p["object_id"]]["location"]!=c.location:
             return result(False,"Parcel unavailable")
         if c.stamina<1: return result(False,"Insufficient stamina")
+        import storage
+        if not storage.can_add(w,actor,p["food"]): return result(False,"Pack full")
         c.stamina-=1
         del w.objects[p["object_id"]]
         p.update(status="carried",carrier=actor,object_id=None)
@@ -74,6 +76,8 @@ def perform(w,actor,a):
             owner=p["owner"]
             if a.get("target")!=owner or w.characters[owner].hp<=0 or w.characters[owner].location!=c.location:
                 return result(False,"Recipient unavailable")
+            import storage
+            if not storage.can_add(w,owner,p["food"]): return result(False,"Pack full")
             for _ in range(p["food"]): w.add("food",None,"carried",owner=owner)
             reward=p["reward"] if actor!=owner else 0
             w.settlement["accounts"][actor]["coins"]+=reward
@@ -85,6 +89,8 @@ def perform(w,actor,a):
             msg="Parcel returned"
         else:
             n=p["food"]
+            import storage
+            if not storage.can_add(w,actor,n): return result(False,"Pack full")
             for _ in range(n): w.add("food",None,"carried",owner=actor)
             w.settlement["accounts"][p["owner"]]["coins"]+=p["reward"]
             p.update(status="kept" if actor!=p["owner"] else "returned",carrier=None,food=0,reward=0,resolver=actor)
