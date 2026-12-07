@@ -143,10 +143,10 @@ func event(canvas:Node2D,e:Dictionary,origin:Vector2,age:float,cell:float,view_o
 	elif k in ["block","perfect_guard","perfect_dodge","backstab","armor_break","commit_start","commit_beat","commit_release","commit_hit","commit_fail","defeat","silent_cast","monster_windup"]:
 		var col=Color("#7de6f5") if k in ["block","perfect_guard","perfect_dodge"] else Color("#ff817d") if k in ["backstab","commit_fail","monster_windup"] else Color("#c5adff") if k=="silent_cast" else Color("#ffdb85")
 		col.a=fade
-		var radius=12+age*55
-		canvas.draw_arc(origin,radius,0,TAU,48,col,3,true)
-		canvas.draw_arc(origin,radius+7,0,TAU,48,Color(col,fade*.35),1.5,true)
-		for i in range(10):
+		var radius=18+age*44
+		if k!="commit_beat":canvas.draw_arc(origin,radius,0,TAU,48,col,2,true)
+		if k!="commit_beat":canvas.draw_arc(origin,radius+7,0,TAU,48,Color(col,fade*.25),1.0,true)
+		for i in range(4 if k=="commit_beat" else 8):
 			var d=Vector2.from_angle(i*TAU/10+float(e.get("serial",0))*.17)
 			canvas.draw_line(origin+d*(radius*.65),origin+d*(radius+7),col,2,true)
 		if k=="backstab":

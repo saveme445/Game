@@ -2,8 +2,8 @@ extends Node2D
 
 const CELL = 24.0
 const ORIGIN = Vector2(24, 86)
-const HERO = ["..hhh...",".hhhh...","..ss....",".bbbb...","bbbbb...","..bb....",".d..d...",".d..d..."]
-const BEAST = ["..w.w.w.....",".wwwwwwww...","..gggggggg..","tgggggggegg.","..gggggggg..","..d.d..d.d..","..d.d..d.d.."]
+const HERO = [".....hhhhhh.....","....hhhhhhhh....","....hhsssshh....","....hssssssh....",".....ssesss.....","......ssss......","....aabbbbaa....","...aabbbbbbaa...","...asbbbbbbsa...","...asbbllbbsa...","....abbllbba....",".....dddddd.....",".....dd..dd.....",".....dd..dd.....","....ddd..ddd....","....ooo..ooo...."]
+const BEAST = [".........w...w..........","........ww..ww..........","....wwwwwwwwwwww........","...wggwwggwwggwwg.......","..tgggggggggggggggg.....",".ttggggggggggggggegw....","tttgggggggggggggggggw...","..tggggggggggggggggggw..","...gggggggggggggggggww..","....ggggggggggggg.......","....ddggddgggddggdd.....","....ddd.dd...dd..dd.....","....dd..dd...dd..dd.....","...ddd.ddd..ddd.ddd....."]
 var fx=preload("res://combat_fx.gd").new()
 var fx_ring_frames=0
 var observer_smoke_stage=0
@@ -42,6 +42,8 @@ var demo_stage=0
 var demo_last_tick=-1
 var demo_frame=0
 var demo_busy=false
+var combat_label_boxes:Array[Rect2]=[]
+var sound=preload("res://combat_audio.gd").new()
 var tape_render=false
 var tape_last=-1
 var tape_both=0
@@ -113,8 +115,9 @@ func _ready():
 	if ("--combat-demo" in OS.get_cmdline_user_args() or "--chapter-replay" in OS.get_cmdline_user_args() or "--replay-render" in OS.get_cmdline_user_args()) and not font.has_char(0x6230):
 		push_error("Missing Traditional Chinese glyph");get_tree().quit(22);return
 	print("CLAUSUS_USER_DATA_DIR=",OS.get_user_data_dir())
-	sprites["hero"] = pixel_sprite(HERO, {"h":Color("#55443b"),"s":Color("#e0ad85"),"b":Color("#d3aa62"),"d":Color("#34454c")})
-	sprites["npc"] = pixel_sprite(HERO, {"h":Color("#55443b"),"s":Color("#e0ad85"),"b":Color("#6996a6"),"d":Color("#34454c")})
+	sound.setup(self)
+	sprites["hero"] = pixel_sprite(HERO, {"h":Color("#55443b"),"s":Color("#e0ad85"),"b":Color("#d3aa62"),"d":Color("#34454c"),"a":Color("#adadb3"),"l":Color("#f1cf88"),"e":Color("#33333c"),"o":Color("#242a31")})
+	sprites["npc"] = pixel_sprite(HERO, {"h":Color("#55443b"),"s":Color("#e0ad85"),"b":Color("#6996a6"),"d":Color("#34454c"),"a":Color("#adadb3"),"l":Color("#f1cf88"),"e":Color("#33333c"),"o":Color("#242a31")})
 	sprites["beast"] = pixel_sprite(BEAST, {"w":Color("#bdc4ad"),"g":Color("#536a62"),"d":Color("#34473f"),"e":Color("#ffac50"),"t":Color("#65786e")})
 	terrain_layer = Node2D.new()
 	add_child(terrain_layer)
@@ -864,6 +867,8 @@ func _input(event):
 func _unhandled_key_input(event):
 	if not event is InputEventKey or not event.pressed or event.echo: return
 	var code = event.physical_keycode
+	if code==KEY_F3:
+		sound.muted=not sound.muted;return
 	if code==KEY_F4:
 		if DisplayServer.get_name()!="headless":
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if DisplayServer.window_get_mode()==DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)
@@ -970,7 +975,7 @@ func _process(delta):
 				if snapshot.get("terrain",[])!=parsed.get("terrain",[]):terrain_layer.queue_redraw()
 				if int(parsed.get("tick",0))<int(snapshot.get("tick",0)) or parsed.get("lobby",false)!=snapshot.get("lobby",true) or parsed.get("location","")!=snapshot.get("location",""):
 					if chapter_open:close_chapter_panel()
-					drawn.clear();facing_initialized=false;death_at.clear();death_pose_done.clear()
+					drawn.clear();facing_initialized=false;death_at.clear();death_pose_done.clear();sound.reset()
 					resource_loss.clear();resource_changed.clear();resource_previous.clear()
 				if not parsed.get("lobby",false):
 					for key in RESOURCE_KEYS:
@@ -987,6 +992,7 @@ func _process(delta):
 						if not death_at.has(cid):death_at[cid]=clock
 					if parsed.get("beast_hp",0)<=0 and snapshot.get("beast_hp",0)>0 and parsed.get("scenario")!="rival":death_at["beast"]=clock
 				snapshot = parsed
+				if not smoke:sound.consume(snapshot)
 				update_view_origin()
 				if research_active:update_research_panel()
 				if chapter_open and dialogue_target!="" and is_instance_valid(chapter_reply):
@@ -1219,7 +1225,10 @@ func draw_ground():
 			var wx=x+view_origin.x
 			var wy=y+view_origin.y
 			var c=Color("#34443b") if (wx*7+wy*11)%5<2 else Color("#35453b")
+			c=c.lightened(float((wx*11+wy*7)%7)*.008)
 			terrain_layer.draw_rect(Rect2(p,Vector2(24,24)),c)
+			if (wx*3+wy*17)%13==0:
+				terrain_layer.draw_rect(Rect2(p+Vector2(14,16),Vector2(5,2)),Color("#52634a"))
 			if (wx*13+wy*17)%23==0:
 				terrain_layer.draw_rect(Rect2(p+Vector2(5,6),Vector2(3,6)),Color("#61745b"))
 				terrain_layer.draw_rect(Rect2(p+Vector2(8,4),Vector2(3,4)),Color("#758767"))
@@ -1264,9 +1273,16 @@ func draw_combat_label(p:Vector2,message:String,col:Color,offset:float):
 	var width=font.get_string_size(message,HORIZONTAL_ALIGNMENT_LEFT,-1,17).x
 	var x=clampf(p.x-width/2,27,740-width)
 	var y=clampf(p.y+offset,105,503)
-	draw_rect(Rect2(x-4,y-18,width+8,23),Color("#132129dd"))
+	var rect=Rect2(x-4,y-18,width+8,23)
+	for attempt in range(5):
+		if not combat_label_boxes.any(func(r):return r.intersects(rect)):break
+		rect.position.y-=24
+	if rect.position.y<87 or combat_label_boxes.any(func(r):return r.intersects(rect)):return
+	combat_label_boxes.append(rect);y=rect.position.y+18
+	draw_rect(rect,Color("#132129dd"))
 	text_at(Vector2(x,y),message,17,col)
 func _draw():
+	combat_label_boxes.clear()
 	demo_drawn_actors=0;demo_draw_tick=int(snapshot.get("tick",-1))
 	draw_rect(Rect2(0,0,960,76),Color("#101c25"))
 	draw_line(Vector2(24,72),Vector2(942,72),Color("#c5a775"),1)
@@ -1352,7 +1368,7 @@ func _draw():
 		var impact=maxf(0,1-hit_age/.22)
 		var face_vec=Vector2(person["facing"][0],person["facing"][1])
 		var recoil=-face_vec*impact*3
-		draw_texture_rect(tex,Rect2(p+recoil-Vector2(15,21),Vector2(30,30)),false,Color.WHITE.lerp(Color("#ffb6a3"),impact*.65))
+		draw_texture_rect(tex,Rect2(p+recoil-Vector2(19,30),Vector2(38,38)),false,Color.WHITE.lerp(Color("#ffb6a3"),impact*.65))
 		var phase=1.0
 		if person.get("pending")!=null:phase=clampf(1-(float(person["pending"]["due"])-float(snapshot["tick"]))/8,0,1)
 		fx.weapon(self,p+recoil,face_vec,str(person.get("weapon_kind","unarmed")),phase,Color("#efcb88") if is_hero else Color("#dd8b83"))
@@ -1385,8 +1401,9 @@ func _draw():
 		var collapse=clampf((clock-float(death_at.get("beast",clock)))/.7,0,1) if snapshot["beast_hp"]<=0 else 0.0
 		var species=str(snapshot.get("monster_choice","ridgeback"))
 		var scale_factor=1.3 if species=="elder" else .82 if species=="stalker" else 1.0
-		var skin=Color("#bcc7dc") if species=="elder" else Color("#99d0bf") if species=="stalker" else Color.WHITE
-		draw_texture_rect(sprites["beast"],Rect2(p-Vector2(24,16-collapse*10)*scale_factor,Vector2(48,28-collapse*14)*scale_factor),false,skin.lerp(Color("#797477"),collapse))
+		var skins={"elder":Color("#bcc7dc"),"stalker":Color("#99d0bf"),"ironhorn":Color("#e0b38b"),"sentinel":Color("#a0adc3"),"pursuer":Color("#c0d5a2"),"spell_hunter":Color("#c5a3ed")}
+		var skin:Color=skins.get(species,Color.WHITE)
+		draw_texture_rect(sprites["beast"],Rect2(p-Vector2(30,28-collapse*10)*scale_factor,Vector2(60,38-collapse*14)*scale_factor),false,skin.lerp(Color("#797477"),collapse))
 		demo_drawn_actors+=1
 		if snapshot.get("locked"):draw_arc(p,28,0,TAU,24,Color("#eacb81"),2)
 		if snapshot["beast_hp"]>0:
@@ -1403,9 +1420,9 @@ func _draw():
 		if event.get("origin")==null or not in_view(tile(event["origin"])):continue
 		var age=(float(snapshot["tick"])-float(event["tick"]))*0.1
 		if not snapshot.get("observer_paused",false):age+=minf(.1,clock-last_snapshot_at)
-		fx.event(self,event,tile(event["origin"]),age,CELL,Vector2(view_origin))
+		if event["kind"]!="commit_beat" or age<.22:fx.event(self,event,tile(event["origin"]),age,CELL,Vector2(view_origin))
 		var reward_labels={"perfect_guard":"完美格擋","block":"格擋","perfect_dodge":"極限閃避","backstab":"背襲","armor_break":"破甲","commit_hit":"承諾戰技命中","commit_release":"戰技完成","commit_fail":"戰技中斷","silent_cast":"無詠唱","area_cast":"區域魔法","defeat":"擊倒"}
-		if reward_labels.has(event["kind"]) and age<.8:
+		if reward_labels.has(event["kind"]) and age<.8 and not (event["kind"]=="commit_release" and snapshot.get("visual_events",[]).any(func(e):return e.get("kind")=="commit_hit" and e.get("actor")==event.get("actor") and e.get("tick",0)>=event.get("tick",0))):
 			var col=Color("#7de6f5") if event["kind"] in ["perfect_guard","block","perfect_dodge"] else Color("#ffdb85")
 			draw_combat_label(tile(event["origin"]),reward_labels[event["kind"]],col,-45-age*18)
 	for zone in snapshot.get("support_zones",[]):
@@ -1423,7 +1440,7 @@ func _draw():
 	# Upper text layer, separated from sprites and nameplates.
 	for person in snapshot.get("people",[]):
 		var message=str(person.get("flash",""))
-		if message=="" or message=="閃避":continue
+		if message in ["","閃避","戰技成功","戰技失敗・硬直"]:continue
 		var p:Vector2=drawn.get(person["id"],tile(person["tile"]))
 		if in_view(p):draw_combat_label(p,message,Color("#ffd2a1"),-66)
 	if snapshot.get("beast")!=null and str(snapshot.get("beast_flash",""))!="" and in_view(tile(snapshot["beast"])):
@@ -1505,15 +1522,15 @@ func _draw():
 	text_at(Vector2(30,626),"%s 普攻  %s 重擊  %s 防禦  %s 閃避  %s 附魔  %s 屏障  %s 干擾  F5 返回" % [bindings.label("hunt_strike"),bindings.label("hunt_heavy"),bindings.label("guard"),bindings.label("hunt_evade"),bindings.label("enchant"),bindings.label("ward"),bindings.label("disrupt")],16,Color("#c4b1ed"))
 
 	if snapshot.get("observer","off")!="off":
-		draw_rect(Rect2(24,570,918,66),Color("#18232b"))
-		text_at(Vector2(34,594),str(snapshot.get("observer_note",""))+"｜移動 "+str(snapshot.get("observer_moves",0))+"／拉距 "+str(snapshot.get("observer_retreats",0))+"／施法 "+str(snapshot.get("observer_casts",0)),16,Color("#efd39b"))
-		text_at(Vector2(34,620),"F11 暫停／繼續     F5 返回" if snapshot.get("observer")=="duel" else "F11 暫停／繼續     F12 接管主角     F5 返回",18)
+		draw_rect(Rect2(24,586,918,50),Color("#18232b"))
+		text_at(Vector2(34,605),str(snapshot.get("observer_note",""))+"｜移動 "+str(snapshot.get("observer_moves",0))+"／拉距 "+str(snapshot.get("observer_retreats",0))+"／施法 "+str(snapshot.get("observer_casts",0)),16,Color("#efd39b"))
+		text_at(Vector2(34,628),"F11 暫停／繼續     F5 返回" if snapshot.get("observer")=="duel" else "F11 暫停／繼續     F12 接管主角     F5 返回",18)
 		if snapshot.get("observer_paused",false):text_at(Vector2(304,115),"觀察已暫停",24,Color("#efd39b"))
 	if snapshot.has("replay_info"):
 		var r:Dictionary=snapshot["replay_info"]
-		draw_rect(Rect2(24,570,918,66),Color("#18232b"))
-		text_at(Vector2(34,594),"戰鬥回放 %.1f / %.1f 秒  ×%s %s" % [float(r["index"])/10,float(r["frames"]-1)/10,str(r["speed"]),"暫停" if r["paused"] else ""],17)
-		text_at(Vector2(34,620),"Space 暫停｜左右鍵 ±5秒｜1~4 倍速｜Esc 離開",16)
+		draw_rect(Rect2(24,586,918,50),Color("#18232b"))
+		text_at(Vector2(34,605),"戰鬥回放 %.1f / %.1f 秒  ×%s %s" % [float(r["index"])/10,float(r["frames"]-1)/10,str(r["speed"]),"暫停" if r["paused"] else ""],17)
+		text_at(Vector2(34,628),"Space 暫停｜左右鍵 ±5秒｜1~4 倍速｜Esc 離開",16)
 	if snapshot.get("chapter",false):
 		draw_chapter_hud()
 	if snapshot.get("hp",100)<=0 and death_pose_done.get(snapshot.get("actor","a"),false):

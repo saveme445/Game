@@ -1,0 +1,2 @@
+# Presentation iteration
+Richer original pixel silhouettes (no external art), weapon silhouettes, reduced repeated beat rings, bounded combat-label collision avoidance, replay controls below resource meters, synthesized impact/guard/slash/beat/finish audio. F3 mutes cues. Sound is local presentation only; automated video export still has no audio track. This is prototype art, not final commercial quality.
