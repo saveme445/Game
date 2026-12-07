@@ -1,5 +1,13 @@
 """Bounded, explainable utility policy over observed state; no LLM or hidden attributes."""
-from collections import Counter
+def context(v):
+    hero=next((x for x in v["people"] if x["id"]==v["actor"]),None)
+    if hero is None:return None
+    p=hero["tile"]
+    targets=[v["beast"]] if v["beast_hp"]>0 and v["beast"] is not None else []
+    targets += [x["tile"] for x in v["people"] if x["hostile"] and x["hp"]>0]
+    if not targets:return None
+    d=min(abs(p[0]-q[0])+abs(p[1]-q[1]) for q in targets)
+    return [v.get("monster_choice","unknown"),v.get("build",{}).get("kit","unarmed"),min(d,5),int(v["hp"]<60),int(v["mana"]<20),int(v["stamina"]<20)]
 
 def candidates(v, style):
     hero=next((x for x in v["people"] if x["id"]==v["actor"]),None)
@@ -51,6 +59,7 @@ def candidates(v, style):
         elif spec["focus"]>cap:gate="focus"
         elif spec["hands"] and not v["stage"].startswith("可行動"):gate="hands or recovery"
         elif not spec["hands"] and spec["focus"]+v.get("physical_focus",0)>cap:gate="shared focus"
+        elif spec.get("mode") in ("field","stored_field","breeze"):gate="partial effect not equivalent"
         elif raw<=0:gate=reason
         # Keep a reserve and prefer lower-latency cast when the threat is close.
         score=raw-1.15*mana-(.8 if d<=3 else .35)*ticks

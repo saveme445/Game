@@ -27,6 +27,16 @@ def cost(s,cid,spell):
     spec=SPELLS[spell];v=variant(s,cid,spell)
     if v is None:return spec["mana"]
     return v["metrics"]["mana"]
+def stamina_price(s,spec):
+    # Experimental laboratory price. Real spell tiers/materials remain separate.
+    return max(1,(spec["ticks"]+4)//5 + int(spec["hands"])) if s.get("lab_price_v2") else 0
+
+def pay_cast(s,c,spec,mana):
+    stamina=stamina_price(s,spec)
+    if c.mana<mana or c.stamina<stamina:return False
+    c.mana-=mana;c.stamina-=stamina
+    return True
+
 def init(s):
     return s.setdefault("magic",{"known":{},"queue":{},"casting":{},"effects":{},"notice":{}})
 def combo_submit(w,s,cid,spells):
@@ -34,7 +44,7 @@ def combo_submit(w,s,cid,spells):
     if not isinstance(spells,list) or len(spells)!=2 or any(not isinstance(x,str) or x not in composition.RECIPES for x in spells) or spells[0]==spells[1]:return False
     m=init(s);c=w.characters[cid]
     if cid not in s["positions"] or c.hp<=0 or w.current_activity(cid)!="awake" or m["queue"].get(cid) or cid in m["casting"]:return False
-    if not all(knows(s,cid,x) for x in spells) or c.mana<sum(cost(s,cid,x) for x in spells):return False
+    if not all(knows(s,cid,x) for x in spells) or c.mana<sum(cost(s,cid,x) for x in spells) or c.stamina<sum(stamina_price(s,SPELLS[x]) for x in spells):return False
     m["queue"][cid]=list(spells)
     m["notice"][cid]="已安排雙術式連攜；依序詠唱"
     return True
@@ -49,7 +59,7 @@ def link_submit(w,s,cid,spells):
     m=init(s);c=w.characters[cid];spec=link_profile(s,cid,spells)
     if not spec or cid not in s["positions"] or c.hp<=0 or w.current_activity(cid)!="awake" or m["queue"].get(cid) or cid in m["casting"]:return False
     if c.mana<spec["mana"] or spec["focus"]+physical_focus(s,cid)>effective_capacity(w,s,cid) or (spec["hands"] and physical_focus(s,cid)>0):return False
-    c.mana-=spec["mana"]
+    if not pay_cast(s,c,spec,spec["mana"]):return False
     m["casting"][cid]={"spell":spells[0],"linked":list(spells),"due":s["tick"]+spec["ticks"], "start":s["tick"],"duration":spec["ticks"],"focus":spec["focus"],"hands":spec["hands"]}
     m["notice"][cid]="雙輸出魔法陣詠唱中"
     return True
@@ -57,7 +67,7 @@ def fusion_submit(w,s,cid,key):
     spec=fusion.profile(s,cid,key);m=init(s);c=w.characters[cid]
     if not spec or cid not in s["positions"] or c.hp<=0 or w.current_activity(cid)!="awake" or m["queue"].get(cid) or cid in m["casting"]:return False
     if c.mana<spec["mana"] or spec["focus"]+physical_focus(s,cid)>effective_capacity(w,s,cid) or (spec["hands"] and physical_focus(s,cid)>0):return False
-    c.mana-=spec["mana"]
+    if not pay_cast(s,c,spec,spec["mana"]):return False
     m["casting"][cid]={"spell":key,"fusion":key,"due":s["tick"]+spec["ticks"], "start":s["tick"],"duration":spec["ticks"],"focus":spec["focus"],"hands":spec["hands"]}
     m["notice"][cid]=spec["name"]+"詠唱中"
     return True
@@ -69,7 +79,7 @@ def research_submit(w,s,cid,nodes,signature):
     m=init(s);c=w.characters[cid]
     if cid not in s["positions"] or c.hp<=0 or w.current_activity(cid)!="awake" or m["queue"].get(cid) or cid in m["casting"]:return False
     if c.mana<spec["mana"] or spec["focus"]+physical_focus(s,cid)>effective_capacity(w,s,cid) or (spec["hands"] and physical_focus(s,cid)>0):return False
-    c.mana-=spec["mana"]
+    if not pay_cast(s,c,spec,spec["mana"]):return False
     m["casting"][cid]={"spell":spec["recipe"],"fusion":spec["recipe"],"research_nodes":list(nodes),"signature":signature,"due":s["tick"]+spec["ticks"], "start":s["tick"],"duration":spec["ticks"],"focus":spec["focus"],"hands":spec["hands"]}
     m["notice"][cid]=spec["name"]+"詠唱中"
     return True
@@ -243,7 +253,9 @@ def tick(w,s):
         mana=cost(s,cid,spell)
         if c.mana<mana:
             m["queue"].pop(cid,None);m["notice"][cid]="魔力不足";continue
-        q.pop(0);c.mana-=mana
+        if not pay_cast(s,c,spec,mana):
+            q.pop(0);m["notice"][cid]="體力不足";continue
+        q.pop(0)
         m["casting"][cid]={"spell":spell,"due":t+spec["ticks"], "start":t,"duration":spec["ticks"]}
         m["notice"][cid]=SPEC_LABEL(spell)+"詠唱中"
 def SPEC_LABEL(spell):return SPELLS[spell]["name"]

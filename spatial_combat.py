@@ -539,7 +539,7 @@ def tick(w,player_id):
             next_tile=step_toward(b,p,blocked)
             if tuple(b)!=next_tile:s["beast_facing"]=list(direction_to(b,next_tile))
             s["beast"]=list(next_tile)
-            s["move_ready"]["beast"]=t+traits["speed"]
+            s["move_ready"]["beast"]=t+traits["speed"]+(2 if fusion.active(s,next_tile,"ice") else 0)
     # Autonomous local tactics. No LLM call in the frame loop.
     for cid,p in list(s["positions"].items()):
         if cid==player_id or (s.get("responsive") and s.get("hostile",{}).get(cid) in s["positions"]):continue

@@ -19,7 +19,7 @@ class TacticalTests(unittest.TestCase):
         v["mana"]=0
         self.assertFalse(any(x["eligible"] for x in lab_tactical.candidates(v,"mixed")))
     def test_hazard_overrides_cast(self):
-        lab=self.fixture();v=lab.snapshot();p=v["people"][0]["tile"]
+        lab=self.fixture();v=lab.snapshot();p=next(x["tile"] for x in v["people"] if x["id"]==v["actor"])
         v["swing"]={"cells":[p],"due":v["tick"]+1}
         self.assertFalse(any(x["eligible"] for x in lab_tactical.candidates(v,"mixed")))
     def test_spell_hunter_fixture(self):
