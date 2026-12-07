@@ -283,7 +283,9 @@ try:
         client.new_alpha_game(); root.update()
         assert button(client.overlay,"開始我的人生") is not None
         button(client.overlay,"開始我的人生").invoke()
-        assert "一塊麵包" in client.guide.cget("text")
+        assert "黎明之前" in client.guide.cget("text")
+        import night_world,hunt
+        assert night_world.state(client.world) and hunt.state(client.world)["phase"]=="announced"
         import opportunities as opp
         p=opp.state(client.world)
         client.position=(15,16)
