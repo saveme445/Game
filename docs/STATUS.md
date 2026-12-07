@@ -11,3 +11,5 @@ Player v0.5 adds personal chat history, optional introductory quest, direct time
 Village settlement v0.6: player mode economy, fixed owned plots, explicit sowing, shop, in-kind crop tax, private player house/resident lodging, three-meal hunger, abstract attack/guard and priority replan. Full household economy, weather, law and real AI response validation remain incomplete.
 
 Estate v0.7: separate serf start with actual daily labor/rent/ration/punishment ledger, role-aware dialogue, persistent status. Institutional steward behavior is scripted and visibly attributed; true model response quality, full feudal society and long-term economic balance remain incomplete.
+
+Branching scenario coverage: see [BRANCHING_TESTS.md](BRANCHING_TESTS.md). Player feedback retains recent events, displays world-space damage/harvest markers and labor progress; gifting is a direct player action. Delivery cursor now advances on an applied reaction, not a stale model result. Full social simulation, real LLM evaluation, animations/art pipeline, weather, magic and regional world still pending.

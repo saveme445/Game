@@ -43,6 +43,7 @@ def player_feedback(event):
     if verb=="manor_refuse": return "你拒絕了勞役。管事可能處罰你。"
     if verb=="manor_punish": return f"管事毆打你！傷害 {event['damage']}，剩餘生命 {event['target_hp']:.0f}"
     if verb=="attack": return f"{event['name']} 攻擊 {event['target_name']}：傷害 {event['damage']}，剩餘生命 {event['target_hp']:.0f}"
+    if verb=="give": return f"{event['name']} 贈送 {event.get('object_label') or event['action'].get('item')} 給 {event['target_name']}。"
     if verb=="eat": return "吃了一份食物，飢餓降低。"
     if verb=="rest": return "開始休息。" if event.get("minutes") else "休息完成。"
     if verb=="sleep": return "開始睡覺，按 R 可提早起床。"

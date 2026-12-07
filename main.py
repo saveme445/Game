@@ -72,6 +72,9 @@ class GameClient:
         self.selected=None
         self.journal=[]
         self.toast_text=""
+        self.recent_feedback=[]
+        self.effects=[]
+        self.combat_feedback=None
         root.title("CLAUSUS | 克勞賽斯")
         root.geometry("1240x850")
         root.minsize(950,700)
@@ -217,6 +220,9 @@ class GameClient:
         self.reply_job=None
         self.conversation=None
         self.journal=[]
+        self.recent_feedback=[]
+        self.effects=[]
+        self.combat_feedback=None
         self.chat_log=[]
         self.quest_done=[]
         self.selected=None
@@ -268,6 +274,8 @@ class GameClient:
         self.bag_label=self.label(side,"",13,justify="left"); self.bag_label.pack(anchor="w",pady=8)
         self.label(side,"村落生活",10,MUTED).pack(anchor="w",pady=(18,5))
         self.farm_label=self.label(side,"",11,justify="left",wraplength=205); self.farm_label.pack(anchor="w")
+        self.work_progress=tk.Canvas(side,height=8,bg=LINE,highlightthickness=0)
+        self.work_progress.pack(fill="x",pady=(5,0))
         self.ai_label=self.label(side,"",10,MUTED,wraplength=205,justify="left"); self.ai_label.pack(side="bottom",anchor="w")
         self.canvas=tk.Canvas(body,bg="#0d191d",highlightthickness=0)
         self.canvas.pack(side="left",fill="both",expand=True)
@@ -276,7 +284,8 @@ class GameClient:
         self.canvas.bind("<KeyPress>",self.key)
         bottom=tk.Frame(self.screen,bg=PANEL,padx=18,pady=11); bottom.pack(fill="x")
         self.hint=self.label(bottom,"",13,GOLD); self.hint.pack(anchor="w")
-        self.toast=self.label(bottom,"",11,INK,wraplength=850,justify="left"); self.toast.pack(anchor="w",pady=(4,6))
+        self.toast=self.label(bottom,"",11,INK,wraplength=850,justify="left"); self.toast.pack(anchor="w",pady=(4,2))
+        self.event_preview=self.label(bottom,"",10,MUTED,wraplength=850,justify="left"); self.event_preview.pack(anchor="w",pady=(0,4))
         chatbar=tk.Frame(bottom,bg=PANEL); chatbar.pack(fill="x",pady=(0,5))
         self.chat_preview=self.label(chatbar,"尚無對話",11,MUTED,wraplength=620,anchor="w",justify="left"); self.chat_preview.pack(side="left",fill="x",expand=True)
         self.button(chatbar,"完整聊天紀錄",self.show_chat).pack(side="right")
@@ -314,6 +323,11 @@ class GameClient:
         self.rest_button.config(text="R  中斷勞役" if activity=="labor" else "R  結束休息" if activity!="awake" else "R  休息")
         self.chat_preview.config(text=chat_text(self.chat_log[-1]) if self.chat_log else "尚無對話")
         self.name_label.config(text=c.name+(" · 農奴" if manor.state(self.world) else ""))
+        self.work_progress.delete("all")
+        m=manor.state(self.world)
+        if m and m["status"]=="working":
+            fraction=max(0,min(1,1-(m["work_until"]-self.world.minute)/manor.WORK))
+            self.work_progress.create_rectangle(0,0,self.work_progress.winfo_width()*fraction,8,fill=GOLD,outline="")
         for key,value,cap in (("hp",c.hp,100),("stamina",c.stamina,c.max_stamina),("hunger",c.hunger,100),("mana",c.mana,c.attributes["MANA_CAP"]),("sleep",self.world.daily[self.actor]["sleep_pressure"],100)):
             val,bar,col=self.stats[key]
             val.config(text=f"{value:.0f} / {cap:.0f}")
@@ -375,7 +389,17 @@ class GameClient:
     def record_event(self,event):
         self.record_chat(chat_row(event,self.actor))
         self.quest_done=advance_quest(self.quest_done,event,self.actor)
-        if self.world.settlement is not None and event["ok"] and event["action"]["action"] in ("talk","attack","wake_other","manor_demand","manor_punish","manor_refuse"):
+        if event["ok"] and relevant_event(event,self.actor):
+            verb=event["action"]["action"]
+            target=event["action"].get("target")
+            if event.get("damage",0)>0:
+                self.effects.append((time.monotonic()+2.0,target,f"-{event['damage']}","#ff9a88"))
+                if self.combat_feedback is not None and self.combat_feedback.winfo_exists():
+                    self.combat_feedback.config(text=player_feedback(event),fg=RED)
+            elif verb=="harvest": self.effects.append((time.monotonic()+2.0,self.actor,f"+{event['produced']} 糧食",GOLD))
+            elif verb=="sow": self.effects.append((time.monotonic()+2.0,self.actor,"已播種",GREEN))
+            elif verb=="eat": self.effects.append((time.monotonic()+2.0,self.actor,"已進食",GREEN))
+        if self.world.settlement is not None and event["ok"] and event["action"]["action"] in ("talk","give","promise","seize_food","attack","wake_other","manor_demand","manor_punish","manor_refuse"):
             target=event["action"].get("target")
             if target in self.world.characters and target!=self.actor and self.world.characters[target].hp>0:
                 self.reactions.add(target)
@@ -395,7 +419,12 @@ class GameClient:
 
     def notice(self,text):
         self.toast_text=text
-        if hasattr(self,"toast") and self.toast.winfo_exists(): self.toast.config(text=text)
+        if not self.recent_feedback or self.recent_feedback[-1]!=text:
+            self.recent_feedback.append(text)
+            self.recent_feedback=self.recent_feedback[-3:]
+        if hasattr(self,"toast") and self.toast.winfo_exists():
+            self.toast.config(text=text)
+            self.event_preview.config(text="  ｜  ".join(self.recent_feedback[:-1]))
         # Never steal focus from IME composition or another open window.
 
     def draw(self):
@@ -424,8 +453,11 @@ class GameClient:
                 if not outdoor: rect(x,y+.92,x+1,y+.97,"#8c7558")
         # Decorative paths are traversable; collision remains the engine adapter's objects.
         if outdoor:
-            rect(0,15,WIDTH,17,"#b4a27a")
+            rect(0,14.94,WIDTH,17.08,"#8c8c65")
+            rect(0,15.08,WIDTH,16.94,"#b4a27a")
             rect(12,11.8,14,16,"#b4a27a")
+            for x in range(WIDTH):
+                rect(x+.15,15.33+(x%3)*.43,x+.28,15.42+(x%3)*.43,"#a18f70")
         for dest,(x,y) in s["doors"].items():
             rect(x-.1,y-.15,x+1.1,y+1,"#3a4b4c")
             rect(x+.12,y+.05,x+.88,y+.97,"#756044")
@@ -436,7 +468,10 @@ class GameClient:
             o=self.world.objects[oid]; kind=o["kind"]
             if kind=="farm_plot":
                 rect(x,y,x+1,y+1,"#594a35")
-                rect(x,y,x+1,y+1,"#8d6946")
+                rect(x+.04,y+.04,x+.96,y+.96,"#8d6946")
+                for off in (.25,.5,.75): rect(x+.09,y+off,x+.91,y+off+.035,"#705035")
+                if self.world.settlement is not None and o.get("farm_owner")==self.actor:
+                    rect(x+.03,y+.03,x+.97,y+.97,"","#baaa70")
                 empty=self.world.settlement is not None and o.get("crop") is None
                 if empty: continue
                 ripe=self.world.minute>=o["ready_minute"]
@@ -478,6 +513,12 @@ class GameClient:
                 plan=self.npc_plans.get(cid)
                 activity=("前往"+PLACES.get(plan["action"].get("destination"),"目標") if plan and plan["action"]["action"]=="move" else "移動中") if plan else self.npc_activity.get(cid,"") if self.actor_ready.get(cid,0)>self.world.minute else ""
             if activity: txt(x+.5,y+1.16,activity,MUTED,.29)
+        now=time.monotonic()
+        self.effects=[e for e in self.effects if e[0]>now]
+        for expiry,cid,caption,color in self.effects:
+            if cid in s["people"]:
+                x,y=s["people"][cid]
+                txt(x+.5,y-.75-(2-(expiry-now))*.22,caption,color,.52)
         opts=self.choices()
         rest=self.world.current_activity(self.actor)
         self.hint.config(text="R · 結束睡眠或休息" if rest!="awake" else "E  ·  "+opts[0]["label"] if opts else "靠近物件、門口或村民，即可互動")
@@ -747,7 +788,27 @@ class GameClient:
                 self.person_panel(target)
             self.button(win,"打斷休息／叫醒",wake).pack(pady=5)
         self.button(win,"戰鬥",lambda:self.combat_panel(target)).pack(pady=5)
+        self.button(win,"贈送物品",lambda:self.gift_panel(target)).pack(pady=5)
         self.button(win,"返回",self.close_panel).pack(pady=5)
+
+    def gift_panel(self,target):
+        win=self.popup("贈送物品")
+        self.label(win,"贈送給 "+self.world.characters[target].name,19,GOLD).pack(pady=10)
+        self.label(win,"贈送會實際移轉物品，對方未必感激。",11,MUTED).pack(pady=5)
+        feedback=self.label(win,"",11,GOLD,wraplength=500); feedback.pack(side="bottom",pady=5)
+        self.button(win,"返回",lambda:self.person_panel(target)).pack(side="bottom",pady=5)
+        buttons={}
+        def update():
+            for item,btn in buttons.items():
+                n=self.hero.inventory.get(item,0)
+                btn.config(text=f"{ITEM_NAMES[item]} ×{n}  ｜  贈送 1",state="normal" if n else "disabled")
+        def give(item):
+            e=self.act({"action":"give","target":target,"item":item})
+            feedback.config(text=player_feedback(e) if e else "對方已離開。")
+            update()
+        for item in ITEM_NAMES:
+            btn=self.button(win,"",lambda i=item:give(i)); btn.pack(pady=5,fill="x",padx=80); buttons[item]=btn
+        update()
 
     def estate_status(self,m):
         if m["status"]=="working": return f"勞役中，尚需 {max(0,m['work_until']-self.world.minute)} 分鐘"
@@ -823,6 +884,7 @@ class GameClient:
         self.label(win,"戰鬥  ·  "+self.world.characters[target].name,20,GOLD).pack(pady=10)
         info=self.label(win,"",14,INK); info.pack(pady=10)
         feedback=self.label(win,"攻擊會造成真實傷害，居民可能反擊或逃跑。",11,MUTED,wraplength=520); feedback.pack(pady=8)
+        self.combat_feedback=feedback
         def perform(verb):
             action={"action":verb,"target":target} if verb=="attack" else {"action":"guard"}
             e=self.act(action)
@@ -1061,6 +1123,11 @@ class GameClient:
             self.pending.put((generation,session,actor,snapshot,job,result,error,incoming_ids))
         threading.Thread(target=worker,daemon=True).start()
 
+    def ack_interactions(self,actor,ids):
+        if ids:
+            self.world.acknowledge_interactions(actor,ids)
+            self.diagnostics.log("interaction_handled",actor=actor,memory_ids=ids)
+
     def finish_dialogue(self,conversation,reply,error=None):
         conversation["waiting"]=False
         self.diagnostics.log("dialogue_result",target=conversation["target"],reply=reply,error=error)
@@ -1116,6 +1183,7 @@ class GameClient:
                 continue
             before=c.location
             e=self.session.act(cid,action,"ai",plan["declaration"])
+            if e["ok"]: self.ack_interactions(cid,plan.get("incoming_ids",[]))
             self.actor_ready[cid]=self.world.minute+max(2,e["minutes"])
             self.npc_activity[cid]={"sleep":"睡覺","rest":"休息","wait":"等待","farm":"耕作","harvest":"收成","talk":"交談","use":"休息","eat":"吃飯","gather":"採集"}.get(action["action"],"")
             if c.location!=before:
@@ -1148,9 +1216,6 @@ class GameClient:
                 self.busy=bool(self.inflight)
                 self.diagnostics.log("request_result",actor=actor,dialogue=bool(job),error=error,result=result)
                 if generation==self.generation and session is self.session:
-                    if error is None and result is not None:
-                        self.world.acknowledge_interactions(actor,incoming_ids)
-                        if incoming_ids: self.diagnostics.log("interaction_delivered",actor=actor,memory_ids=incoming_ids)
                     if job:
                         conversation=job[1]
                         if error: self.finish_dialogue(conversation,None,"NPC 回應失敗，可再送出訊息或匯出問題回報。")
@@ -1160,10 +1225,13 @@ class GameClient:
                             self.record_event(e)
                             self.finish_dialogue(conversation,reply if e["ok"] else None,None if e["ok"] else "對方已無法交談。")
                             self.diagnostics.log("action",event=e)
-                            if e["ok"]: self.journal.append(player_feedback(e))
+                            if e["ok"]:
+                                self.ack_interactions(actor,incoming_ids)
+                                self.journal.append(player_feedback(e))
                         else:
                             self.diagnostics.log("character_silence",actor=actor,reason=result.get("reason","") if result else "")
                             self.finish_dialogue(conversation,None)
+                            self.ack_interactions(actor,incoming_ids)
                     elif error:
                         self.model_state="模型回應失敗，稍後重試"
                         self.notice("NPC 暫時無法思考，將稍後重試。")
@@ -1172,7 +1240,7 @@ class GameClient:
                         self.model_state="自主生活中"
                         reserved=self.conversation["target"] if self.conversation and self.conversation.get("waiting") else None
                         if actor!=reserved:
-                            self.npc_plans[actor]={"action":result["action"],"declaration":result,"snapshot":snapshot}
+                            self.npc_plans[actor]={"action":result["action"],"declaration":result,"snapshot":snapshot,"incoming_ids":incoming_ids}
                     elif self.running:
                         self.diagnostics.log("decision_invalidated",actor=actor,result=result,minute=self.world.minute)
                     self.refresh()

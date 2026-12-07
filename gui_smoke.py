@@ -222,10 +222,19 @@ try:
         assert client.world.settlement["treasury"]==1
         p=client.scene()["people"]["d"]; client.position=(p[0],p[1]+1)
         client.person_panel("d"); root.update()
+        button(client.overlay,"贈送物品").invoke(); root.update()
+        food=client.hero.inventory["food"]; other=client.world.characters["d"].inventory["food"]
+        button(client.overlay,"糧食").invoke()
+        assert client.hero.inventory["food"]==food-1
+        assert client.world.characters["d"].inventory["food"]==other+1
+        assert "贈送" in client.toast.cget("text")
+        assert client.world.observe("d")["incoming_interactions"]["events"]
+        client.person_panel("d"); root.update()
         button(client.overlay,"戰鬥").invoke(); root.update()
         hp=client.world.characters["d"].hp
         button(client.overlay,"攻擊").invoke()
         assert client.world.characters["d"].hp<hp
+        assert any(e[1]=="d" and e[2].startswith("-") for e in client.effects)
         assert "d" in client.reactions
         assert button(client.overlay,"攻擊").cget("state")=="disabled"
         client.close_panel()
