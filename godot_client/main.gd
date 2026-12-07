@@ -17,6 +17,9 @@ var smoke_sent = false
 var saw_parallel = false
 var smoke_timeout = 0.0
 var status_line = "連線中…"
+var last_snapshot_at = 0.0
+var connection_failed = false
+var saw_reset = false
 var font: Font
 var terrain_layer: Node2D
 
@@ -57,7 +60,7 @@ func send_command(command: Dictionary):
 func _unhandled_key_input(event):
 	if not event is InputEventKey or not event.pressed or event.echo: return
 	var code = event.physical_keycode
-	var actions = {KEY_J:"hunt_strike",KEY_K:"hunt_heavy",KEY_L:"guard",KEY_SPACE:"hunt_evade",KEY_TAB:"lock"}
+	var actions = {KEY_J:"hunt_strike",KEY_K:"hunt_heavy",KEY_L:"guard",KEY_SPACE:"hunt_evade",KEY_TAB:"lock",KEY_F5:"reset",KEY_ENTER:"start"}
 	var spells = {KEY_1:"enchant",KEY_2:"ward",KEY_3:"disrupt"}
 	if actions.has(code): send_command({"action":actions[code]})
 	elif spells.has(code): send_command({"action":"magic","spell":spells[code]})
@@ -77,10 +80,20 @@ func _process(delta):
 			incoming = incoming.slice(end+1)
 			if parsed is Dictionary:
 				if snapshot.get("terrain",[])!=parsed.get("terrain",[]):terrain_layer.queue_redraw()
+				if int(parsed.get("tick",0))<int(snapshot.get("tick",0)):drawn.clear()
 				snapshot = parsed
+				last_snapshot_at = clock
 				status_line = "已連線｜本地世界引擎"
 	elif sock.get_status()==StreamPeerTCP.STATUS_ERROR or sock.get_status()==StreamPeerTCP.STATUS_NONE:
 		status_line = "引擎未連線"
+	if clock-last_snapshot_at>5.0 and not connection_failed:
+		connection_failed=true
+		status_line="連線逾時：請關閉視窗並查看本次 run_logs"
+		push_error("No bridge snapshot for 5 seconds")
+	if connection_failed:
+		queue_redraw()
+		if smoke:get_tree().quit(4)
+		return
 	if not snapshot.is_empty():
 		for person in snapshot.get("people",[]):
 			var id = person["id"]
@@ -146,6 +159,8 @@ func _draw():
 	text_at(Vector2(24,30),"CLAUSUS  /  Godot 戰鬥實驗場",24,Color("#efd39b"))
 	text_at(Vector2(24,58),status_line,17)
 	if snapshot.is_empty():return
+	if not snapshot.get("started",false):
+		text_at(Vector2(24,79),"尚未開始｜按 Enter 或任一有效操作開始",17,Color("#f4d69d"))
 	var swing=snapshot.get("swing")
 	if swing!=null:
 		for p in swing.get("cells",[swing["tile"]]):
@@ -180,6 +195,7 @@ func _draw():
 		bar(p+Vector2(-22,-25),44,snapshot["beast_hp"],snapshot["beast_max"],Color("#db815f"))
 		text_at(p+Vector2(-30,-30),"棘脊獵獸",15,Color("#f9c095"))
 		if swing!=null:text_at(p+Vector2(-20,34),str(swing.get("kind","撲擊"))+"！",17,Color("#ffb077"))
+		if str(snapshot.get("beast_flash",""))!="":text_at(p+Vector2(-10,-47),str(snapshot["beast_flash"]),18,Color("#ffdaaa"))
 	text_at(Vector2(764,100),"人物狀態",21)
 	text_at(Vector2(764,132),"生命 %.0f" % snapshot["hp"])
 	bar(Vector2(764,142),164,snapshot["hp"],100,Color("#d77b69"))
@@ -201,4 +217,4 @@ func _draw():
 		text_at(Vector2(764,y),str(labels.get(v,v)),16);y+=21
 	text_at(Vector2(24,550),str(snapshot.get("stage","")),19,Color("#efd39b"))
 	text_at(Vector2(24,580),"WASD 移動   J 普攻   K 重擊   L 防禦   Space 閃避   Tab 鎖定",18)
-	text_at(Vector2(24,609),"1 附魔   2 護持   3 干擾  ｜ "+str(snapshot.get("magic_note","")),18,Color("#c4b1ed"))
+	text_at(Vector2(24,609),"1 附魔   2 護持   3 干擾   F5 重開實驗場  ｜ "+str(snapshot.get("magic_note","")),18,Color("#c4b1ed"))

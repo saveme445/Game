@@ -1,12 +1,11 @@
-param([string]$Godot = "godot")
+param([Parameter(Mandatory=$true)][string]$Godot,
+      [string]$Logs = (Join-Path $PSScriptRoot "run_logs"),
+      [switch]$Smoke,[switch]$Headless)
 $ErrorActionPreference = "Stop"
-Set-Location $PSScriptRoot
-$engine = Get-Command $Godot -ErrorAction Stop
-$python = Get-Command python -ErrorAction Stop
-$bridge = Start-Process -FilePath $python.Source -ArgumentList "godot_bridge.py" -WorkingDirectory $PSScriptRoot -PassThru -WindowStyle Hidden
-try {
-    Start-Sleep -Milliseconds 900
-    & $engine.Source --path "$PSScriptRoot\godot_client"
-} finally {
-    if (-not $bridge.HasExited) { Stop-Process -Id $bridge.Id }
-}
+Set-Location -LiteralPath $PSScriptRoot
+$engine = (Get-Command $Godot -ErrorAction Stop).Source
+$argsList = @("launch_godot_lab.py","--godot",$engine,"--logs",$Logs)
+if ($Smoke) { $argsList += "--smoke" }
+if ($Headless) { $argsList += "--headless" }
+& python @argsList
+exit $LASTEXITCODE

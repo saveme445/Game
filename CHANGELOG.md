@@ -1,5 +1,12 @@
 # CLAUSUS 開發日誌
 
+## 0.11.0-alpha-dawn-dev.7 — Windows 啟動器與連線生命週期
+- 使用 Python subprocess 明確等待 Godot GUI 程序退出，再清理自身啟動的 Python 引擎。動態本機連接埠、原子就緒檔、15 秒啟動超時、5 秒快照逾時、逐次啟動日誌。
+- 實驗場第一個有效操作前不推進戰鬥；Enter 開始、F5 重開，魔獸傷害/落空文字可見。無正式存檔寫入。
+- 新增 Windows PowerShell + GUI executable headless 驗收與 Linux 虛擬顯示器渲染驗收；CI 待確認。先前 Linux headless 無法驗證 Windows 啟動器生命週期。
+- 所有專案日誌集中於指定 Logs；Godot/OS/顯示驅動可能仍有平台快取。未完成正式第一章移植、武器與動畫資產。
+
+
 ## 0.11.0-alpha-dawn-dev.6 — Godot 與並行魔法實驗場
 - 新增 Godot 4.4.1 客戶端、原創程式點陣人物／魔獸、地形快取層、畫面插值與中文 HUD；透過本機 TCP 連接真實 Python 戰鬥核心，不再以 Tkinter 作為新客戶端開發方向。
 - 物理及魔法 FIFO 分離；共享專注、手部占用及魔力、體力。三種測試魔法附魔、護持、干擾只在獨立開發場景授予，並非正式主角能力。受擊中斷詠唱。

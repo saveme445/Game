@@ -2,6 +2,7 @@
 No user save, no model, no arbitrary execution. NDJSON over loopback.
 """
 import argparse,json,socket,time
+from pathlib import Path
 import alpha_story,hunt,spatial_combat as sc,parallel_magic as magic
 from scenario_tree import start
 from game import WILD
@@ -18,8 +19,20 @@ class Lab:
         magic.init(s)["known"][self.actor]=list(magic.SPELLS)
         self.note="測試場：三種測試魔法，非正式主角能力"
         self.seq=0
+        self.started=False
     def command(self,a):
         if not isinstance(a,dict):return False
+        s=sc.state(self.w);v=a.get("action")
+        if v=="reset":
+            old_seq=self.seq
+            self.__init__();self.seq=old_seq
+            return True
+        if v=="start":
+            self.started=True;return True
+        accepted=self.apply(a)
+        if accepted:self.started=True
+        return accepted
+    def apply(self,a):
         s=sc.state(self.w);v=a.get("action")
         if v=="move":
             d=a.get("direction")
@@ -31,17 +44,25 @@ class Lab:
         if v=="magic":return magic.submit(self.w,s,self.actor,a.get("spell")) if isinstance(a.get("spell"),str) else False
         if v=="lock":sc.toggle_lock(self.w,self.actor);return True
         return False
-    def step(self):sc.tick(self.w,self.actor)
+    def step(self):
+        if self.started:sc.tick(self.w,self.actor)
     def snapshot(self):
         w=self.w;s=sc.state(w);h=hunt.state(w);m=magic.init(s);c=w.characters[self.actor];self.seq+=1
-        return {"seq":self.seq,"tick":s["tick"],"actor":self.actor,"people":[{"id":cid,"name":w.characters[cid].name,"tile":p,"facing":s["facing"].get(cid,[1,0]),"hp":w.characters[cid].hp,"pending":s["pending"].get(cid),"guard":s["guard"].get(cid,0)>s["tick"],"flash":s["flash"].get(cid,{}).get("text","")} for cid,p in s["positions"].items()],
-        "hp":c.hp,"stamina":c.stamina,"max_stamina":c.max_stamina,"mana":c.mana,"max_mana":c.attributes["MANA_CAP"],"beast":s["beast"],"beast_hp":h["beast_hp"],"beast_max":75,"swing":s["swing"],"target":s["target"],"locked":bool(s["locks"].get(self.actor)),"queue":[x["verb"] for x in sc.queued(w,self.actor)],"stage":sc.status(w,self.actor),"cast":m["casting"].get(self.actor),"magic_queue":m["queue"].get(self.actor,[]),"effects":m["effects"].get(self.actor,{}),"magic_note":m["notice"].get(self.actor,""),"terrain":[list(p) for p in sorted(sc.terrain(w))],"corpses":s["corpses"],"drops":[{"tile":o["tile"],"label":o["label"]} for o in w.objects.values() if o["location"]==WILD and o["state"]=="dropped" and "tile" in o],"note":self.note}
-def serve(port):
+        return {"seq":self.seq,"tick":s["tick"],"started":self.started,"actor":self.actor,"people":[{"id":cid,"name":w.characters[cid].name,"tile":p,"facing":s["facing"].get(cid,[1,0]),"hp":w.characters[cid].hp,"pending":s["pending"].get(cid),"guard":s["guard"].get(cid,0)>s["tick"],"flash":s["flash"].get(cid,{}).get("text","")} for cid,p in s["positions"].items()],
+        "hp":c.hp,"stamina":c.stamina,"max_stamina":c.max_stamina,"mana":c.mana,"max_mana":c.attributes["MANA_CAP"],"beast":s["beast"],"beast_hp":h["beast_hp"],"beast_max":75,"beast_flash":s["flash"].get("beast",{}).get("text",""),"swing":s["swing"],"target":s["target"],"locked":bool(s["locks"].get(self.actor)),"queue":[x["verb"] for x in sc.queued(w,self.actor)],"stage":sc.status(w,self.actor),"cast":m["casting"].get(self.actor),"magic_queue":m["queue"].get(self.actor,[]),"effects":m["effects"].get(self.actor,{}),"magic_note":m["notice"].get(self.actor,""),"terrain":[list(p) for p in sorted(sc.terrain(w))],"corpses":s["corpses"],"drops":[{"tile":o["tile"],"label":o["label"]} for o in w.objects.values() if o["location"]==WILD and o["state"]=="dropped" and "tile" in o],"note":self.note}
+def serve(port,ready_file=None):
     lab=Lab()
     with socket.socket() as server:
         server.bind(("127.0.0.1",port));server.listen(1)
-        print("CLAUSUS_BRIDGE_READY",flush=True)
+        actual_port=server.getsockname()[1]
+        if ready_file:
+            path=Path(ready_file);tmp=path.with_suffix(".tmp")
+            tmp.write_text(json.dumps({"port":actual_port}),encoding="utf-8")
+            tmp.replace(path)
+        print(f"CLAUSUS_BRIDGE_READY port={actual_port}",flush=True)
+        server.settimeout(45)
         conn,_=server.accept()
+        print("CLAUSUS_CLIENT_CONNECTED",flush=True)
         with conn:
             conn.settimeout(.015);buf=b"";next_tick=time.monotonic()
             while True:
@@ -62,4 +83,4 @@ def serve(port):
                     except OSError:return
                     next_tick=now+.1
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("--port",type=int,default=18765);serve(p.parse_args().port)
+    p=argparse.ArgumentParser();p.add_argument("--port",type=int,default=18765);p.add_argument("--ready-file");args=p.parse_args();serve(args.port,args.ready_file)
