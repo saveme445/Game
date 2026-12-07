@@ -10,3 +10,6 @@ Acceptance: automated tests plus actual Godot end-to-end scripted inputs and scr
 
 ## dev.12a
 First chapter controller added; real world start, contextual actions and save slot. UI integration pending. Rule-based fallback is not a live LLM; no invisible village punishment. Tests that directly advance clock are not full playthrough evidence.
+
+## dev.12b
+Godot chapter entry and contextual action panel, real world map, save/load, speed controls; smoke checks entry and save/load, not a full night replay. Village dialogue fallback explicitly marked. Full spatial human combat, weapon/armor, live model, screenshots and complete chapter survival acceptance pending.

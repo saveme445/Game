@@ -14,7 +14,7 @@ def run(godot,log_root,smoke=False,headless=False):
     bridge=None;client=None
     try:
         with (run_dir/"bridge.log").open("w",encoding="utf-8") as output:
-            bridge=subprocess.Popen([sys.executable,"-u",str(ROOT/"godot_bridge.py"),"--port","0","--ready-file",str(ready)]+(["--smoke-fixture"] if smoke else []),cwd=ROOT,stdout=output,stderr=subprocess.STDOUT)
+            bridge=subprocess.Popen([sys.executable,"-u",str(ROOT/"godot_bridge.py"),"--port","0","--ready-file",str(ready),"--save-dir",str(run_dir/"Saves" if smoke else run_dir.parent.parent/"Saves")]+(["--smoke-fixture"] if smoke else []),cwd=ROOT,stdout=output,stderr=subprocess.STDOUT)
             deadline=time.monotonic()+15
             while not ready.is_file():
                 if bridge.poll() is not None:raise RuntimeError(f"Python bridge exited {bridge.returncode}")

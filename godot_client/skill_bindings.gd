@@ -1,6 +1,6 @@
 extends RefCounted
 const DEFAULTS={"hunt_strike":KEY_J,"hunt_heavy":KEY_K,"guard":KEY_L,"hunt_evade":KEY_SPACE,"enchant":KEY_1,"ward":KEY_2,"disrupt":KEY_3,"sequence":KEY_F,"rhythm":KEY_G}
-const RESERVED=[KEY_W,KEY_A,KEY_S,KEY_D,KEY_Q,KEY_E,KEY_C,KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT,KEY_SHIFT,KEY_TAB,KEY_F5,KEY_ENTER,KEY_ESCAPE,KEY_CTRL,KEY_ALT,KEY_META,KEY_P]
+const RESERVED=[KEY_W,KEY_A,KEY_S,KEY_D,KEY_Q,KEY_E,KEY_C,KEY_UP,KEY_DOWN,KEY_LEFT,KEY_RIGHT,KEY_SHIFT,KEY_TAB,KEY_F5,KEY_ENTER,KEY_ESCAPE,KEY_CTRL,KEY_ALT,KEY_META,KEY_P,KEY_I,KEY_F6,KEY_F7,KEY_F8]
 var keys:Dictionary=DEFAULTS.duplicate()
 func conflicts()->Dictionary:
 	var result={}

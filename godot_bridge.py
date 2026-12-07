@@ -125,8 +125,9 @@ class Lab:
         w=self.w;s=sc.state(w);h=hunt.state(w);m=magic.init(s);c=w.characters[self.actor];self.seq+=1
         return {"seq":self.seq,"tick":s["tick"],"started":self.started,"lobby":self.in_lobby,"scenario":self.scenario,"catalog":lab_catalog.catalog(w,self.actor) if self.in_lobby else {},"profile":lab_catalog.profile(c) if self.in_lobby else {},"carry":carry.view(w,s,self.actor),"pack_revision":self.pack_revision,"pack_notice":self.pack_notice,"rotation":sc.attack_rotation(s,self.actor),"rotation_risk":sc.rotation_risk(s,self.actor),"special_ready":self.scenario!="none" and special.eligible(w,s,self.actor),"special":s.get("special_attempt",{}).get(self.actor),"parallel_ticks":self.parallel_ticks,"move_attack_ticks":self.move_attack_ticks,"actor":self.actor,"people":[{"id":cid,"name":w.characters[cid].name,"tile":p,"facing":s["facing"].get(cid,[1,0]),"hp":w.characters[cid].hp,"hostile":s["hostile"].get(cid)==self.actor,"intent":("反擊／追擊" if s["hostile"].get(cid) in s["positions"] else "迎戰" if w.characters[cid].skills.get("blade",0)>=40 else "避難"),"pending":s["pending"].get(cid),"guard":s["guard"].get(cid,0)>s["tick"],"flash":s["flash"].get(cid,{}).get("text","")} for cid,p in s["positions"].items()],
         "hp":c.hp,"stamina":c.stamina,"max_stamina":c.max_stamina,"mana":c.mana,"max_mana":c.attributes["MANA_CAP"],"beast":s["beast"],"beast_hp":h["beast_hp"],"beast_max":75,"beast_flash":s["flash"].get("beast",{}).get("text",""),"swing":s["swing"],"target":s["target"],"locked":bool(s["locks"].get(self.actor)),"queue":[x["verb"] for x in sc.queued(w,self.actor)],"stage":sc.status(w,self.actor),"move_intent":list(self.move_intent) if s["tick"]<self.move_deadline else [0,0],"cast":m["casting"].get(self.actor),"magic_queue":m["queue"].get(self.actor,[]),"effects":m["effects"].get(self.actor,{}),"magic_note":m["notice"].get(self.actor,""),"terrain":[list(p) for p in sorted(sc.terrain(w))],"corpses":s["corpses"],"drops":[{"id":o["id"],"tile":o["tile"],"label":o["label"]} for o in w.objects.values() if o["location"]==WILD and o["state"]=="dropped" and "tile" in o],"note":self.note}
-def serve(port,ready_file=None,smoke_fixture=False):
+def serve(port,ready_file=None,smoke_fixture=False,save_dir=None):
     lab=Lab(lobby=True,smoke_fixture=smoke_fixture)
+    chapter=None
     with socket.socket() as server:
         server.bind(("127.0.0.1",port));server.listen(1)
         actual_port=server.getsockname()[1]
@@ -148,14 +149,25 @@ def serve(port,ready_file=None,smoke_fixture=False):
                     if len(buf)>65536:return
                     while b"\n" in buf:
                         line,buf=buf.split(b"\n",1)
-                        try:lab.command(json.loads(line))
+                        try:
+                            command=json.loads(line)
+                            if isinstance(command,dict) and command.get("action")=="enter" and command.get("scenario")=="chapter" and chapter is None and lab.in_lobby:
+                                from godot_chapter import Chapter
+                                chapter=Chapter(save_dir=save_dir)
+                            elif chapter is not None:
+                                if isinstance(command,dict) and command.get("action")=="reset":
+                                    chapter=None
+                                    lab=Lab(lobby=True,smoke_fixture=smoke_fixture)
+                                else:chapter.command(command)
+                            else:lab.command(command)
                         except (ValueError,TypeError):pass
                 except socket.timeout:pass
                 now=time.monotonic()
                 if now>=next_tick:
-                    lab.step()
-                    try:conn.sendall((json.dumps(lab.snapshot(),ensure_ascii=True,separators=(",",":"))+"\n").encode())
+                    session=chapter if chapter is not None else lab
+                    session.step()
+                    try:conn.sendall((json.dumps(session.snapshot(),ensure_ascii=True,separators=(",",":"))+"\n").encode())
                     except OSError:return
                     next_tick=now+.1
 if __name__=="__main__":
-    p=argparse.ArgumentParser();p.add_argument("--port",type=int,default=18765);p.add_argument("--ready-file");p.add_argument("--smoke-fixture",action="store_true");args=p.parse_args();serve(args.port,args.ready_file,args.smoke_fixture)
+    p=argparse.ArgumentParser();p.add_argument("--port",type=int,default=18765);p.add_argument("--ready-file");p.add_argument("--smoke-fixture",action="store_true");p.add_argument("--save-dir");args=p.parse_args();serve(args.port,args.ready_file,args.smoke_fixture,args.save_dir)

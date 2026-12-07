@@ -11,7 +11,9 @@ class ChapterTest(unittest.TestCase):
         self.assertFalse(ch.command({"action":"magic","spell":"enchant"}))
         self.assertFalse(ch.command({"action":"chapter_action","value":{"action":"move","destination":WILD}}))
         plots=[o for o in ch.w.objects.values() if o["kind"]=="farm_plot" and o.get("farm_owner")=="a"]
-        self.assertEqual(len(plots),6)
+        import settlement
+        self.assertEqual(sum(settlement.owner_at(ch.w,p)=="a" for p in settlement.PLOTS),6)
+        self.assertEqual(len(plots),3)
         self.assertEqual(snap["carry"]["containers"],[])
     def test_near_door_and_save_restore(self):
         with tempfile.TemporaryDirectory() as d:

@@ -40,6 +40,12 @@ var resource_loss:Dictionary={}
 var resource_changed:Dictionary={}
 var resource_previous:Dictionary={}
 var hud_draw_count=0
+var chapter_panel:PanelContainer
+var chapter_list:VBoxContainer
+var chapter_draft:LineEdit
+var chapter_open=false
+var dialogue_target=""
+var chapter_smoke_stage=0
 var bindings=preload("res://skill_bindings.gd").new()
 var capture_id=""
 var binding_warning:Label
@@ -63,6 +69,7 @@ func _ready():
 	terrain_layer.draw.connect(draw_ground)
 	terrain_layer.queue_redraw()
 	build_lobby()
+	build_chapter_panel()
 	smoke = "--smoke" in OS.get_cmdline_user_args()
 	var port = 18765
 	for arg in OS.get_cmdline_user_args():
@@ -144,7 +151,7 @@ func build_lobby():
 	scroll.add_child(detail_list)
 	var entries=HBoxContainer.new()
 	column.add_child(entries)
-	for entry in [["solo","單人獵獸"],["group","多人遭遇"],["rival","NPC 主動敵對"]]:
+	for entry in [["chapter","第一章：黎明之前"],["solo","單人獵獸"],["group","多人遭遇"],["rival","NPC 主動敵對"]]:
 		var button=Button.new()
 		button.text=entry[1]
 		button.add_theme_font_size_override("font_size",20)
@@ -153,6 +160,81 @@ func build_lobby():
 		entries.add_child(button)
 	lobby_panel.hide()
 
+func build_chapter_panel():
+	var layer=CanvasLayer.new()
+	add_child(layer)
+	chapter_panel=PanelContainer.new()
+	layer.add_child(chapter_panel)
+	chapter_panel.position=Vector2(170,105)
+	chapter_panel.size=Vector2(620,395)
+	chapter_panel.add_theme_stylebox_override("panel",panel_style("#202d35","#b49a6a"))
+	var box=VBoxContainer.new()
+	chapter_panel.add_child(box)
+	var header=HBoxContainer.new()
+	box.add_child(header)
+	var title=Label.new()
+	title.text="附近互動"
+	title.add_theme_font_size_override("font_size",24)
+	title.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	header.add_child(title)
+	var close=Button.new()
+	close.text="關閉"
+	close.pressed.connect(close_chapter_panel)
+	header.add_child(close)
+	var scroll=ScrollContainer.new()
+	scroll.custom_minimum_size=Vector2(590,290)
+	scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	box.add_child(scroll)
+	chapter_list=VBoxContainer.new()
+	chapter_list.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	scroll.add_child(chapter_list)
+	chapter_panel.hide()
+func close_chapter_panel():
+	chapter_open=false
+	chapter_panel.hide()
+	dialogue_target=""
+	send_command({"action":"dialog","target":null})
+	get_viewport().gui_release_focus()
+func show_chapter_panel():
+	chapter_open=true
+	chapter_panel.show()
+	send_command({"action":"move_intent","direction":[0,0]})
+	for child in chapter_list.get_children():
+		chapter_list.remove_child(child);child.queue_free()
+	for row in snapshot.get("choices",[]):
+		var b=Button.new()
+		b.text=row["label"]
+		b.add_theme_font_size_override("font_size",20)
+		b.pressed.connect(chapter_choose.bind(row["action"]))
+		chapter_list.add_child(b)
+	if chapter_list.get_child_count()==0:
+		var info=Label.new()
+		info.text="目前沒有附近行動。請靠近人物或物品。"
+		chapter_list.add_child(info)
+func chapter_choose(action:Dictionary):
+	if action["action"]=="talk":
+		dialogue_target=action["target"]
+		send_command({"action":"dialog","target":dialogue_target})
+		for child in chapter_list.get_children():
+			chapter_list.remove_child(child);child.queue_free()
+		chapter_draft=LineEdit.new()
+		chapter_draft.placeholder_text="輸入你想說的話"
+		chapter_draft.max_length=240
+		chapter_draft.add_theme_font_size_override("font_size",22)
+		chapter_list.add_child(chapter_draft)
+		chapter_draft.text_submitted.connect(chapter_say)
+		var submit=Button.new()
+		submit.text="送出訊息"
+		submit.pressed.connect(func():chapter_say(chapter_draft.text))
+		chapter_list.add_child(submit)
+		chapter_draft.grab_focus()
+	else:
+		send_command({"action":"chapter_action","value":action})
+		close_chapter_panel()
+func chapter_say(value:String):
+	if value.strip_edges()=="" or dialogue_target=="":return
+	send_command({"action":"chapter_action","value":{"action":"talk","target":dialogue_target,"text":value}})
+	chapter_draft.clear()
 func panel_style(bg:String,border:String)->StyleBoxFlat:
 	var s=StyleBoxFlat.new()
 	s.bg_color=Color(bg)
@@ -375,6 +457,17 @@ func _unhandled_key_input(event):
 	if not event is InputEventKey or not event.pressed or event.echo: return
 	var code = event.physical_keycode
 	if snapshot.get("lobby",true):return
+	if snapshot.get("chapter",false):
+		if code==KEY_I or code==KEY_ESCAPE:
+			if chapter_open:close_chapter_panel()
+			elif code==KEY_I:show_chapter_panel()
+			return
+		if chapter_open:return
+		if code==KEY_F6:send_command({"action":"save"});return
+		if code==KEY_F7:send_command({"action":"load"});return
+		if code==KEY_F8:
+			var speed=int(snapshot.get("speed",1))
+			send_command({"action":"speed","value":5 if speed==1 else 20 if speed==5 else 1});return
 	var turns={KEY_Q:-1,KEY_E:1}
 	var aims={KEY_UP:[0,-1],KEY_DOWN:[0,1],KEY_LEFT:[-1,0],KEY_RIGHT:[1,0]}
 	if turns.has(code):
@@ -417,7 +510,8 @@ func _process(delta):
 			incoming = incoming.slice(end+1)
 			if parsed is Dictionary:
 				if snapshot.get("terrain",[])!=parsed.get("terrain",[]):terrain_layer.queue_redraw()
-				if int(parsed.get("tick",0))<int(snapshot.get("tick",0)) or parsed.get("lobby",false)!=snapshot.get("lobby",true):
+				if int(parsed.get("tick",0))<int(snapshot.get("tick",0)) or parsed.get("lobby",false)!=snapshot.get("lobby",true) or parsed.get("location","")!=snapshot.get("location",""):
+					if chapter_open:close_chapter_panel()
 					drawn.clear();facing_initialized=false;death_at.clear();death_pose_done.clear()
 					resource_loss.clear();resource_changed.clear();resource_previous.clear()
 				if not parsed.get("lobby",false):
@@ -469,7 +563,7 @@ func _process(delta):
 		if snapshot.get("beast")!=null:
 			var target = tile(snapshot["beast"])
 			drawn["beast"] = drawn.get("beast",target).lerp(target,minf(1.0,delta*14))
-		if not smoke and not snapshot.get("lobby",true) and get_window().has_focus() and clock-last_spin_at>=.2:
+		if not smoke and not chapter_open and not snapshot.get("lobby",true) and get_window().has_focus() and clock-last_spin_at>=.2:
 			var left=Input.is_physical_key_pressed(KEY_Q)
 			var right=Input.is_physical_key_pressed(KEY_E)
 			if left!=right:
@@ -482,11 +576,28 @@ func _process(delta):
 			elif Input.is_physical_key_pressed(KEY_S):d=Vector2i.DOWN
 			elif Input.is_physical_key_pressed(KEY_A):d=Vector2i.LEFT
 			elif Input.is_physical_key_pressed(KEY_D):d=Vector2i.RIGHT
-			if not get_window().has_focus():d=Vector2i.ZERO
+			if not get_window().has_focus() or chapter_open:d=Vector2i.ZERO
 			if d!=Vector2i.ZERO or d!=last_direction:
 				send_command({"action":"move_intent","direction":[d.x,d.y],"sprint":Input.is_physical_key_pressed(KEY_SHIFT)})
 			last_direction=d
-		if smoke and snapshot.get("lobby",false) and not smoke_entered:
+		if smoke and chapter_smoke_stage==0 and snapshot.get("lobby",false):
+			chapter_smoke_stage=1
+			enter_arena("chapter")
+		if smoke and snapshot.get("chapter",false) and chapter_smoke_stage==1:
+			if snapshot.get("phase")!="announced" or snapshot.get("minute",0)<480 or snapshot.get("fields",{}).get("allocated",0)!=6:
+				get_tree().quit(13);return
+			chapter_smoke_stage=2
+			show_chapter_panel()
+			if chapter_list.get_child_count()==0:get_tree().quit(14);return
+			close_chapter_panel()
+			send_command({"action":"save"})
+		if smoke and snapshot.get("chapter",false) and chapter_smoke_stage==2 and str(snapshot.get("notice","")).contains("已儲存"):
+			chapter_smoke_stage=3
+			send_command({"action":"load"})
+		if smoke and snapshot.get("chapter",false) and chapter_smoke_stage==3 and str(snapshot.get("notice","")).contains("已讀取"):
+			chapter_smoke_stage=4
+			send_command({"action":"reset"})
+		if smoke and chapter_smoke_stage==4 and snapshot.get("lobby",false) and not smoke_entered:
 			smoke_entered=true
 			select_tab("技能")
 			if detail_list.get_child_count()<2:get_tree().quit(6);return
@@ -590,6 +701,7 @@ func _draw():
 	if snapshot.is_empty() or snapshot.get("lobby",false):return
 	if not snapshot.get("started",false):
 		text_at(Vector2(24,79),"尚未開始｜按 Enter 或任一有效操作開始",17,Color("#f4d69d"))
+	if snapshot.get("chapter",false):draw_chapter_scene()
 	var swing=snapshot.get("swing")
 	if swing!=null:
 		for p in swing.get("cells",[swing["tile"]]):
@@ -707,8 +819,50 @@ func _draw():
 	text_at(Vector2(30,605),"WASD 移動   Q/E 旋轉   方向鍵 面向   C 自動面向   P 拾取",16)
 	text_at(Vector2(30,626),"%s 普攻  %s 重擊  %s 防禦  %s 閃避  %s 附魔  %s 屏障  %s 干擾  F5 返回" % [bindings.label("hunt_strike"),bindings.label("hunt_heavy"),bindings.label("guard"),bindings.label("hunt_evade"),bindings.label("enchant"),bindings.label("ward"),bindings.label("disrupt")],16,Color("#c4b1ed"))
 
+	if snapshot.get("chapter",false):
+		draw_chapter_hud()
 	if snapshot.get("hp",100)<=0 and death_pose_done.get(snapshot.get("actor","a"),false):
 		draw_rect(Rect2(248,254,464,106),Color("#172126ed"))
 		draw_rect(Rect2(248,254,464,106),Color("#ad6e61"),false,2)
 		text_at(Vector2(390,295),"你已死亡",30,Color("#ed9488"))
 		text_at(Vector2(330,334),"F5 返回實驗場入口",20)
+
+func draw_chapter_scene():
+	for o in snapshot.get("objects",[]):
+		var p=tile(o["tile"])
+		var color=Color("#b9a16c") if o["state"]=="natural" else Color("#738d7b")
+		if o["kind"]=="farm_plot":
+			color=Color("#b29c64") if o.get("owned_plot",false) else Color("#695d4d")
+			draw_rect(Rect2(p-Vector2(11,9),Vector2(22,18)),color)
+			for n in range(3):draw_line(p+Vector2(-8+n*8,-6),p+Vector2(-8+n*8,6),Color("#3a4b3e"),2)
+		elif o["state"]!="dropped":
+			draw_rect(Rect2(p-Vector2(8,8),Vector2(16,16)),color)
+			if o["kind"] in ["market","tax_office"]:text_at(p+Vector2(-20,-13),o["label"],14)
+	for door in snapshot.get("doors",[]):
+		var p=tile(door["tile"])
+		draw_rect(Rect2(p-Vector2(11,11),Vector2(22,22)),Color("#bda16d") if door["open"] else Color("#855e59"))
+		text_at(p+Vector2(-20,-13),str(door["label"]),15)
+func draw_chapter_hud():
+	draw_rect(Rect2(752,86,190,432),Color("#1d2b30"))
+	var minute=int(snapshot["minute"])
+	text_at(Vector2(764,113),str(snapshot["place"]),20,Color("#efd39b"))
+	text_at(Vector2(764,145),"第 %d 天 %02d:%02d" % [floori(minute/1440.0)+1,floori(minute/60.0)%24,minute%60],19)
+	text_at(Vector2(764,175),"飢餓 %.0f / 100" % snapshot["hunger"],17)
+	text_at(Vector2(764,202),"時間 ×%d" % snapshot["speed"],17)
+	var labels={"announced":"黃昏前準備","active":"狩獵進行中","ended":"黎明已至"}
+	text_at(Vector2(764,234),labels.get(snapshot["phase"],""),19,Color("#e4c690"))
+	if snapshot.get("night_form")!=null:
+		var forms={"ice":"寒冰迷霧","lava":"熔岩地裂","swamp":"劇毒沼澤"}
+		text_at(Vector2(764,262),forms.get(snapshot["night_form"],""),17,Color("#eaa284"))
+	if snapshot.get("returned",false):text_at(Vector2(764,291),"第一夜存活・已返村",17,Color("#a8d18f"))
+	if snapshot["phase"]=="announced":
+		var fields=snapshot.get("fields",{})
+		text_at(Vector2(764,263),"耕地 %d / %d" % [fields.get("cultivated",0),fields.get("allocated",0)],17)
+		text_at(Vector2(764,287),"種子 %d  錢 %d" % [fields.get("seed",0),fields.get("coins",0)],17)
+	text_at(Vector2(764,333),"I 附近互動",18)
+	text_at(Vector2(764,359),"F6 儲存 / F7 讀取",16)
+	text_at(Vector2(764,385),"F8 時間速度",17)
+	text_at(Vector2(764,415),"F5 返回主選單",17)
+	draw_rect(Rect2(24,31,918,48),Color("#172126"))
+	text_at(Vector2(24,50),str(snapshot.get("objective","")).substr(0,49),17,Color("#efd39b"))
+	text_at(Vector2(24,74),str(snapshot.get("notice","")).substr(0,52),17)
