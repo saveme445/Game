@@ -1,0 +1,4 @@
+Public website: verified dev.26b playtest 2.0 and actual Godot replay gallery.
+Source release: 66334f7c5b2445aa3e6bbac2cf45cc15ea8bc444
+Validation: https://github.com/saveme445/Game/actions/runs/47847415549
+Gallery: https://github.com/saveme445/Game/actions/runs/47850725753
