@@ -606,6 +606,16 @@ def tick(w,player_id):
         s["patrol_index"]=idx;s["target"]=None
         blocked=terrain(w)|{tuple(v) for v in s["positions"].values()}
         s["beast"]=list(step_toward(s["beast"],route[idx],blocked,dimensions(s)));s["move_ready"]["beast"]=t+4
+    # Experimental species movement during recovery, without granting attacks or shortening cooldown.
+    # Only lab variants; canonical first hunt and historical baseline remain unchanged.
+    if s.get("lab_training") and s.get("monster_variant")=="mobile" and candidates and not s["swing"] and t<s["ready"].get("beast",0) and t>=s["move_ready"].get("beast",0) and s.get("arena_monster") in ("stalker","pursuer","spell_hunter"):
+        target=min(candidates,key=lambda cid:(distance(s["positions"][cid],s["beast"]),cid))
+        b=s["beast"];p=s["positions"][target];traits=arena_monsters.profile(s)
+        if distance(b,p)>traits["range"]:
+            blocked=terrain(w)|{tuple(v) for v in s["positions"].values()}
+            n=step_toward(b,p,blocked,dimensions(s))
+            if n!=tuple(b):s["beast_facing"]=list(direction_to(b,n));s["beast"]=list(n)
+            s["move_ready"]["beast"]=t+traits["speed"]+(2 if fusion.active(s,n,"ice") else 0)
     if not s["swing"] and t>=s["ready"].get("beast",0) and candidates:
         target=min(candidates,key=lambda cid:(distance(s["positions"][cid],s["beast"]),cid)) if s.get("arena_monster") in ("stalker","pursuer") else beast_species.choose_target(w,h["beast_species"],candidates)
         if s.get("arena_monster")=="spell_hunter" and s.get("lab_training"):

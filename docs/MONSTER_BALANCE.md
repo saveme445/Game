@@ -1,0 +1,2 @@
+# Lab monster mobility ablation
+Previous PvE batches: zero player defeats and minimal HP loss. Hypothesis: monster movement is unnecessarily gated by attack recovery, while player can move during recovery. Experimental mobile variant allows three mobile species to reposition while recovering; does not shorten attack cooldown, change HP, damage, awareness or canonical monster. Compare 42 paired fixtures (84 fights): 7 roles × 3 species × 2 openings. Record actual HP loss (not just final HP) and first damage tick. Keep only compact summary. No automatic promotion.

@@ -1,0 +1,22 @@
+name: Monster mobility balance experiment
+on:
+  push:
+    branches: ['dev/alpha11-monster-balance']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  balance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest -v test_large_arena test_huge_arena test_battle_terrain
+      - run: python monster_balance_trials.py --out balance
+      - uses: actions/upload-artifact@v4
+        with:
+          name: monster-balance-digest
+          path: balance/

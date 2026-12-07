@@ -7,21 +7,26 @@ import spatial_combat as sc, pvp_duel, arena_monsters
 from pvp_trials import run as duel
 from experience_digest import summarize
 
-def hunt_trial(role,monster,policy,seed,opening,limit=600):
+def hunt_trial(role,monster,policy,seed,opening,limit=600,monster_variant="original"):
     l=Lab(lobby=True,seed=seed);l.tactical_policy=policy
     for action,value in (("lab_preset",role),("lab_kit",pvp_duel.BUILDS[role]),("lab_monster",monster)):
         assert l.command({"action":action,"id":value})
     assert l.enter("observe_large" if opening=="long" else "observe")
     s=sc.state(l.w);h=l.w.settlement["hunt"];c=l.w.characters["a"]
+    s["monster_variant"]=monster_variant
+    hp_loss=0;previous_hp=c.hp;first_damage=None
     if role in ("lancer","vanguard","archer","sniper"):l.observer="blade"
     events=Counter();cursor=len(l.w.life_events);actions=Counter();dist=0;n=0
     for _ in range(limit):
         if c.hp<=0 or h["beast_hp"]<=0:break
         l.step()
+        hp_loss+=max(0,previous_hp-c.hp)
+        if first_damage is None and c.hp<previous_hp:first_damage=s["tick"]
+        previous_hp=c.hp
         events.update(e["type"] for e in l.w.life_events[cursor:]);cursor=len(l.w.life_events)
         actions.update(a["command"]["action"] for a in l.decision_log if a["accepted"])
         if "a" in s["positions"]:dist+=sc.distance(s["positions"]["a"],s["beast"]);n+=1
-    return {"preset":role,"monster":monster,"policy":policy,"opening":opening,"seed":seed,"result":"player_win" if h["beast_hp"]<=0 else "monster_win" if c.hp<=0 else "timeout","hp":c.hp,"beast_hp":h["beast_hp"],"shots":events["arrow_release"],"hits":events["arrow_hit"],"monster_hits":events["beast_encounter"],"mean_distance":round(dist/max(n,1),2),"ticks":s["tick"],"actions":dict(actions),"magic_events":{k:v for k,v in events.items() if "magic" in k or "cast" in k}}
+    return {"preset":role,"monster":monster,"policy":policy,"opening":opening,"seed":seed,"result":"player_win" if h["beast_hp"]<=0 else "monster_win" if c.hp<=0 else "timeout","hp":c.hp,"beast_hp":h["beast_hp"],"shots":events["arrow_release"],"hits":events["arrow_hit"],"monster_hits":events["beast_encounter"],"mean_distance":round(dist/max(n,1),2),"ticks":s["tick"],"damage_taken":round(hp_loss,2),"first_damage_tick":first_damage,"monster_variant":monster_variant,"actions":dict(actions),"magic_events":{k:v for k,v in events.items() if "magic" in k or "cast" in k}}
 
 def main():
     p=argparse.ArgumentParser();p.add_argument("--mode",choices=["pvp","pve"],required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--engine",required=True);a=p.parse_args();a.out.mkdir(parents=True,exist_ok=False)
