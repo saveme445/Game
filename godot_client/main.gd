@@ -937,6 +937,8 @@ func _unhandled_key_input(event):
 		if code in [KEY_J,KEY_K,KEY_L,KEY_SPACE]:send_command({"action":"special_press","key":OS.get_keycode_string(code)})
 		return
 	if code==KEY_TAB:send_command({"action":"lock"});return
+	if code==KEY_F6 and not snapshot.get("chapter",false):send_command({"action":"conceal"});return
+	if code==KEY_F7 and not snapshot.get("chapter",false):send_command({"action":"place_snare"});return
 	var action=bindings.action_for(code)
 	if action in ["sequence","rhythm"]:send_command({"action":"special","mode":action})
 	elif action in ["enchant","ward","disrupt","ember","frost","mend","vigor","stride","focus","fire_source","gas_flow","energy_transfer","magic_circle","amplify","compress","reshape","heat_extract","water_control","phase_change","material_bind","energy_store","trigger","force_field","impulse","dissipate","sense","phase_mod","counter_field","bio_sense","tissue_repair","metabolic","bio_energy","pressure","feedback","attention"]:send_command({"action":"magic","spell":action})
@@ -1421,7 +1423,7 @@ func _draw():
 		var age=(float(snapshot["tick"])-float(event["tick"]))*0.1
 		if not snapshot.get("observer_paused",false):age+=minf(.1,clock-last_snapshot_at)
 		if event["kind"]!="commit_beat" or age<.22:fx.event(self,event,tile(event["origin"]),age,CELL,Vector2(view_origin))
-		var reward_labels={"perfect_guard":"完美格擋","block":"格擋","perfect_dodge":"極限閃避","backstab":"背襲","armor_break":"破甲","commit_hit":"承諾戰技命中","commit_release":"戰技完成","commit_fail":"戰技中斷","silent_cast":"無詠唱","area_cast":"區域魔法","defeat":"擊倒"}
+		var reward_labels={"perfect_guard":"完美格擋","block":"格擋","perfect_dodge":"極限閃避","backstab":"背襲","armor_break":"破甲","commit_fail":"戰技中斷","silent_cast":"無詠唱","area_cast":"區域魔法","defeat":"擊倒"}
 		if reward_labels.has(event["kind"]) and age<.8 and not (event["kind"]=="commit_release" and snapshot.get("visual_events",[]).any(func(e):return e.get("kind")=="commit_hit" and e.get("actor")==event.get("actor") and e.get("tick",0)>=event.get("tick",0))):
 			var col=Color("#7de6f5") if event["kind"] in ["perfect_guard","block","perfect_dodge"] else Color("#ffdb85")
 			draw_combat_label(tile(event["origin"]),reward_labels[event["kind"]],col,-45-age*18)
@@ -1450,11 +1452,25 @@ func _draw():
 		for cell in terrain_data.get("cells",[]):
 			var center=tile(cell)
 			if not in_view(center):continue
-			var color=Color(0.65,0.78,0.41,clampf(float(cell[2])/80.0,0.0,0.35))
+			var z=float(cell[2])
+			var color=Color(0.76,0.68,0.42,clampf(z/28.0,0.0,0.62))
 			if cell[3]=="mud":color=Color("#825c3566")
 			if cell[3]=="shallow_water":color=Color("#398bc966")
 			if cell[3] in ["fallen_tree","rubble"]:color=Color("#886c5266")
+			# Translucent height bands + contour marks, not new collision geometry.
 			draw_rect(Rect2(center-Vector2(12,12),Vector2(24,24)),color)
+			if cell[3]=="hill" and int(z)%4==0:
+				draw_line(center+Vector2(-10,9),center+Vector2(10,9),Color("#d4c68a55"),1)
+			if cell[3]=="shallow_water":draw_line(center+Vector2(-8,-4),center+Vector2(8,-4),Color("#98d4ed66"),1.5)
+			if cell[3]=="mud":draw_circle(center+Vector2(5,5),3,Color("#60453499"))
+		for obj in terrain_data.get("objects",[]):
+			var center=tile(obj["tile"])
+			if not in_view(center):continue
+			if obj["kind"]=="tree":
+				draw_rect(Rect2(center+Vector2(-3,-6),Vector2(6,16)),Color("#775437"))
+				draw_circle(center+Vector2(0,-10),10,Color("#284a37"));draw_circle(center+Vector2(-3,-13),7,Color("#48674a"))
+			else:
+				draw_colored_polygon(PackedVector2Array([center+Vector2(-10,7),center+Vector2(-8,-4),center+Vector2(0,-10),center+Vector2(9,-4),center+Vector2(11,8)]),Color("#7d8582"))
 		for cell in terrain_data.get("fog",[]):
 			if in_view(tile(cell)):draw_rect(Rect2(tile(cell)-Vector2(12,12),Vector2(24,24)),Color("#101820e8"))
 		text_at(Vector2(515,78),"高度 "+str(terrain_data.get("height",0))+" m",16,Color("#a8d18f"))
@@ -1484,6 +1500,19 @@ func _draw():
 	for v in snapshot.get("magic_queue",[]):
 		text_at(Vector2(764,y),str(labels.get(v,v)),16);y+=21
 	if casting==null and snapshot.get("magic_queue",[]).is_empty():text_at(Vector2(764,y),"—",17,Color("#81969a"))
+	if snapshot.get("perspective","")!="":
+		text_at(Vector2(764,367),"個人感知（非全知）",16,Color("#a8d18f"))
+		var own:Array=[]
+		for person in snapshot.get("people",[]):
+			if person["id"]==snapshot["actor"]:own=person["tile"]
+		if own.size()==2:
+			var radar=Vector2(847,422)
+			draw_circle(radar,40,Color("#101c25"));draw_arc(radar,40,0,TAU,32,Color("#52676a"),1)
+			draw_circle(radar,3,Color("#efcb88"))
+			for person in snapshot.get("people",[]):
+				if person["id"]==snapshot["actor"]:continue
+				var offset=Vector2(person["tile"][0]-own[0],person["tile"][1]-own[1])/180.0*40
+				if offset.length()<=40:draw_circle(radar+offset,3,Color("#ee857d"))
 	var spin=absi(int(snapshot.get("rotation",0)))
 	if spin>0:
 		text_at(Vector2(764,399),"本次重擊 %d°" % (spin*90),17,Color("#ffc57c"))
@@ -1502,13 +1531,13 @@ func _draw():
 		var i=int(attempt["index"])
 		var prompt=" → ".join(PackedStringArray(attempt["pattern"]))
 		if attempt["mode"]=="rhythm":
-			var remaining=int(attempt["start"])+8+10*i-int(snapshot["tick"])
+			var remaining=int(attempt["start"])+int(attempt.get("first",8))+int(attempt.get("step",10))*i-int(snapshot["tick"])
 			prompt="下一拍 "+str(attempt["pattern"][i])+"｜"+("現在按！" if absi(remaining)<=2 else "%.1f 秒" % (remaining*.1))
 		text_at(Vector2(175,151),prompt,24,Color("#ffe09a"))
 		var remaining_total=maxi(0,int(attempt["deadline"])-int(snapshot["tick"]))
-		text_at(Vector2(175,185),"完成 %d / 3　剩餘 %.1f 秒" % [i,remaining_total*.1],20)
-		for j in range(3):
-			var center=Vector2(466+j*37,172)
+		text_at(Vector2(175,185),"%d / %d　剩餘 %.1f 秒" % [i,attempt["pattern"].size(),remaining_total*.1],20)
+		for j in range(attempt["pattern"].size()):
+			var center=Vector2(411+j*35,172)
 			draw_circle(center,14,Color("#d6b36d") if j<i else Color("#2d3d48"))
 			draw_arc(center,15,0,TAU,24,Color("#f8dfa4") if j==i else Color("#8c8b83"),2,true)
 			text_at(center+Vector2(-5,5),str(attempt["pattern"][j]),15,Color("#18222b") if j<i else Color("#f2e4c8"))
@@ -1516,8 +1545,12 @@ func _draw():
 		var fraction=clampf(smooth_remaining/maxf(1,float(attempt["deadline"])-float(attempt["start"])),0,1)
 		bar(Vector2(175,204),405,fraction,1,Color("#ed675a") if fraction<.3 else Color("#efc36f"))
 	elif snapshot.get("special_ready",false):
-		text_at(Vector2(764,478),bindings.label("sequence")+" 迴旋破勢",17,Color("#ffe09a"))
-		text_at(Vector2(764,502),bindings.label("rhythm")+" 節奏爆發",17,Color("#ffe09a"))
+		text_at(Vector2(764,478),str(snapshot.get("commit_status",{}).get("name","承諾能力")),17,Color("#ffe09a"))
+		text_at(Vector2(764,502),bindings.label("sequence")+" 序列 / "+bindings.label("rhythm")+" 節奏",16,Color("#ffe09a"))
+	elif not snapshot.get("commit_status",{}).is_empty():
+		var progress:Dictionary=snapshot["commit_status"]
+		text_at(Vector2(764,478),str(progress["name"]),17,Color("#c2b794"))
+		text_at(Vector2(764,502),"%d / %d · CD %.1fs" % [progress["count"],progress["required"],float(progress["cooldown"])/10],15)
 	text_at(Vector2(30,605),"WASD 移動   Q/E 旋轉   方向鍵 面向   C 自動面向   P 拾取",16)
 	text_at(Vector2(30,626),"%s 普攻  %s 重擊  %s 防禦  %s 閃避  %s 附魔  %s 屏障  %s 干擾  F5 返回" % [bindings.label("hunt_strike"),bindings.label("hunt_heavy"),bindings.label("guard"),bindings.label("hunt_evade"),bindings.label("enchant"),bindings.label("ward"),bindings.label("disrupt")],16,Color("#c4b1ed"))
 
@@ -1531,6 +1564,11 @@ func _draw():
 		draw_rect(Rect2(24,586,918,50),Color("#18232b"))
 		text_at(Vector2(34,605),"戰鬥回放 %.1f / %.1f 秒  ×%s %s" % [float(r["index"])/10,float(r["frames"]-1)/10,str(r["speed"]),"暫停" if r["paused"] else ""],17)
 		text_at(Vector2(34,628),"Space 暫停｜左右鍵 ±5秒｜1~4 倍速｜Esc 離開",16)
+	# One cinematic release effect, with no duplicated success/completion window.
+	for e in snapshot.get("visual_events",[]):
+		if e.get("kind")=="commit_release" and e.get("actor")==snapshot.get("actor"):
+			var age=(float(snapshot["tick"])-float(e["tick"]))/10
+			if age>=0 and age<.65:fx.finisher(self,age,str(e.get("name","")))
 	if snapshot.get("chapter",false):
 		draw_chapter_hud()
 	if snapshot.get("hp",100)<=0 and death_pose_done.get(snapshot.get("actor","a"),false):

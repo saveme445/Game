@@ -1,0 +1,25 @@
+name: Role commitment and perception trials
+on:
+  push:
+    branches: ['dev/alpha11-role-commitment']
+permissions:
+  contents: read
+jobs:
+  train:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [pve,pvp]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest -v test_role_commitment test_perception_commit test_showcase test_duel_field test_battle_terrain test_area_cast
+      - run: python showcase_trials.py --mode ${{ matrix.mode }} --out role_trials --candidate tuned:advanced
+      - uses: actions/upload-artifact@v4
+        with:
+          name: role-trials-${{ matrix.mode }}
+          path: role_trials/

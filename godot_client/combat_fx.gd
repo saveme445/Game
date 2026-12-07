@@ -72,7 +72,7 @@ func ring(canvas:Node2D,center:Vector2,cast:Dictionary,t:float,_font:Font):
 	var col=tint(str(cast["spell"]))
 	var layer_index=0
 	for layer in cast.get("rings",[]):
-		var radius=68.0+layer_index*16
+		var radius=maxf(68.0,float(cast.get("circle_size",1))*12.0)+layer_index*16
 		var c=center+Vector2(0,layer_index*-8)
 		canvas.draw_arc(c,radius,-PI/2,-PI/2+TAU*maxf(.01,minf(1,ratio*3)),48,col,2,true)
 		canvas.draw_arc(c,radius+4,-PI/2,-PI/2+TAU*maxf(.01,minf(1,ratio*2.5)),48,Color(col,.45),1,true)
@@ -117,6 +117,14 @@ func event(canvas:Node2D,e:Dictionary,origin:Vector2,age:float,cell:float,view_o
 		var col=tint(str(e["spell"]))
 		col.a=maxf(0,1-age/.8)
 		var cells:Array=e.get("cells",[])
+		if k=="area_cast":
+			var radius=float(e.get("size",5))*cell*.52
+			for i in range(3):
+				canvas.draw_arc(origin,radius*(.65+.2*i)+age*30,age*2,TAU+age*2,64,Color(col,fade*.8),3.0-i*.6,true)
+			for i in range(24):
+				var d=Vector2.from_angle(i*TAU/24+age)
+				canvas.draw_line(origin+d*radius*.68,origin+d*(radius+age*32),Color(col,fade*.7),2,true)
+			canvas.draw_circle(origin,radius,Color(col,fade*.07))
 		if not cells.is_empty():
 			for q in cells:
 				var center=Vector2(24,86)+(Vector2(q[0]+.5,q[1]+.5)-view_origin)*cell
@@ -182,3 +190,14 @@ func weapon(canvas:Node2D,p:Vector2,face:Vector2,kind:String,phase:float,team:Co
 		if kind=="spear":canvas.draw_line(tip-d*7,tip,Color("#e6eced"),4,true)
 		if kind=="staff":canvas.draw_circle(tip,3,team)
 		if kind in ["short_sword","greatsword","dagger"]:canvas.draw_line(hand+d.rotated(PI/2)*4,hand-d.rotated(PI/2)*4,team,2,true)
+
+func finisher(canvas:Node2D,age:float,skill:String):
+	var fade=clampf(1-age/.65,0,1)
+	# Edge-only cinematic burst: preserve visibility of the center and avoid full-screen white flash.
+	var col=Color("#edcf88") if skill!="星環解放" else Color("#b6a5ff")
+	for i in range(12):
+		var y=86.0+i*36
+		var reach=130.0*fade*(.55+float(i%3)*.23)
+		canvas.draw_line(Vector2(24,y),Vector2(24+reach,y+8),Color(col,fade*.8),3,true)
+		canvas.draw_line(Vector2(744,y),Vector2(744-reach,y-8),Color(col,fade*.8),3,true)
+	canvas.draw_rect(Rect2(24,86,720,432),Color(col,fade*.8),false,4)
