@@ -1,0 +1,31 @@
+name: Tactical batch experiment
+on:
+  push:
+    branches: ['dev/alpha11-tactical-memory']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: tactical-batch-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  batch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Tactical and ritual regression
+        run: python -m unittest -v test_lab_tactical test_ritual_model test_lab_observer test_combat_lanes
+      - name: Paired tactical trials (192)
+        run: python combat_trials.py --out "test runs/tactical-batch" --batch
+      - name: Offline experience extraction and held-out coverage
+        run: python combat_experience.py "test runs/tactical-batch" --out "test runs/tactical-experience.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: tactical-batch-${{ github.sha }}
+          path: test runs/
+          retention-days: 14
