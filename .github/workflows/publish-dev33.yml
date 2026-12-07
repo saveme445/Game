@@ -1,0 +1,50 @@
+name: Publish verified dev33 personal perspectives
+on:
+  push:
+    branches: ['ops/dev33-pov-gallery']
+    paths: ['.github/workflows/publish-dev33.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+      - name: Verify exact completed experiment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/$GITHUB_REPOSITORY/actions/runs/47874978392" | jq -e '.head_sha=="658592ef2cfaed5836a8ad6e35371075fe6c37e8" and .conclusion=="success"'
+      - uses: actions/download-artifact@v4
+        with:
+          name: dev33-pov-area-gallery
+          run-id: 47874978392
+          github-token: ${{ github.token }}
+          path: gallery/dev33
+      - name: Publish independently filtered replays and controlled magic
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          from pathlib import Path
+          import gzip,json,hashlib
+          for mode in ("a","b","area"):
+              p=Path(f"gallery/dev33/{mode}.gz")
+              with gzip.open(p,"rb") as f:lines=f.readlines()
+              assert hashlib.sha256(b"".join(lines[1:-1])).hexdigest()==json.loads(lines[-1])["sha256"]
+              assert Path(f"gallery/dev33/{mode}.mp4").stat().st_size>1000
+          p=Path("combat-replay.html")
+          s=p.read_text(encoding="utf-8")
+          block='<section class="wrap" id="dev33-pov"><h2>dev.33 個人感知與區域魔法</h2><p>同一場35秒AI對決：魔法劍士292/350幀可感知對手，狙擊手298/350幀。狙擊手射擊2次、命中0次，雙方生命100；未決局，不是精彩實戰宣傳。個人雷達只顯示該角色實際感知的目標。</p><div class="grid two">'
+          for mode,name in (("a","魔法劍士個人視角"),("b","狙擊手個人視角"),("area","9×9風焰陣控制展示")):
+              block+=f'<article class="card"><h3>{name}</h3><video controls preload="metadata" style="width:100%" poster="gallery/dev33/{mode}.png" src="gallery/dev33/{mode}.mp4"></video><p><a href="gallery/dev33/{mode}.gz" download>回放資料</a> · <a href="gallery/dev33/{mode}.png">截圖</a></p></article>'
+          block+='</div><p>區域魔法展示固定測試位置及魔獸移動限制：81格，魔獸生命75→40。不是AI自主施法紀錄。影片無聲。</p><p><a href="https://github.com/saveme445/Game/actions/runs/47874978392">驗收與教練紀錄</a></p></section>'
+          assert 'id="dev33-pov"' not in s
+          p.write_text(s.replace("</main>",block+"</main>"),encoding="utf-8")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add gallery/dev33 combat-replay.html
+          git commit -m "Publish real dev33 two-sided POV and controlled area magic replays"
+          git push origin HEAD:gh-pages
