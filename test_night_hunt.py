@@ -34,6 +34,19 @@ class NightHuntTests(unittest.TestCase):
         self.assertIn("a",self.h["returned"])
         self.assertFalse(manor.steward_on_duty(w))
         self.assertEqual(len(self.h["loot"]),2)
+    def test_pursuit_and_cargo(self):
+        w=self.w; self.go(1080)
+        self.assertTrue(w.act("a",{"action":"hunt_evade"})["ok"])
+        hp=w.characters["a"].hp
+        self.go(1110)
+        self.assertEqual(w.characters["a"].hp,hp)
+        self.assertTrue(self.h["pursuit_resolved"])
+        warrior=self.h["warrior"]
+        w.characters[warrior].location=HOME
+        self.go(1260)
+        self.assertTrue(self.h["cargo_departed"])
+        self.assertEqual(self.h["beast_target"],warrior)
+        self.assertTrue(all(w.objects[oid]["owner"]==warrior for oid in self.h["cargo"]))
     def test_knowledge_and_cooldown(self):
         w=self.w
         self.assertTrue(w.act("a",{"action":"learn_night","target":"e"})["ok"])
