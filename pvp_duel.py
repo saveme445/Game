@@ -30,6 +30,8 @@ def configure(lab,build_a="spellblade",build_b="archer",policy_a="baseline",poli
         s["arena_size"]=list(arena_grid.LARGE);s["range_v2"]=True;s["arena_terrain"]=arena_grid.obstacles()
         import battle_terrain
         battle_terrain.setup(s)
+        import ranged_support
+        for cid in ("a","b"):ranged_support.init(s,cid)
     pos={"near":([11,9],[16,9]),"far":([5,9],[22,9]),"offset":([8,6],[21,11]),"long":([185,125],[305,125]),"long_offset":([185,112],[305,135])}[opening]
     if swap:pos=pos[::-1]
     s["positions"]={"a":list(pos[0]),"b":list(pos[1])};s["hostile"]={"a":"b","b":"a"}
@@ -81,6 +83,9 @@ def step(lab):
         if duel["builds"][cid]=="lancer":
             for a in lanes["operation"]:
                 if a["action"]=="move_intent" and a["direction"]!=[0,0]:a["sprint"]=True
+        if duel["policies"][cid] in ("utility","classic","bt"):
+            import ranged_support
+            lanes,note=ranged_support.augment(v,lanes,note)
         plans[cid]=lanes;duel["notes"][cid]=note
     order=("a","b") if s["tick"]%2==0 else ("b","a")
     duel["last"]=[]
@@ -94,6 +99,9 @@ def step(lab):
                 elif verb=="magic":ok=magic.submit(w,s,cid,a["spell"])
                 elif verb=="magic_fusion":ok=magic.fusion_submit(w,s,cid,a["spell"])
                 elif verb=="shadow_step":ok=sc.shadow_step(w,s,cid)
+                elif verb=="binding_sigil":
+                    import ranged_support
+                    ok=ranged_support.place(w,s,cid)
                 elif verb=="place_snare":
                     import duel_field
                     ok=duel_field.place(w,s,cid)

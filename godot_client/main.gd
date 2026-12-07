@@ -1295,6 +1295,9 @@ func _draw():
 		var age=(float(snapshot["tick"])-float(event["tick"]))*0.1
 		if not snapshot.get("observer_paused",false):age+=minf(.1,clock-last_snapshot_at)
 		fx.event(self,event,tile(event["origin"]),age,CELL)
+	for zone in snapshot.get("support_zones",[]):
+		var center=tile(zone["tile"])
+		if in_view(center):draw_arc(center,float(zone["radius"])*CELL,0,TAU,32,Color("#ba9ce8"),2,true)
 	for snare in snapshot.get("traps",[]):
 		var p=tile(snare["tile"])
 		if in_view(p):draw_arc(p,9,0,TAU,16,Color("#b7a1ed"),2,true)

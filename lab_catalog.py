@@ -40,6 +40,7 @@ SKILLS.extend(describe())
 SKILLS.append({"id":"sniper_shot","type":"主動","name":"精密弓・決勝射擊","detail":"狙擊手限定；需要高度測量技能40；基礎前搖1.8秒；大型場平地射程140格，威力高但收招長。"})
 SKILLS.extend([{"id":"bow_shot","type":"主動","name":"弓・瞄準射擊","detail":"9格，前搖0.4秒；每箭消耗1支實體箭矢。"},{"id":"bow_power","type":"主動","name":"弓・蓄力射擊","detail":"12格，前搖0.9秒，高傷害。"},{"id":"bow_quick","type":"主動","name":"弓・迅射","detail":"6格，前搖0.2秒，低傷害。"}])
 SKILLS.append({"id":"elevation_sense","type":"被動","name":"高度測量","detail":"狙擊手實驗預設60；大型戰場決勝射擊需熟練度40。以可見目標方向、距離及相對高度形成遊戲拋物線。未接入正式習得流程。"})
+SKILLS.append({"id":"binding_sigil","type":"主動","name":"束域符印","detail":"大型場弓手的實驗輔助技；3次，8體力，延遲生效的可見範圍控制，不造成傷害。未接入正式物品製作。"})
 for item in SKILLS:
     key=item.get("id")
     item["category"]="被動規則" if item["type"]=="被動" else "基礎術式" if key in PRIMITIVES or key in NEW else "複合魔法" if key in SPELLS else "物理戰技"

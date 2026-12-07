@@ -514,6 +514,9 @@ def tick(w,player_id):
                 if not s.get("responsive"):
                     s["pending"].clear();s["buffer"].clear();return
     if s.get("projectiles"):ranged.tick(w,s)
+    if s.get("support_zones"):
+        import ranged_support
+        ranged_support.tick(w,s)
     swing=s["swing"]
     if swing and swing["due"]<=t:
         cells=beast_cells(s)

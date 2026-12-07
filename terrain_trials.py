@@ -30,14 +30,14 @@ def main():
         if a.mode=="pve":
             for role in roles:
                 for monster in arena_monsters.PROFILES:
-                    for policy in ("classic","utility"):
+                    for policy in ("bt","utility"):
                         r=hunt_trial(role,monster,policy,42,"long" if role in ("archer","sniper","lancer") else "near");rows.append(r)
                         print("TERRAIN_PVE "+json.dumps(r,ensure_ascii=False),flush=True)
         else:
             for i,role in enumerate(roles):
                 for other in roles[i:]:
                     for opening in ("near","long"):
-                        for pa,pb,swap in (("classic","utility",False),("utility","classic",True)):
+                        for pa,pb,swap in (("bt","utility",False),("utility","bt",True),("utility","utility",False)):
                             path=Path(tmp)/"trace.jsonl"
                             r=duel(path,role,other,pa,pb,opening,swap,seed=123 if opening=="near" else 2026,limit=600);path.unlink()
                             rows.append(r)
