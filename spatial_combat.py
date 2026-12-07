@@ -236,7 +236,7 @@ def move(w,cid,dx,dy,sprint=False):
     if s.get("responsive") and not magic.allow_move(w,s,cid,sprint):
         # Movement wins a real resource conflict, not an attempted walk into a wall.
         magic.interrupted(s,cid)
-    load=carry.burden(w,s,cid) if s.get("chapter_scene") or cid in s.get("equipment",{}) else 0
+    load=carry.burden(w,s,cid) if s.get("chapter_scene") or s.get("duel") or cid in s.get("equipment",{}) else 0
     burden_ticks=round(load*2)
     if cid=="a" and s.get("lab_training") and s.get("lab_talent")=="footwork":burden_ticks=max(0,burden_ticks-1)
     speed_ticks=0

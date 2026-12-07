@@ -205,7 +205,7 @@ func build_lobby():
 	column.add_child(monster_picker)
 	var observer_entries=HBoxContainer.new()
 	column.add_child(observer_entries)
-	for entry in [["observe","AI 示範"],["observe_rival","AI 決鬥"],["large","大型場"],["observe_large","大型 AI"]]:
+	for entry in [["observe","AI 示範"],["observe_rival","AI 決鬥"],["large","大型場"],["observe_large","大型 AI"],["pvp","AI PvP"]]:
 		var button=Button.new()
 		button.text=entry[1]
 		button.add_theme_font_size_override("font_size",18)
@@ -1295,6 +1295,12 @@ func _draw():
 		var age=(float(snapshot["tick"])-float(event["tick"]))*0.1
 		if not snapshot.get("observer_paused",false):age+=minf(.1,clock-last_snapshot_at)
 		fx.event(self,event,tile(event["origin"]),age,CELL)
+	for arrow in snapshot.get("projectiles",[]):
+		var p=tile(arrow["tile"])
+		if not in_view(p):continue
+		var face=Vector2(arrow["facing"][0],arrow["facing"][1])
+		draw_line(p-face*13,p+face*7,Color("#f5d299"),2.5,true)
+		draw_line(p+face*7,p+face*2+Vector2(-face.y,face.x)*3,Color("#f5d299"),1.5,true)
 	# Upper text layer, separated from sprites and nameplates.
 	for person in snapshot.get("people",[]):
 		var message=str(person.get("flash",""))
@@ -1314,6 +1320,8 @@ func _draw():
 	draw_line(Vector2(764,184),Vector2(930,184),Color("#465760"))
 	text_at(Vector2(764,211),"下一個戰技",18,Color("#efd39b"))
 	var labels={"hunt_strike":"普攻","hunt_heavy":"重擊","guard":"防禦","hunt_evade":"閃避","enchant":"附魔","ward":"防護屏障","disrupt":"干擾","ember":"火矢","frost":"霜縛","mend":"微光治癒","vigor":"回息","stride":"輕風步","focus":"凝神","quick_cut":"迅擊","thrust":"突刺","sweep":"橫掃","fire_source":"火源產生","gas_flow":"氣體流動","energy_transfer":"能量傳導","magic_circle":"魔法陣","amplify":"增幅","compress":"濃縮","reshape":"形變"}
+	labels["bow_shot"]="瞄準射擊";labels["bow_power"]="蓄力射擊";labels["bow_quick"]="迅射"
+	if snapshot.get("build",{}).get("kit")=="bow":text_at(Vector2(764,197),"箭矢 "+str(snapshot.get("ammo",0)),16,Color("#f5d299"))
 	var y=238
 	if snapshot.get("queue",[]).is_empty():text_at(Vector2(764,y),"—",17,Color("#81969a"))
 	for v in snapshot.get("queue",[]):
@@ -1362,7 +1370,7 @@ func _draw():
 	if snapshot.get("observer","off")!="off":
 		draw_rect(Rect2(24,570,918,66),Color("#18232b"))
 		text_at(Vector2(34,594),str(snapshot.get("observer_note",""))+"｜移動 "+str(snapshot.get("observer_moves",0))+"／拉距 "+str(snapshot.get("observer_retreats",0))+"／施法 "+str(snapshot.get("observer_casts",0)),16,Color("#efd39b"))
-		text_at(Vector2(34,620),"F11 暫停／繼續     F12 接管主角     F5 返回",18)
+		text_at(Vector2(34,620),"F11 暫停／繼續     F5 返回" if snapshot.get("observer")=="duel" else "F11 暫停／繼續     F12 接管主角     F5 返回",18)
 		if snapshot.get("observer_paused",false):text_at(Vector2(304,115),"觀察已暫停",24,Color("#efd39b"))
 	if snapshot.get("chapter",false):
 		draw_chapter_hud()

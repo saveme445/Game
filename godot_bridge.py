@@ -140,6 +140,8 @@ class Lab:
             key=a.get("id")
             if not isinstance(key,str) or key not in lab_builds.PRESETS:return False
             self.combat_role=key
+            if key=="archer":
+                lab_builds.kit(self.w,s,self.actor,"bow");self.kit="bow"
             values=lab_builds.PRESETS[key]
             lab_builds.apply(self.w.characters[self.actor],values);self.custom_attributes.update(values);return True
         if v=="lab_kit" and self.in_lobby:

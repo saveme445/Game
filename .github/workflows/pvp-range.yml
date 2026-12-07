@@ -1,0 +1,41 @@
+name: PvP and ranged combat experiment
+on:
+  push:
+    branches: ['dev/alpha11-pvp-range']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pvp-range-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  quick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest -v test_pvp_range test_combat_flow test_large_arena test_lab_builds test_lab_observer
+      - run: python pvp_trials.py --quick --out "test runs/pvp-quick"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pvp-quick-${{ github.sha }}
+          path: test runs/
+  batch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest -v test_pvp_range
+      - run: python pvp_trials.py --out "test runs/pvp-full"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pvp-full-${{ github.sha }}
+          path: test runs/
