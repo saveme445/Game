@@ -33,6 +33,29 @@ def main():
             assert not errors,errors
             find_button(client.overlay,"開始我的人生").invoke()
             assert hunt.state(client.world)["phase"]=="announced"
+            # Resident blocking all exits must not immobilize the player.
+            client.position=(18,15)
+            for cid,pos in {"b":(19,15),"c":(17,15),"d":(18,14),"e":(18,16)}.items():
+                client.world.characters[cid].location=HOME
+                client.npc_positions[cid]=(HOME,pos)
+            client.move_player("right")
+            assert client.position==(19,15)
+            assert client.npc_positions["b"]==(HOME,(18,15))
+            client.open_dialogue("b")
+            assert client.reserved_actor()=="b"
+            conv=client.conversation
+            conv["entry"].insert(0,"我還在打字")
+            client.npc_plans["b"]={"action":{"action":"move","destination":WILD}}
+            client.running=True
+            client.advance_local(max(client.last_clock,client.last_walk)+.24)
+            assert client.world.characters["b"].location==HOME
+            assert conv["entry"].get()=="我還在打字"
+            client.running=False
+            client.close_panel()
+            assert client.reserved_actor() is None
+            client.open_dialogue("b")
+            assert client.conversation["entry"].get()=="我還在打字"
+            client.close_panel()
             # Drive the actual client clock once at the opening.
             client.advance_local(client.last_clock+1)
             assert client.hunt_event_cursor==len(client.world.life_events)

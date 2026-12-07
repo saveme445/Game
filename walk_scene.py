@@ -59,7 +59,7 @@ def reachable(scene, position, action, world=None):
             return any(adjacent(position,tile) and world.objects[oid]["kind"]=="farm_plot"
                        for oid,tile in scene["objects"].items())
         return False
-    if verb in ("move","inspect","gather","pick_up","use","sleep","talk","promise","give","seize_food","attack","wake_other","sow","buy","sell","pay_tax","manor_demand","manor_punish","manor_serve","manor_refuse","parcel_return","parcel_recover","learn_night"):
+    if verb in ("move","inspect","gather","pick_up","use","sleep","talk","promise","give","seize_food","attack","wake_other","sow","buy","sell","pay_tax","manor_demand","manor_punish","manor_serve","manor_refuse","parcel_return","parcel_recover","learn_night","snatch_item"):
         return adjacent(position,interaction_tile(scene,action))
     return True
 
@@ -153,3 +153,15 @@ def next_step_toward(start,target,blocked=()):
             if adjacent(p,target): return move
             seen.add(p); q.append((p,move))
     return start
+
+def player_step(world,scene,actor,position,direction):
+    """Player may ask a blocking resident to yield; solid terrain stays solid.
+    Return (new position, displaced resident IDs). No crossing walls or hazards.
+    """
+    others={cid:p for cid,p in scene["people"].items() if cid!=actor}
+    # Recompute terrain without treating residents as hard walls.
+    terrain_scene={**scene,"people":{actor:position}}
+    solid=walkable_blocks(world,terrain_scene,actor)
+    target=step(position,direction,solid)
+    if target==position: return position,()
+    return target,tuple(cid for cid,p in others.items() if p==target)
