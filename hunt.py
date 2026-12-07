@@ -7,6 +7,7 @@ import random
 import manor
 import night_world as night
 import combat_core as combat
+import beast_species as species
 
 def state(w): return (w.settlement or {}).get("hunt")
 def enable(w):
@@ -15,8 +16,11 @@ def enable(w):
     prey=[hero]+[cid for cid in ("b",) if cid in w.characters and cid!=hero and w.characters[cid].hp>0]
     warrior=next((cid for cid in ("f","e","c") if cid in w.characters and cid not in prey and cid!=m["steward"]),None)
     start=w.minute//DAY*DAY+18*60
-    w.settlement["hunt"]={"start":start,"end":start+11*60,"phase":"announced","prey":prey,"stripped":[],"loot":[],"warrior":warrior,"beast_hp":75,"beast_target":None,"evade_until":{},"returned":[],"next_encounter":start+120,"former_names":{},"cargo":[],"cargo_departed":False,"pursuit_resolved":False,"windup":None,"strikes":{}}
-    if "b" in prey and "b"!=hero: w.characters["b"].skills.setdefault("blade",18)
+    w.settlement["hunt"]={"start":start,"end":start+11*60,"phase":"announced","prey":prey,"stripped":[],"loot":[],"warrior":warrior,"beast_species":species.RIFT_SCENT,"beast_hp":species.SPECIES[species.RIFT_SCENT]["hp"],"beast_target":None,"evade_until":{},"returned":[],"next_encounter":start+120,"former_names":{},"cargo":[],"cargo_departed":False,"pursuit_resolved":False,"windup":None,"strikes":{}}
+    if "b" in prey and "b"!=hero:
+        b=w.characters["b"]; b.skills.setdefault("blade",18)
+        b.attributes["STR"]=max(b.attributes["STR"],64)
+        b.attributes["CON"]=max(b.attributes["CON"],60)
     manor.log(w,"hunt_notice","領主公布狩獵名單。黃昏前，你仍能準備；狩獵到翌日五點結束。")
     if warrior:
         # Existing resident; combat training is real, hidden from other observers.
@@ -122,13 +126,14 @@ def encounter(w):
                 c.location=WILD; c.stamina-=5; interrupt(w.daily[warrior],w.minute)
     if w.minute<s["next_encounter"] or s["windup"]: return
     candidates=[cid for cid,c in w.characters.items() if c.hp>0 and c.location==WILD]
-    cid=combat.choose_target(w,candidates)
+    cid=species.choose_target(w,s["beast_species"],candidates)
     if cid is None: return
     if cid==warrior and s["beast_target"]!=warrior and s["cargo_departed"]:
         manor.log(w,"beast_redirect","一名攜帶包裹的戰士經過荒野，魔獸的注意力轉向了他。")
     s["beast_target"]=cid
-    s["windup"]={"target":cid,"due":w.minute+5}
-    s["next_encounter"]=w.minute+30
+    traits=species.SPECIES[s["beast_species"]]
+    s["windup"]={"target":cid,"due":w.minute+traits["windup_minutes"]}
+    s["next_encounter"]=w.minute+traits["recovery_minutes"]
     if warrior in candidates and s["cargo_departed"] and w.characters[warrior].stamina>=8:
         c=w.characters[warrior]
         c.stamina-=8; s["strikes"][warrior]=w.minute+5
@@ -155,7 +160,9 @@ def validate(w,s):
         if not isinstance(s.get(key),list) or len(set(s[key]))!=len(s[key]) or not set(s[key])<=set(w.characters): raise ValueError("Invalid hunt members")
     if not set(s["returned"])<=set(s["stripped"])<=set(s["prey"]): raise ValueError("Invalid status")
     if s["warrior"] is not None and s["warrior"] not in w.characters: raise ValueError("Invalid warrior")
-    if type(s["beast_hp"]) is not int or not 0<=s["beast_hp"]<=75: raise ValueError("Invalid beast")
+    s.setdefault("beast_species",species.RIFT_SCENT)  # previous development saves
+    if s["beast_species"] not in species.SPECIES: raise ValueError("Invalid beast species")
+    if type(s["beast_hp"]) is not int or not 0<=s["beast_hp"]<=species.SPECIES[s["beast_species"]]["hp"]: raise ValueError("Invalid beast")
     if not isinstance(s["loot"],list) or not isinstance(s["evade_until"],dict): raise ValueError("Invalid hunt ledger")
     if not isinstance(s.get("former_names"),dict) or not set(s["former_names"])<=set(s["prey"]) or any(not isinstance(v,str) for v in s["former_names"].values()): raise ValueError("Invalid identity record")
     if type(s.get("pursuit_resolved")) is not bool or type(s.get("cargo_departed")) is not bool or not isinstance(s.get("cargo"),list) or len(set(s["cargo"]))!=len(s["cargo"]): raise ValueError("Invalid shipment")
