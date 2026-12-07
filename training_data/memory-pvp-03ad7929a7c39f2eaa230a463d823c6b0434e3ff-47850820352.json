@@ -1,0 +1,3549 @@
+{
+  "schema": 2,
+  "engine": "03ad7929a7c39f2eaa230a463d823c6b0434e3ff",
+  "mode": "pvp",
+  "fights": 168,
+  "memories": [
+    {
+      "context": [
+        "arcanist",
+        "arcanist",
+        "bt",
+        "long"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 200
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "arcanist",
+        "arcanist",
+        "bt",
+        "near"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 166
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "arcanist",
+        "arcanist",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 4,
+        "timeout": 4,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 302
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "arcanist",
+        "arcanist",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 4,
+        "timeout": 4,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 398
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "arcanist",
+        "archer",
+        "bt",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 72
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "arcanist",
+        "archer",
+        "bt",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 70
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "arcanist",
+        "archer",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 33,
+        "loss": 1
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗",
+        "此對手下敗多於勝：需配對重賽驗證"
+      ]
+    },
+    {
+      "context": [
+        "arcanist",
+        "archer",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 100,
+        "loss": 1
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗",
+        "此對手下敗多於勝：需配對重賽驗證"
+      ]
+    },
+    {
+      "context": [
+        "arcanist",
+        "lancer",
+        "bt",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 100
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "arcanist",
+        "lancer",
+        "bt",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 93
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "arcanist",
+        "lancer",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 185
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "arcanist",
+        "lancer",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 200
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "arcanist",
+        "skirmisher",
+        "bt",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "loss": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 0
+      },
+      "reflection": [
+        "此對手下敗多於勝：需配對重賽驗證"
+      ]
+    },
+    {
+      "context": [
+        "arcanist",
+        "skirmisher",
+        "bt",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "loss": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 0
+      },
+      "reflection": [
+        "此對手下敗多於勝：需配對重賽驗證"
+      ]
+    },
+    {
+      "context": [
+        "arcanist",
+        "skirmisher",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 2,
+        "loss": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 0
+      },
+      "reflection": [
+        "此對手下敗多於勝：需配對重賽驗證"
+      ]
+    },
+    {
+      "context": [
+        "arcanist",
+        "skirmisher",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 2,
+        "loss": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 0
+      },
+      "reflection": [
+        "此對手下敗多於勝：需配對重賽驗證"
+      ]
+    },
+    {
+      "context": [
+        "arcanist",
+        "sniper",
+        "bt",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 100
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "arcanist",
+        "sniper",
+        "bt",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 100
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "arcanist",
+        "sniper",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 180
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "arcanist",
+        "sniper",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 193
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "arcanist",
+        "spellblade",
+        "bt",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 100
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "arcanist",
+        "spellblade",
+        "bt",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 100
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "arcanist",
+        "spellblade",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 113
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "arcanist",
+        "spellblade",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 2,
+        "loss": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 0
+      },
+      "reflection": [
+        "此對手下敗多於勝：需配對重賽驗證"
+      ]
+    },
+    {
+      "context": [
+        "arcanist",
+        "vanguard",
+        "bt",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 100
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "arcanist",
+        "vanguard",
+        "bt",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 100
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "arcanist",
+        "vanguard",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 183
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "arcanist",
+        "vanguard",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 187
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "archer",
+        "arcanist",
+        "bt",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "shots": 24,
+        "hits": 7,
+        "hp_sum": 100
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗",
+        "射擊成功率低：驗證視線、出招時機與遊戲彈道"
+      ]
+    },
+    {
+      "context": [
+        "archer",
+        "arcanist",
+        "bt",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "shots": 24,
+        "hits": 0,
+        "hp_sum": 77
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗",
+        "射擊成功率低：驗證視線、出招時機與遊戲彈道"
+      ]
+    },
+    {
+      "context": [
+        "archer",
+        "arcanist",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 1,
+        "shots": 47,
+        "hits": 12,
+        "hp_sum": 200,
+        "win": 1
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗",
+        "射擊成功率低：驗證視線、出招時機與遊戲彈道"
+      ]
+    },
+    {
+      "context": [
+        "archer",
+        "arcanist",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 1,
+        "shots": 38,
+        "hits": 14,
+        "hp_sum": 139,
+        "win": 1
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗",
+        "射擊成功率低：驗證視線、出招時機與遊戲彈道"
+      ]
+    },
+    {
+      "context": [
+        "archer",
+        "archer",
+        "bt",
+        "long"
+      ],
+      "counts": {
+        "n": 2,
+        "win": 2,
+        "shots": 10,
+        "hits": 10,
+        "hp_sum": 200
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "archer",
+        "archer",
+        "bt",
+        "near"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 2,
+        "shots": 48,
+        "hits": 0,
+        "hp_sum": 200
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗",
+        "射擊成功率低：驗證視線、出招時機與遊戲彈道"
+      ]
+    },
+    {
+      "context": [
+        "archer",
+        "archer",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 4,
+        "loss": 3,
+        "shots": 8,
+        "hits": 5,
+        "hp_sum": 100,
+        "win": 1
+      },
+      "reflection": [
+        "此對手下敗多於勝：需配對重賽驗證"
+      ]
+    },
+    {
+      "context": [
+        "archer",
+        "archer",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 4,
+        "timeout": 4,
+        "shots": 96,
+        "hits": 0,
+        "hp_sum": 400
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗",
+        "射擊成功率低：驗證視線、出招時機與遊戲彈道"
+      ]
+    },
+    {
+      "context": [
+        "archer",
+        "lancer",
+        "bt",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "shots": 22,
+        "hits": 12,
+        "hp_sum": 100
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "archer",
+        "lancer",
+        "bt",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "shots": 24,
+        "hits": 11,
+        "hp_sum": 100
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "archer",
+        "lancer",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 1,
+        "shots": 46,
+        "hits": 14,
+        "hp_sum": 200,
+        "win": 1
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗",
+        "射擊成功率低：驗證視線、出招時機與遊戲彈道"
+      ]
+    },
+    {
+      "context": [
+        "archer",
+        "lancer",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 2,
+        "shots": 44,
+        "hits": 11,
+        "hp_sum": 200
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗",
+        "射擊成功率低：驗證視線、出招時機與遊戲彈道"
+      ]
+    },
+    {
+      "context": [
+        "archer",
+        "skirmisher",
+        "bt",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "shots": 24,
+        "hits": 11,
+        "hp_sum": 100
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "archer",
+        "skirmisher",
+        "bt",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "shots": 3,
+        "hits": 1,
+        "hp_sum": 100
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗",
+        "射擊成功率低：驗證視線、出招時機與遊戲彈道"
+      ]
+    },
+    {
+      "context": [
+        "archer",
+        "skirmisher",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 1,
+        "shots": 44,
+        "hits": 13,
+        "hp_sum": 200,
+        "win": 1
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗",
+        "射擊成功率低：驗證視線、出招時機與遊戲彈道"
+      ]
+    },
+    {
+      "context": [
+        "archer",
+        "skirmisher",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 2,
+        "loss": 1,
+        "shots": 10,
+        "hits": 1,
+        "hp_sum": 100,
+        "timeout": 1
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗",
+        "此對手下敗多於勝：需配對重賽驗證",
+        "射擊成功率低：驗證視線、出招時機與遊戲彈道"
+      ]
+    },
+    {
+      "context": [
+        "archer",
+        "sniper",
+        "bt",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "shots": 12,
+        "hits": 5,
+        "hp_sum": 100
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "archer",
+        "sniper",
+        "bt",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "shots": 22,
+        "hits": 8,
+        "hp_sum": 100
+      },
+      "reflection": [
+        "射擊成功率低：驗證視線、出招時機與遊戲彈道"
+      ]
+    },
+    {
+      "context": [
+        "archer",
+        "sniper",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 2,
+        "loss": 1,
+        "shots": 21,
+        "hits": 5,
+        "hp_sum": 77,
+        "win": 1
+      },
+      "reflection": [
+        "射擊成功率低：驗證視線、出招時機與遊戲彈道"
+      ]
+    },
+    {
+      "context": [
+        "archer",
+        "sniper",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 2,
+        "win": 2,
+        "shots": 44,
+        "hits": 16,
+        "hp_sum": 200
+      },
+      "reflection": [
+        "射擊成功率低：驗證視線、出招時機與遊戲彈道"
+      ]
+    },
+    {
+      "context": [
+        "archer",
+        "spellblade",
+        "bt",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "shots": 24,
+        "hits": 11,
+        "hp_sum": 100
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "archer",
+        "spellblade",
+        "bt",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "shots": 12,
+        "hits": 12,
+        "hp_sum": 100
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "archer",
+        "spellblade",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 1,
+        "shots": 38,
+        "hits": 16,
+        "hp_sum": 200,
+        "win": 1
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "archer",
+        "spellblade",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 1,
+        "shots": 36,
+        "hits": 16,
+        "hp_sum": 184,
+        "win": 1
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "archer",
+        "vanguard",
+        "bt",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "shots": 24,
+        "hits": 3,
+        "hp_sum": 100
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗",
+        "射擊成功率低：驗證視線、出招時機與遊戲彈道"
+      ]
+    },
+    {
+      "context": [
+        "archer",
+        "vanguard",
+        "bt",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "shots": 16,
+        "hits": 13,
+        "hp_sum": 100
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "archer",
+        "vanguard",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 2,
+        "win": 1,
+        "shots": 37,
+        "hits": 10,
+        "hp_sum": 200,
+        "timeout": 1
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗",
+        "射擊成功率低：驗證視線、出招時機與遊戲彈道"
+      ]
+    },
+    {
+      "context": [
+        "archer",
+        "vanguard",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 1,
+        "shots": 37,
+        "hits": 13,
+        "hp_sum": 122,
+        "win": 1
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗",
+        "射擊成功率低：驗證視線、出招時機與遊戲彈道"
+      ]
+    },
+    {
+      "context": [
+        "lancer",
+        "arcanist",
+        "bt",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 90
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "lancer",
+        "arcanist",
+        "bt",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 100
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "lancer",
+        "arcanist",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 161
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "lancer",
+        "arcanist",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 180
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "lancer",
+        "archer",
+        "bt",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 60
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "lancer",
+        "archer",
+        "bt",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 100
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "lancer",
+        "archer",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 2,
+        "loss": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 0
+      },
+      "reflection": [
+        "此對手下敗多於勝：需配對重賽驗證"
+      ]
+    },
+    {
+      "context": [
+        "lancer",
+        "archer",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 2
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "lancer",
+        "lancer",
+        "bt",
+        "long"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 200
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "lancer",
+        "lancer",
+        "bt",
+        "near"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 200
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "lancer",
+        "lancer",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 4,
+        "timeout": 4,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 400
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "lancer",
+        "lancer",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 4,
+        "timeout": 4,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 400
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "lancer",
+        "skirmisher",
+        "bt",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "loss": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 0
+      },
+      "reflection": [
+        "此對手下敗多於勝：需配對重賽驗證"
+      ]
+    },
+    {
+      "context": [
+        "lancer",
+        "skirmisher",
+        "bt",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "loss": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 0
+      },
+      "reflection": [
+        "此對手下敗多於勝：需配對重賽驗證"
+      ]
+    },
+    {
+      "context": [
+        "lancer",
+        "skirmisher",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 2,
+        "loss": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 0
+      },
+      "reflection": [
+        "此對手下敗多於勝：需配對重賽驗證"
+      ]
+    },
+    {
+      "context": [
+        "lancer",
+        "skirmisher",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 200
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "lancer",
+        "sniper",
+        "bt",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 100
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "lancer",
+        "sniper",
+        "bt",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 100
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "lancer",
+        "sniper",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 200
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "lancer",
+        "sniper",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 2,
+        "win": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 148,
+        "timeout": 1
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "lancer",
+        "spellblade",
+        "bt",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 100
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "lancer",
+        "spellblade",
+        "bt",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 92
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "lancer",
+        "spellblade",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 56,
+        "loss": 1
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗",
+        "此對手下敗多於勝：需配對重賽驗證"
+      ]
+    },
+    {
+      "context": [
+        "lancer",
+        "spellblade",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 2,
+        "loss": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 0
+      },
+      "reflection": [
+        "此對手下敗多於勝：需配對重賽驗證"
+      ]
+    },
+    {
+      "context": [
+        "lancer",
+        "vanguard",
+        "bt",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 100
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "lancer",
+        "vanguard",
+        "bt",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 100
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "lancer",
+        "vanguard",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 200
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "lancer",
+        "vanguard",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 200
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "skirmisher",
+        "arcanist",
+        "bt",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 85
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "skirmisher",
+        "arcanist",
+        "bt",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 100
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "skirmisher",
+        "arcanist",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 2,
+        "win": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 193
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "skirmisher",
+        "arcanist",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 2,
+        "win": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 200
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "skirmisher",
+        "archer",
+        "bt",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 58
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "skirmisher",
+        "archer",
+        "bt",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 100
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "skirmisher",
+        "archer",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 2,
+        "loss": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 0
+      },
+      "reflection": [
+        "此對手下敗多於勝：需配對重賽驗證"
+      ]
+    },
+    {
+      "context": [
+        "skirmisher",
+        "archer",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 180
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "skirmisher",
+        "lancer",
+        "bt",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 84
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "skirmisher",
+        "lancer",
+        "bt",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 77
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "skirmisher",
+        "lancer",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 2,
+        "win": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 200
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "skirmisher",
+        "lancer",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 2,
+        "win": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 161,
+        "timeout": 1
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "skirmisher",
+        "skirmisher",
+        "bt",
+        "long"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 200
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "skirmisher",
+        "skirmisher",
+        "bt",
+        "near"
+      ],
+      "counts": {
+        "n": 2,
+        "loss": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 0
+      },
+      "reflection": [
+        "此對手下敗多於勝：需配對重賽驗證"
+      ]
+    },
+    {
+      "context": [
+        "skirmisher",
+        "skirmisher",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 4,
+        "timeout": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 300,
+        "loss": 1,
+        "win": 1
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "skirmisher",
+        "skirmisher",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 4,
+        "win": 3,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 284,
+        "loss": 1
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "skirmisher",
+        "sniper",
+        "bt",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 100
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "skirmisher",
+        "sniper",
+        "bt",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 100
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "skirmisher",
+        "sniper",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 2,
+        "win": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 200,
+        "timeout": 1
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "skirmisher",
+        "sniper",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 2,
+        "win": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 200
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "skirmisher",
+        "spellblade",
+        "bt",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 100
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "skirmisher",
+        "spellblade",
+        "bt",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 100
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "skirmisher",
+        "spellblade",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 2,
+        "win": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 200
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "skirmisher",
+        "spellblade",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 2,
+        "win": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 200
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "skirmisher",
+        "vanguard",
+        "bt",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 100
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "skirmisher",
+        "vanguard",
+        "bt",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 100
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "skirmisher",
+        "vanguard",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 2,
+        "loss": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 100,
+        "win": 1
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "skirmisher",
+        "vanguard",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 2,
+        "win": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 200
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "sniper",
+        "arcanist",
+        "bt",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "shots": 4,
+        "hits": 0,
+        "hp_sum": 94
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗",
+        "射擊成功率低：驗證視線、出招時機與遊戲彈道"
+      ]
+    },
+    {
+      "context": [
+        "sniper",
+        "arcanist",
+        "bt",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "shots": 22,
+        "hits": 0,
+        "hp_sum": 79
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗",
+        "射擊成功率低：驗證視線、出招時機與遊戲彈道"
+      ]
+    },
+    {
+      "context": [
+        "sniper",
+        "arcanist",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 2,
+        "shots": 42,
+        "hits": 2,
+        "hp_sum": 200
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗",
+        "射擊成功率低：驗證視線、出招時機與遊戲彈道"
+      ]
+    },
+    {
+      "context": [
+        "sniper",
+        "arcanist",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 2,
+        "shots": 12,
+        "hits": 1,
+        "hp_sum": 93
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗",
+        "射擊成功率低：驗證視線、出招時機與遊戲彈道"
+      ]
+    },
+    {
+      "context": [
+        "sniper",
+        "archer",
+        "bt",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "shots": 11,
+        "hits": 3,
+        "hp_sum": 100
+      },
+      "reflection": [
+        "射擊成功率低：驗證視線、出招時機與遊戲彈道"
+      ]
+    },
+    {
+      "context": [
+        "sniper",
+        "archer",
+        "bt",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "loss": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 0
+      },
+      "reflection": [
+        "此對手下敗多於勝：需配對重賽驗證"
+      ]
+    },
+    {
+      "context": [
+        "sniper",
+        "archer",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 2,
+        "loss": 2,
+        "shots": 18,
+        "hits": 1,
+        "hp_sum": 0
+      },
+      "reflection": [
+        "此對手下敗多於勝：需配對重賽驗證",
+        "射擊成功率低：驗證視線、出招時機與遊戲彈道"
+      ]
+    },
+    {
+      "context": [
+        "sniper",
+        "archer",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 2,
+        "loss": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 0
+      },
+      "reflection": [
+        "此對手下敗多於勝：需配對重賽驗證"
+      ]
+    },
+    {
+      "context": [
+        "sniper",
+        "lancer",
+        "bt",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "shots": 1,
+        "hits": 0,
+        "hp_sum": 100
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗",
+        "射擊成功率低：驗證視線、出招時機與遊戲彈道"
+      ]
+    },
+    {
+      "context": [
+        "sniper",
+        "lancer",
+        "bt",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "loss": 1,
+        "shots": 7,
+        "hits": 2,
+        "hp_sum": 0
+      },
+      "reflection": [
+        "此對手下敗多於勝：需配對重賽驗證",
+        "射擊成功率低：驗證視線、出招時機與遊戲彈道"
+      ]
+    },
+    {
+      "context": [
+        "sniper",
+        "lancer",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 2,
+        "shots": 4,
+        "hits": 0,
+        "hp_sum": 200
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗",
+        "射擊成功率低：驗證視線、出招時機與遊戲彈道"
+      ]
+    },
+    {
+      "context": [
+        "sniper",
+        "lancer",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 2,
+        "shots": 46,
+        "hits": 2,
+        "hp_sum": 114
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗",
+        "射擊成功率低：驗證視線、出招時機與遊戲彈道"
+      ]
+    },
+    {
+      "context": [
+        "sniper",
+        "skirmisher",
+        "bt",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "loss": 1,
+        "shots": 2,
+        "hits": 0,
+        "hp_sum": 0
+      },
+      "reflection": [
+        "此對手下敗多於勝：需配對重賽驗證",
+        "射擊成功率低：驗證視線、出招時機與遊戲彈道"
+      ]
+    },
+    {
+      "context": [
+        "sniper",
+        "skirmisher",
+        "bt",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "loss": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 0
+      },
+      "reflection": [
+        "此對手下敗多於勝：需配對重賽驗證"
+      ]
+    },
+    {
+      "context": [
+        "sniper",
+        "skirmisher",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 2,
+        "shots": 11,
+        "hits": 0,
+        "hp_sum": 200
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗",
+        "射擊成功率低：驗證視線、出招時機與遊戲彈道"
+      ]
+    },
+    {
+      "context": [
+        "sniper",
+        "skirmisher",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 2,
+        "loss": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 0
+      },
+      "reflection": [
+        "此對手下敗多於勝：需配對重賽驗證"
+      ]
+    },
+    {
+      "context": [
+        "sniper",
+        "sniper",
+        "bt",
+        "long"
+      ],
+      "counts": {
+        "n": 2,
+        "win": 2,
+        "shots": 8,
+        "hits": 4,
+        "hp_sum": 200
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "sniper",
+        "sniper",
+        "bt",
+        "near"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 2,
+        "shots": 48,
+        "hits": 2,
+        "hp_sum": 170
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗",
+        "射擊成功率低：驗證視線、出招時機與遊戲彈道"
+      ]
+    },
+    {
+      "context": [
+        "sniper",
+        "sniper",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 4,
+        "loss": 3,
+        "shots": 16,
+        "hits": 2,
+        "hp_sum": 100,
+        "win": 1
+      },
+      "reflection": [
+        "此對手下敗多於勝：需配對重賽驗證",
+        "射擊成功率低：驗證視線、出招時機與遊戲彈道"
+      ]
+    },
+    {
+      "context": [
+        "sniper",
+        "sniper",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 4,
+        "timeout": 4,
+        "shots": 96,
+        "hits": 4,
+        "hp_sum": 340
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗",
+        "射擊成功率低：驗證視線、出招時機與遊戲彈道"
+      ]
+    },
+    {
+      "context": [
+        "sniper",
+        "spellblade",
+        "bt",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "shots": 2,
+        "hits": 0,
+        "hp_sum": 79
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗",
+        "射擊成功率低：驗證視線、出招時機與遊戲彈道"
+      ]
+    },
+    {
+      "context": [
+        "sniper",
+        "spellblade",
+        "bt",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "loss": 1,
+        "shots": 2,
+        "hits": 0,
+        "hp_sum": 0
+      },
+      "reflection": [
+        "此對手下敗多於勝：需配對重賽驗證",
+        "射擊成功率低：驗證視線、出招時機與遊戲彈道"
+      ]
+    },
+    {
+      "context": [
+        "sniper",
+        "spellblade",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 2,
+        "shots": 29,
+        "hits": 0,
+        "hp_sum": 200
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗",
+        "射擊成功率低：驗證視線、出招時機與遊戲彈道"
+      ]
+    },
+    {
+      "context": [
+        "sniper",
+        "spellblade",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 2,
+        "shots": 2,
+        "hits": 0,
+        "hp_sum": 200
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗",
+        "射擊成功率低：驗證視線、出招時機與遊戲彈道"
+      ]
+    },
+    {
+      "context": [
+        "sniper",
+        "vanguard",
+        "bt",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "shots": 24,
+        "hits": 0,
+        "hp_sum": 100
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗",
+        "射擊成功率低：驗證視線、出招時機與遊戲彈道"
+      ]
+    },
+    {
+      "context": [
+        "sniper",
+        "vanguard",
+        "bt",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 86
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "sniper",
+        "vanguard",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 2,
+        "shots": 48,
+        "hits": 0,
+        "hp_sum": 200
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗",
+        "射擊成功率低：驗證視線、出招時機與遊戲彈道"
+      ]
+    },
+    {
+      "context": [
+        "sniper",
+        "vanguard",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 172
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "spellblade",
+        "arcanist",
+        "bt",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 100
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "spellblade",
+        "arcanist",
+        "bt",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 100
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "spellblade",
+        "arcanist",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 121
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "spellblade",
+        "arcanist",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 178,
+        "win": 1
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "spellblade",
+        "archer",
+        "bt",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 30
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "spellblade",
+        "archer",
+        "bt",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 64
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "spellblade",
+        "archer",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 6,
+        "loss": 1
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗",
+        "此對手下敗多於勝：需配對重賽驗證"
+      ]
+    },
+    {
+      "context": [
+        "spellblade",
+        "archer",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 2,
+        "loss": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 0
+      },
+      "reflection": [
+        "此對手下敗多於勝：需配對重賽驗證"
+      ]
+    },
+    {
+      "context": [
+        "spellblade",
+        "lancer",
+        "bt",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 100
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "spellblade",
+        "lancer",
+        "bt",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 82
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "spellblade",
+        "lancer",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 186,
+        "win": 1
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "spellblade",
+        "lancer",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 200,
+        "win": 1
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "spellblade",
+        "skirmisher",
+        "bt",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "loss": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 0
+      },
+      "reflection": [
+        "此對手下敗多於勝：需配對重賽驗證"
+      ]
+    },
+    {
+      "context": [
+        "spellblade",
+        "skirmisher",
+        "bt",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "loss": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 0
+      },
+      "reflection": [
+        "此對手下敗多於勝：需配對重賽驗證"
+      ]
+    },
+    {
+      "context": [
+        "spellblade",
+        "skirmisher",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 2,
+        "loss": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 0
+      },
+      "reflection": [
+        "此對手下敗多於勝：需配對重賽驗證"
+      ]
+    },
+    {
+      "context": [
+        "spellblade",
+        "skirmisher",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 2,
+        "loss": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 0
+      },
+      "reflection": [
+        "此對手下敗多於勝：需配對重賽驗證"
+      ]
+    },
+    {
+      "context": [
+        "spellblade",
+        "sniper",
+        "bt",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 100
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "spellblade",
+        "sniper",
+        "bt",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 100
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "spellblade",
+        "sniper",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 200
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "spellblade",
+        "sniper",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 2,
+        "win": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 200,
+        "timeout": 1
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "spellblade",
+        "spellblade",
+        "bt",
+        "long"
+      ],
+      "counts": {
+        "n": 2,
+        "win": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 124
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "spellblade",
+        "spellblade",
+        "bt",
+        "near"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 130
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "spellblade",
+        "spellblade",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 4,
+        "loss": 3,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 100,
+        "win": 1
+      },
+      "reflection": [
+        "此對手下敗多於勝：需配對重賽驗證"
+      ]
+    },
+    {
+      "context": [
+        "spellblade",
+        "spellblade",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 4,
+        "timeout": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 274,
+        "win": 1,
+        "loss": 1
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "spellblade",
+        "vanguard",
+        "bt",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 100
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "spellblade",
+        "vanguard",
+        "bt",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 100
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "spellblade",
+        "vanguard",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 2,
+        "win": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 200,
+        "timeout": 1
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "spellblade",
+        "vanguard",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 2,
+        "win": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 200,
+        "timeout": 1
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "vanguard",
+        "arcanist",
+        "bt",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 100
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "vanguard",
+        "arcanist",
+        "bt",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 100
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "vanguard",
+        "arcanist",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 82
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "vanguard",
+        "arcanist",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 108
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "vanguard",
+        "archer",
+        "bt",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "loss": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 0
+      },
+      "reflection": [
+        "此對手下敗多於勝：需配對重賽驗證"
+      ]
+    },
+    {
+      "context": [
+        "vanguard",
+        "archer",
+        "bt",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 100
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "vanguard",
+        "archer",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 74
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "vanguard",
+        "archer",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 2,
+        "loss": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 0
+      },
+      "reflection": [
+        "此對手下敗多於勝：需配對重賽驗證"
+      ]
+    },
+    {
+      "context": [
+        "vanguard",
+        "lancer",
+        "bt",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 100
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "vanguard",
+        "lancer",
+        "bt",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 100
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "vanguard",
+        "lancer",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 137
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "vanguard",
+        "lancer",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 200
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "vanguard",
+        "skirmisher",
+        "bt",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "win": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 100
+      },
+      "reflection": []
+    },
+    {
+      "context": [
+        "vanguard",
+        "skirmisher",
+        "bt",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "loss": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 0
+      },
+      "reflection": [
+        "此對手下敗多於勝：需配對重賽驗證"
+      ]
+    },
+    {
+      "context": [
+        "vanguard",
+        "skirmisher",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 2,
+        "loss": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 0
+      },
+      "reflection": [
+        "此對手下敗多於勝：需配對重賽驗證"
+      ]
+    },
+    {
+      "context": [
+        "vanguard",
+        "skirmisher",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 2,
+        "loss": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 0
+      },
+      "reflection": [
+        "此對手下敗多於勝：需配對重賽驗證"
+      ]
+    },
+    {
+      "context": [
+        "vanguard",
+        "sniper",
+        "bt",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 100
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "vanguard",
+        "sniper",
+        "bt",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "timeout": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 100
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "vanguard",
+        "sniper",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 200
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "vanguard",
+        "sniper",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 200
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "vanguard",
+        "spellblade",
+        "bt",
+        "long"
+      ],
+      "counts": {
+        "n": 1,
+        "loss": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 0
+      },
+      "reflection": [
+        "此對手下敗多於勝：需配對重賽驗證"
+      ]
+    },
+    {
+      "context": [
+        "vanguard",
+        "spellblade",
+        "bt",
+        "near"
+      ],
+      "counts": {
+        "n": 1,
+        "loss": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 0
+      },
+      "reflection": [
+        "此對手下敗多於勝：需配對重賽驗證"
+      ]
+    },
+    {
+      "context": [
+        "vanguard",
+        "spellblade",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 2,
+        "loss": 1,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 100,
+        "timeout": 1
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗",
+        "此對手下敗多於勝：需配對重賽驗證"
+      ]
+    },
+    {
+      "context": [
+        "vanguard",
+        "spellblade",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 193
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "vanguard",
+        "vanguard",
+        "bt",
+        "long"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 200
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "vanguard",
+        "vanguard",
+        "bt",
+        "near"
+      ],
+      "counts": {
+        "n": 2,
+        "timeout": 2,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 200
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "vanguard",
+        "vanguard",
+        "utility",
+        "long"
+      ],
+      "counts": {
+        "n": 4,
+        "timeout": 4,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 400
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    },
+    {
+      "context": [
+        "vanguard",
+        "vanguard",
+        "utility",
+        "near"
+      ],
+      "counts": {
+        "n": 4,
+        "timeout": 4,
+        "shots": 0,
+        "hits": 0,
+        "hp_sum": 400
+      },
+      "reflection": [
+        "對峙未決偏多：驗證主動創造機會，而非強制判敗"
+      ]
+    }
+  ]
+}
