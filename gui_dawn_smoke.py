@@ -1,0 +1,74 @@
+"""Actual Tk startup and chapter UI integration gate, no external model."""
+import tempfile
+import time
+import tkinter as tk
+from unittest.mock import patch
+from main import GameClient
+from client_support import Diagnostics
+from observer import starter_world
+from game import HOME,WILD
+from map_world import MapWorld
+import hunt
+
+def find_button(parent,caption):
+    for child in parent.winfo_children():
+        if isinstance(child,tk.Button) and caption in child.cget("text"):
+            return child
+        found=find_button(child,caption)
+        if found is not None: return found
+    return None
+
+def main():
+    root=tk.Tk()
+    errors=[]
+    try:
+        with tempfile.TemporaryDirectory() as tmp, patch("main.Diagnostics",lambda:Diagnostics(tmp)), patch("main.starter_world",lambda *a,**kw:starter_world(42,*a,**kw)):
+            client=GameClient(root,autostart=False)
+            root.report_callback_exception=lambda *args:errors.append(args)
+            root.update()
+            assert client.session is None and client.hunt_event_cursor==0
+            menu=find_button(client.screen,"第一章")
+            assert menu is not None
+            menu.invoke(); root.update()
+            assert not errors,errors
+            find_button(client.overlay,"開始我的人生").invoke()
+            assert hunt.state(client.world)["phase"]=="announced"
+            # Drive the actual client clock once at the opening.
+            client.advance_local(client.last_clock+1)
+            assert client.hunt_event_cursor==len(client.world.life_events)
+            client.world.advance_time(1200-client.world.minute)
+            client.position=(5,14)
+            client.refresh(); root.update()
+            assert client.hero.location==WILD
+            assert client.hunt_bar.winfo_manager()
+            assert "棘脊獵獸" in client.hunt_status.cget("text")
+            assert client.hunt_buttons["hunt_strike"].cget("state")=="normal"
+            client.hunt_buttons["hunt_strike"].invoke()
+            assert client.actor in hunt.state(client.world)["strikes"]
+            client.advance_local(client.last_clock+5)
+            assert client.hunt_event_cursor==len(client.world.life_events)
+            assert any("命中棘脊獵獸" in line for line in client.journal)
+            # Reload an actual world save and ensure the cursor is tied to that world.
+            raw=client.world.dumps()
+            client.open_world(MapWorld.loads(raw))
+            assert client.hunt_event_cursor==len(client.world.life_events)
+            client.world.advance_time(1739-client.world.minute)
+            client.advance_local(client.last_clock+1)
+            assert hunt.state(client.world)["dawn_result"]=="survived"
+            assert client.hero.hp>0
+            assert "撐過黎明" in client.guide.cget("text")
+            scene=client.scene()
+            x,y=scene["doors"][HOME]
+            client.position=(x,y-1)
+            e=client.act({"action":"move","destination":HOME})
+            assert e and e["ok"]
+            assert client.actor in hunt.state(client.world)["returned"]
+            assert client.hero.location==HOME
+            client.menu(); root.update()
+            assert not errors,errors
+            print("DAWN_GUI_OK: startup, menu, chapter, strike, reload, dawn, return")
+    finally:
+        root.destroy()
+
+if __name__=="__main__":
+    main()

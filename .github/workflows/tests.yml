@@ -25,6 +25,12 @@ jobs:
           python-version: '3.12'
       - name: Compile Python modules
         run: python -m compileall -q .
+      - name: Dawn client startup and chapter smoke (Ubuntu)
+        if: matrix.os == 'ubuntu-latest'
+        run: xvfb-run -a python gui_dawn_smoke.py
+      - name: Dawn client startup and chapter smoke (Windows)
+        if: matrix.os == 'windows-latest'
+        run: python gui_dawn_smoke.py
       - name: Engine and agent tests
         run: python -m unittest -v
       - name: Long simulated world stress test (Ubuntu)

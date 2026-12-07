@@ -81,7 +81,7 @@ class GameClient:
         self.recent_feedback=[]
         self.effects=[]
         self.combat_feedback=None
-        self.hunt_event_cursor=len(world.life_events)
+        self.hunt_event_cursor=0
         root.title("CLAUSUS | 克勞賽斯")
         root.geometry(f"{min(1240,root.winfo_screenwidth()-40)}x{min(850,root.winfo_screenheight()-90)}")
         root.minsize(900,620)
@@ -244,6 +244,7 @@ class GameClient:
         self.recent_feedback=[]
         self.effects=[]
         self.combat_feedback=None
+        self.hunt_event_cursor=len(world.life_events)
         self.chat_log=[]
         self.quest_done=[]
         self.selected=None
