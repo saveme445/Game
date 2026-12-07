@@ -39,7 +39,7 @@ def decide(obs,history=()):
     if not a and own["inventory"].get("food",0)<4:
         a=pick("harvest") or pick("sow") or pick("buy",lambda a:a.get("item")=="food")
     if not a:
-        a=next((c["action"].copy() for c in choices if c["action"]["action"] not in ("talk","promise","propose","drop","seize_food","give","store_item","ship_item")),None)
+        a=next((c["action"].copy() for c in choices if c["action"]["action"] not in ("talk","promise","propose","drop","seize_food","give","store_item","ship_item","mark_item","snatch_item")),None)
     if not a: a=pick("wait") or choices[0]["action"].copy()
     if a["action"] in ("talk","promise","propose"): a["text"]="我先想想。"
     return {"action":a,"focus":"basic","intent":a["action"],"goal":"daily life","expected":"valid action","important_memory":0}
