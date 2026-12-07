@@ -4,6 +4,8 @@ const CELL = 24.0
 const ORIGIN = Vector2(24, 86)
 const HERO = ["..hhh...",".hhhh...","..ss....",".bbbb...","bbbbb...","..bb....",".d..d...",".d..d..."]
 const BEAST = ["..w.w.w.....",".wwwwwwww...","..gggggggg..","tgggggggegg.","..gggggggg..","..d.d..d.d..","..d.d..d.d.."]
+var fx=preload("res://combat_fx.gd").new()
+var fx_ring_frames=0
 var sock = StreamPeerTCP.new()
 var incoming = PackedByteArray()
 var snapshot: Dictionary = {}
@@ -182,6 +184,15 @@ func build_lobby():
 		button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		button.pressed.connect(enter_arena.bind(entry[0]))
 		entries.add_child(button)
+	var observer_entries=HBoxContainer.new()
+	column.add_child(observer_entries)
+	for entry in [["observe","AI 示範：魔武獵獸"],["observe_rival","AI 對戰：物理決鬥"]]:
+		var button=Button.new()
+		button.text=entry[1]
+		button.add_theme_font_size_override("font_size",18)
+		button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		button.pressed.connect(enter_arena.bind(entry[0]))
+		observer_entries.add_child(button)
 	lobby_panel.hide()
 
 func build_chapter_panel():
@@ -710,6 +721,11 @@ func _input(event):
 func _unhandled_key_input(event):
 	if not event is InputEventKey or not event.pressed or event.echo: return
 	var code = event.physical_keycode
+	if snapshot.get("observer","off")!="off":
+		if code==KEY_F11:send_command({"action":"observer_pause"})
+		elif code==KEY_F12:send_command({"action":"observer_takeover"})
+		elif code==KEY_F5:send_command({"action":"reset"})
+		return
 	if code==KEY_I and not snapshot.get("chapter",false) and not snapshot.get("lobby",true):
 		if chapter_open:close_chapter_panel()
 		else:show_training_panel()
@@ -835,13 +851,13 @@ func _process(delta):
 		if snapshot.get("beast")!=null:
 			var target = tile(snapshot["beast"])
 			drawn["beast"] = drawn.get("beast",target).lerp(target,minf(1.0,delta*14))
-		if not smoke and not chapter_open and not snapshot.get("lobby",true) and get_window().has_focus() and clock-last_spin_at>=.2:
+		if not smoke and snapshot.get("observer","off")=="off" and not chapter_open and not snapshot.get("lobby",true) and get_window().has_focus() and clock-last_spin_at>=.2:
 			var left=Input.is_physical_key_pressed(KEY_Q)
 			var right=Input.is_physical_key_pressed(KEY_E)
 			if left!=right:
 				send_command({"action":"turn","amount":-1 if left else 1});last_spin_at=clock
 		elapsed_move += delta
-		if elapsed_move>=0.10 and not smoke and not snapshot.get("lobby",true):
+		if elapsed_move>=0.10 and not smoke and snapshot.get("observer","off")=="off" and not snapshot.get("lobby",true):
 			elapsed_move = 0
 			var d = Vector2i.ZERO
 			if Input.is_physical_key_pressed(KEY_W):d=Vector2i.UP
@@ -910,8 +926,8 @@ func _process(delta):
 		if smoke and not smoke_death_requested and int(snapshot.get("move_attack_ticks",0))>0 and int(snapshot.get("parallel_ticks",0))>0 and (snapshot.get("effects",{}).has("enchant") or snapshot.get("magic_note","")=="附魔完成"):
 			smoke_death_requested=true
 			send_command({"action":"smoke_death_probe"})
-		if smoke and smoke_death_requested and snapshot.get("hp",100)<=0 and death_pose_done.get(snapshot.get("actor","a"),false) and hud_draw_count>=3:
-			print("GODOT_BRIDGE_OK: remapped keyboard, parallel cast, snapshots and death pose; overlap_ticks=",snapshot["parallel_ticks"])
+		if smoke and smoke_death_requested and snapshot.get("hp",100)<=0 and death_pose_done.get(snapshot.get("actor","a"),false) and hud_draw_count>=3 and fx_ring_frames>0:
+			print("GODOT_BRIDGE_OK: remapped keyboard, parallel cast, snapshots, magic ring and death pose; overlap_ticks=",snapshot["parallel_ticks"])
 			get_tree().quit(0)
 	if smoke:
 		smoke_timeout+=delta
@@ -1096,7 +1112,11 @@ func _draw():
 			draw_line(p,endpoint,Color("#f5db9f"),3)
 			draw_arc(p,16,-0.7+facing.angle(),0.7+facing.angle(),12,Color("#f7d797"),2)
 		if person.get("guard"):draw_arc(p,15,0,TAU,24,Color("#a0ddeb"),2)
-		if is_hero and snapshot.get("cast")!=null:draw_arc(p,19,clock*3,clock*3+4.6,20,Color("#ba9dec"),3)
+		if is_hero and snapshot.get("cast_visual")!=null:
+			var tick=float(snapshot["tick"])+(0.0 if snapshot.get("observer_paused",false) else minf(1,(clock-last_snapshot_at)*10))
+			fx.ring(self,p+Vector2(0,8),snapshot["cast_visual"],tick,font)
+			fx_ring_frames+=1
+		elif is_hero and snapshot.get("cast")!=null:draw_arc(p,19,clock*3,clock*3+4.6,20,Color("#ba9dec"),3)
 		if str(person.get("flash",""))!="":text_at(p+Vector2(-8,-28),str(person["flash"]),16,Color("#ffc69c"))
 	if snapshot.get("beast")!=null and snapshot.get("scenario")!="rival":
 		var p:Vector2=drawn.get("beast",tile(snapshot["beast"]))
@@ -1111,9 +1131,14 @@ func _draw():
 			draw_arc(p+Vector2(0,8),18,0,TAU,20,Color("#d28a6e"),1.5)
 			if snapshot.get("target")==snapshot.get("actor"):text_at(p+Vector2(-23,35),"追擊你",17,Color("#ffb077"))
 		if str(snapshot.get("beast_flash",""))!="":text_at(p+Vector2(-10,-47),str(snapshot["beast_flash"]),18,Color("#ffdaaa"))
+	for event in snapshot.get("visual_events",[]):
+		if event.get("origin")==null:continue
+		var age=(float(snapshot["tick"])-float(event["tick"]))*0.1
+		if not snapshot.get("observer_paused",false):age+=minf(.1,clock-last_snapshot_at)
+		fx.event(self,event,tile(event["origin"]),age,CELL)
 	# Side panel is secondary: action status, not vital resources.
 	draw_rect(Rect2(752,86,190,432),Color("#1d2b30"))
-	text_at(Vector2(764,114),"戰鬥狀態",21,Color("#efd39b"))
+	text_at(Vector2(764,114),"AI 觀察模式" if snapshot.get("observer","off")!="off" else "戰鬥狀態",21,Color("#efd39b"))
 	var movement="移動中" if snapshot.get("move_intent",[0,0])!=[0,0] else "待命"
 	text_at(Vector2(764,143),movement,18)
 	text_at(Vector2(764,168),str(snapshot.get("stage","")).split("｜")[0],19)
@@ -1165,6 +1190,11 @@ func _draw():
 	text_at(Vector2(30,605),"WASD 移動   Q/E 旋轉   方向鍵 面向   C 自動面向   P 拾取",16)
 	text_at(Vector2(30,626),"%s 普攻  %s 重擊  %s 防禦  %s 閃避  %s 附魔  %s 屏障  %s 干擾  F5 返回" % [bindings.label("hunt_strike"),bindings.label("hunt_heavy"),bindings.label("guard"),bindings.label("hunt_evade"),bindings.label("enchant"),bindings.label("ward"),bindings.label("disrupt")],16,Color("#c4b1ed"))
 
+	if snapshot.get("observer","off")!="off":
+		draw_rect(Rect2(24,570,918,66),Color("#18232b"))
+		text_at(Vector2(34,594),str(snapshot.get("observer_note",""))+"｜有效指令 "+str(snapshot.get("observer_actions",0)),18,Color("#efd39b"))
+		text_at(Vector2(34,620),"F11 暫停／繼續     F12 接管主角     F5 返回",18)
+		if snapshot.get("observer_paused",false):text_at(Vector2(304,115),"觀察已暫停",24,Color("#efd39b"))
 	if snapshot.get("chapter",false):
 		draw_chapter_hud()
 	if snapshot.get("hp",100)<=0 and death_pose_done.get(snapshot.get("actor","a"),false):

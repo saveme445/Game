@@ -4,6 +4,7 @@ Only explicitly granted fixture knowledge can use these original test effects.
 import magic_physics as physics
 import magic_composition as composition
 import magic_fusion as fusion
+import combat_presentation as presentation
 SPELLS={
  "enchant":{"name":"附魔","ticks":12,"mana":8,"focus":25,"hands":False},
  "ward":{"name":"護持","ticks":8,"mana":6,"focus":20,"hands":False},
@@ -49,7 +50,7 @@ def link_submit(w,s,cid,spells):
     if not spec or cid not in s["positions"] or c.hp<=0 or w.current_activity(cid)!="awake" or m["queue"].get(cid) or cid in m["casting"]:return False
     if c.mana<spec["mana"] or spec["focus"]+physical_focus(s,cid)>effective_capacity(w,s,cid) or (spec["hands"] and physical_focus(s,cid)>0):return False
     c.mana-=spec["mana"]
-    m["casting"][cid]={"spell":spells[0],"linked":list(spells),"due":s["tick"]+spec["ticks"],"focus":spec["focus"],"hands":spec["hands"]}
+    m["casting"][cid]={"spell":spells[0],"linked":list(spells),"due":s["tick"]+spec["ticks"], "start":s["tick"],"duration":spec["ticks"],"focus":spec["focus"],"hands":spec["hands"]}
     m["notice"][cid]="雙輸出魔法陣詠唱中"
     return True
 def fusion_submit(w,s,cid,key):
@@ -57,7 +58,7 @@ def fusion_submit(w,s,cid,key):
     if not spec or cid not in s["positions"] or c.hp<=0 or w.current_activity(cid)!="awake" or m["queue"].get(cid) or cid in m["casting"]:return False
     if c.mana<spec["mana"] or spec["focus"]+physical_focus(s,cid)>effective_capacity(w,s,cid) or (spec["hands"] and physical_focus(s,cid)>0):return False
     c.mana-=spec["mana"]
-    m["casting"][cid]={"spell":key,"fusion":key,"due":s["tick"]+spec["ticks"],"focus":spec["focus"],"hands":spec["hands"]}
+    m["casting"][cid]={"spell":key,"fusion":key,"due":s["tick"]+spec["ticks"], "start":s["tick"],"duration":spec["ticks"],"focus":spec["focus"],"hands":spec["hands"]}
     m["notice"][cid]=spec["name"]+"詠唱中"
     return True
 def research_submit(w,s,cid,nodes,signature):
@@ -69,7 +70,7 @@ def research_submit(w,s,cid,nodes,signature):
     if cid not in s["positions"] or c.hp<=0 or w.current_activity(cid)!="awake" or m["queue"].get(cid) or cid in m["casting"]:return False
     if c.mana<spec["mana"] or spec["focus"]+physical_focus(s,cid)>effective_capacity(w,s,cid) or (spec["hands"] and physical_focus(s,cid)>0):return False
     c.mana-=spec["mana"]
-    m["casting"][cid]={"spell":spec["recipe"],"fusion":spec["recipe"],"research_nodes":list(nodes),"signature":signature,"due":s["tick"]+spec["ticks"],"focus":spec["focus"],"hands":spec["hands"]}
+    m["casting"][cid]={"spell":spec["recipe"],"fusion":spec["recipe"],"research_nodes":list(nodes),"signature":signature,"due":s["tick"]+spec["ticks"], "start":s["tick"],"duration":spec["ticks"],"focus":spec["focus"],"hands":spec["hands"]}
     m["notice"][cid]=spec["name"]+"詠唱中"
     return True
 def cast_spec(cast):
@@ -100,7 +101,9 @@ def submit(w,s,cid,spell):
     q.append(spell);return True
 def interrupted(s,cid):
     m=init(s)
-    if m["casting"].pop(cid,None):m["notice"][cid]="詠唱中斷"
+    if m["casting"].pop(cid,None):
+        m["notice"][cid]="詠唱中斷"
+        presentation.emit(s,"interrupt",cid,origin=s["positions"].get(cid))
     m["queue"].pop(cid,None)
 def on_hit(s,cid):
     e=init(s)["effects"].get(cid,{})
@@ -210,6 +213,7 @@ def tick(w,s):
                     spec=next((x for x in review["candidates"] if x["id"]==cast["signature"] and x["recipe"]==key),None)
                     ok=bool(spec and fusion.resolve(w,s,cid,key,spec["power"],spec["duration"]))
                 else:ok=fusion.resolve(w,s,cid,key)
+                presentation.emit(s,"magic",cid,spell=key,origin=list(s["positions"][cid]),facing=s["facing"].get(cid,[1,0]),ok=ok)
                 m["notice"][cid]=fusion.RECIPES[key]["name"]+("完成" if ok else "未形成有效術式")
                 if ok and s.get("chapter_scene"):w.life_events.append({"type":"fusion_cast","actor":cid,"spell":key,"minute":w.minute})
                 continue
@@ -218,6 +222,7 @@ def tick(w,s):
             for spell in spells:
                 if c.hp<=0 or cid not in s["positions"]:break
                 outcomes.append(resolve_one(w,s,cid,spell))
+                presentation.emit(s,"magic",cid,spell=spell,origin=list(s["positions"][cid]),facing=s["facing"].get(cid,[1,0]),ok=outcomes[-1])
             if "linked" in cast:
                 m["notice"][cid]="雙輸出結算 "+str(sum(outcomes))+"/"+str(len(spells))
         q=m["queue"].get(cid,[])
@@ -229,6 +234,6 @@ def tick(w,s):
         if c.mana<mana:
             m["queue"].pop(cid,None);m["notice"][cid]="魔力不足";continue
         q.pop(0);c.mana-=mana
-        m["casting"][cid]={"spell":spell,"due":t+spec["ticks"]}
+        m["casting"][cid]={"spell":spell,"due":t+spec["ticks"], "start":t,"duration":spec["ticks"]}
         m["notice"][cid]=SPEC_LABEL(spell)+"詠唱中"
 def SPEC_LABEL(spell):return SPELLS[spell]["name"]

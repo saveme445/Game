@@ -32,6 +32,10 @@ class Lab:
         self.smoke_fixture=smoke_fixture
         self.in_lobby=lobby
         self.scenario="none"
+        self.observer="off"
+        self.observer_paused=False
+        self.observer_note=""
+        self.observer_actions=0
         self.parallel_ticks=0
         self.move_intent=(0,0)
         self.move_sprint=False
@@ -43,6 +47,8 @@ class Lab:
         s["hostile"]={}
         if lobby:carry.setup(self.w,s,self.actor)
     def enter(self,scenario):
+        observer="mixed" if scenario=="observe" else "blade" if scenario=="observe_rival" else "off"
+        if observer!="off":scenario="solo" if observer=="mixed" else "rival"
         if scenario not in ("solo","group","rival"):return False
         seq=self.seq
         # Preserve entry inventory organization when entering, not on explicit reset.
@@ -56,7 +62,7 @@ class Lab:
         for item in layout["items"]:
             carry.transfer(self.w,sc.state(self.w),self.actor,item["id"],item["container"])
         for slot,oid in worn.items():gear.equip(self.w,sc.state(self.w),self.actor,slot,oid)
-        self.in_lobby=False;self.scenario=scenario;self.started=True
+        self.in_lobby=False;self.scenario=scenario;self.started=True;self.observer=observer
         w=self.w;s=sc.state(w)
         from game import HOME
         # Isolated controlled fixtures; do not alter actual first-chapter species rules.
@@ -103,6 +109,11 @@ class Lab:
                 else:self.research["reason"]="模型忙碌；保留規則核准"
             return bool(self.discovery)
         if self.in_lobby:return False
+        if v=="observer_pause" and self.observer!="off":
+            self.observer_paused=not self.observer_paused;return True
+        if v=="observer_takeover" and self.observer!="off":
+            self.observer="off";self.observer_paused=False;self.move_intent=(0,0);return True
+        if self.observer!="off":return False
         if v=="smoke_death_probe" and self.smoke_fixture and self.scenario=="solo" and self.w.characters[self.actor].hp>0:
             # Only the explicitly enabled automated fixture can reduce HP. Actual damage still kills.
             self.w.characters[self.actor].hp=1
@@ -152,8 +163,13 @@ class Lab:
                 if approved:self.discovery=approved;self.research["reason"]="AI命名與敘述；引擎已驗證效果"
                 else:self.research["reason"]="模型無有效回覆；保留規則結果"
                 self.research["status"]="ready"
-        if self.started:
+        if self.started and not self.observer_paused:
             s=sc.state(self.w)
+            if self.observer!="off" and s["tick"]%2==0:
+                import lab_observer
+                actions,self.observer_note=lab_observer.decide(self.snapshot(),self.observer)
+                for action in actions:
+                    if self.apply(action) and action["action"] not in ("aim","move_intent"):self.observer_actions+=1
             if self.move_intent!=(0,0) and s["tick"]<self.move_deadline:
                 during=self.actor in s["pending"]
                 if sc.move(self.w,self.actor,*self.move_intent,sprint=self.move_sprint) and during:self.move_attack_ticks+=1
@@ -162,7 +178,8 @@ class Lab:
             if self.actor in s["pending"] and self.actor in magic.init(s)["casting"]:self.parallel_ticks+=1
     def snapshot(self):
         w=self.w;s=sc.state(w);h=hunt.state(w);m=magic.init(s);c=w.characters[self.actor];self.seq+=1
-        return {"gear":gear.view(w,s,self.actor),"seq":self.seq,"tick":s["tick"],"started":self.started,"lobby":self.in_lobby,"scenario":self.scenario,"catalog":lab_catalog.catalog(w,self.actor) if self.in_lobby else {},"profile":lab_catalog.profile(c) if self.in_lobby else {},"carry":carry.view(w,s,self.actor),"pack_revision":self.pack_revision,"pack_notice":self.pack_notice,"rotation":sc.attack_rotation(s,self.actor),"rotation_risk":sc.rotation_risk(s,self.actor),"special_ready":self.scenario!="none" and special.eligible(w,s,self.actor),"special":s.get("special_attempt",{}).get(self.actor),"parallel_ticks":self.parallel_ticks,"move_attack_ticks":self.move_attack_ticks,"actor":self.actor,"people":[{"id":cid,"name":w.characters[cid].name,"tile":p,"facing":s["facing"].get(cid,[1,0]),"hp":w.characters[cid].hp,"hostile":s["hostile"].get(cid)==self.actor,"intent":("反擊／追擊" if s["hostile"].get(cid) in s["positions"] else "迎戰" if w.characters[cid].skills.get("blade",0)>=40 else "避難"),"pending":s["pending"].get(cid),"guard":s["guard"].get(cid,0)>s["tick"],"flash":s["flash"].get(cid,{}).get("text","")} for cid,p in s["positions"].items()],
+        import combat_presentation as fx
+        return {"observer":self.observer,"observer_paused":self.observer_paused,"observer_note":self.observer_note,"observer_actions":self.observer_actions,"visual_events":fx.view(s),"cast_visual":fx.casting(s,self.actor),"gear":gear.view(w,s,self.actor),"seq":self.seq,"tick":s["tick"],"started":self.started,"lobby":self.in_lobby,"scenario":self.scenario,"catalog":lab_catalog.catalog(w,self.actor) if self.in_lobby else {},"profile":lab_catalog.profile(c) if self.in_lobby else {},"carry":carry.view(w,s,self.actor),"pack_revision":self.pack_revision,"pack_notice":self.pack_notice,"rotation":sc.attack_rotation(s,self.actor),"rotation_risk":sc.rotation_risk(s,self.actor),"special_ready":self.scenario!="none" and special.eligible(w,s,self.actor),"special":s.get("special_attempt",{}).get(self.actor),"parallel_ticks":self.parallel_ticks,"move_attack_ticks":self.move_attack_ticks,"actor":self.actor,"people":[{"id":cid,"name":w.characters[cid].name,"tile":p,"facing":s["facing"].get(cid,[1,0]),"hp":w.characters[cid].hp,"hostile":s["hostile"].get(cid)==self.actor,"intent":("反擊／追擊" if s["hostile"].get(cid) in s["positions"] else "迎戰" if w.characters[cid].skills.get("blade",0)>=40 else "避難"),"pending":s["pending"].get(cid),"guard":s["guard"].get(cid,0)>s["tick"],"trail":s["trail"].get(cid),"flash":s["flash"].get(cid,{}).get("text","")} for cid,p in s["positions"].items()],
         "hp":c.hp,"stamina":c.stamina,"max_stamina":c.max_stamina,"mana":c.mana,"max_mana":c.attributes["MANA_CAP"],"beast":s["beast"],"beast_hp":h["beast_hp"],"beast_max":75,"beast_flash":s["flash"].get("beast",{}).get("text",""),"swing":s["swing"],"target":s["target"],"locked":bool(s["locks"].get(self.actor)),"queue":[x["verb"] for x in sc.queued(w,self.actor)],"stage":sc.status(w,self.actor),"move_intent":list(self.move_intent) if s["tick"]<self.move_deadline else [0,0],"cast":m["casting"].get(self.actor),"magic_queue":m["queue"].get(self.actor,[]),"combo_options":magic.combo_view(s,self.actor),"fusion_options":magic.fusion.options(s,self.actor),"research":self.research,"discovery":self.discovery,"research_nodes":__import__("magic_research").catalog(m["known"].get(self.actor,[])),"training":s.get("practice_counts",{}).get(self.actor,{}),"technique_levels":{k:v for k,v in c.skills.items() if k.startswith("technique_")},"fusion_fields":magic.fusion.view(s),"effects":m["effects"].get(self.actor,{}),"magic_note":m["notice"].get(self.actor,""),"physical_fields":__import__("magic_physics").view(s),"typed_magic_fields":magic.composition.view(s),"terrain":[list(p) for p in sorted(sc.terrain(w))],"corpses":s["corpses"],"drops":[{"id":o["id"],"tile":o["tile"],"label":o["label"]} for o in w.objects.values() if o["location"]==WILD and o["state"]=="dropped" and "tile" in o],"note":self.note}
 def serve(port,ready_file=None,smoke_fixture=False,save_dir=None,model="basic",replay=False):
     from chapter_ai import NPCJobs

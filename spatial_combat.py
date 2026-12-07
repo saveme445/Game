@@ -9,6 +9,7 @@ import world_drops
 import night_world
 import parallel_magic as magic
 import magic_fusion as fusion
+import combat_presentation as presentation
 import carry_combat as carry
 import equipment_model as gear
 
@@ -273,6 +274,7 @@ def execute(w,cid,verb,direction=None):
     if verb=="guard":
         if c.stamina<2:flash(s,cid,"體力不足");return False
         c.stamina-=2;s["guard"][cid]=t+8;s["last_action"][cid]=t
+        presentation.emit(s,"guard",cid,origin=list(s["positions"][cid]))
         if direction is not None:set_facing(w,cid,direction)
         return True
     if fusion.frozen(s,cid):return False
@@ -292,6 +294,7 @@ def execute(w,cid,verb,direction=None):
     s["dodge"][cid]=t+3;s["ready"][cid]=t+6;s["last_action"][cid]=t
     s["trail"][cid]={"from":list(p),"until":t+4}
     s["pending"].pop(cid,None);s["chain"].pop(cid,None)
+    presentation.emit(s,"dodge",cid,origin=list(p),destination=list(choice[2]))
     flash(s,cid,"閃避");return True
 def human_hit(w,s,attacker,victim,style,power,direct_damage=None,pierce=False):
     c=w.characters[victim];t=s["tick"]
@@ -339,6 +342,7 @@ def tick(w,player_id):
         if p.get("special"):
             cells={(origin[0]+dx,origin[1]+dy) for dx in range(-2,3) for dy in range(-2,3) if 0<abs(dx)+abs(dy)<=2 and legal((origin[0]+dx,origin[1]+dy),set())}
         cells-=terrain(w)
+        presentation.emit(s,"strike",cid,origin=list(origin),facing=list(facing),reach=p.get("reach",1),heavy=p["style"]=="heavy",cells=[list(q) for q in sorted(cells)])
         if not s.get("responsive") and s["positions"][cid]!=p["origin"]:
             flash(s,cid,"揮空");continue
         beast_hit=beast_present(w) and h["beast_hp"]>0 and s["beast"] is not None and tuple(s["beast"]) in cells
