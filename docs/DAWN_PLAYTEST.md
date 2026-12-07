@@ -1,3 +1,5 @@
 # 第一夜整合試玩
 Run python main.py and select 第一章：黎明之前. Prepare before 18:00, survive expulsion, transformation from 20:00, and the Ridgeback Hunter encounter until 05:00. Return through the village door. Health, custody, identity and time persist. The four combat buttons use real world actions; attacks have windup, heavy attacks can be interrupted, guard and evade use stamina. Use ×1 time during danger. Death is terminal for the character. The next fourteen-day arc remains experimental. No mandatory victory or forced casualties. Previous web reference art is not bundled.
 Scene-level combat only: authoritative tile range, body-part wounds, equipped weapons/armor, magic, live-model behavior and native Windows packaging remain incomplete. See Actions for current regression results.
+
+Development dev.3 introduces an interactive wilderness combat mode with saved positions and real-time 100ms local ticks. J/K/L/Space for attack/heavy/guard/dodge. No batch turns. Old headless scene combat is retained solely for legacy regression. No claim of full spatial PvP, equipment, detailed injuries or release readiness.

@@ -61,14 +61,23 @@ def main():
             assert client.hunt_event_cursor==len(client.world.life_events)
             client.world.advance_time(1200-client.world.minute)
             client.position=(5,14)
+            import spatial_combat as spatial
+            client.scene()
+            cs=spatial.state(client.world)
+            cs["positions"][client.actor]=[5,14]
+            cs["beast"]=[6,14]
+            cs["ready"]["beast"]=100
             client.refresh(); root.update()
             assert client.hero.location==WILD
             assert client.hunt_bar.winfo_manager()
             assert "棘脊獵獸" in client.hunt_status.cget("text")
             assert client.hunt_buttons["hunt_strike"].cget("state")=="normal"
             client.hunt_buttons["hunt_strike"].invoke()
-            assert client.actor in hunt.state(client.world)["strikes"]
-            client.advance_local(client.last_clock+5)
+            assert client.actor in cs["pending"]
+            before=hunt.state(client.world)["beast_hp"]
+            for _ in range(4):spatial.tick(client.world,client.actor)
+            assert hunt.state(client.world)["beast_hp"]<before
+            client.advance_local(client.last_clock+1)
             assert client.hunt_event_cursor==len(client.world.life_events)
             assert any("命中棘脊獵獸" in line for line in client.journal)
             # Reload an actual world save and ensure the cursor is tied to that world.

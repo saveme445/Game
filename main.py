@@ -5,6 +5,7 @@ import alpha_story
 import opportunities as opp
 import night_world as night
 import hunt
+import spatial_combat as spatial
 import storage
 import json
 from player_progress import STEPS,quest_index,advance_quest,chat_row,pair_history,chat_text
@@ -101,7 +102,7 @@ class GameClient:
         win=self.popup("問題回報")
         self.label(win,"問題回報",20,GOLD).pack(pady=8)
         self.label(win,"回報包含遊戲對話與 AI 紀錄。只有按送出才會傳到私人回報庫。",11,MUTED,wraplength=560).pack(pady=5)
-        entry=tk.Text(win,height=5,bg=BG,fg=INK,insertbackground=GOLD,font=(FONT,12),wrap="word")
+        entry=tk.Text(win,height=5,bg=BG,fg=INK,insertbackground=GOLD,font=(FONT,14),wrap="word")
         entry.pack(fill="x",padx=12,pady=8)
         feedback=self.label(win,"",11,GOLD,wraplength=560); feedback.pack(pady=6)
         def export(send=False):
@@ -154,10 +155,10 @@ class GameClient:
         return tk.Button(parent,text=text,command=command,bg=GOLD if primary else PANEL,
                          fg=BG if primary else INK,activebackground="#bda778" if primary else LINE,
                          activeforeground=BG if primary else INK,relief="flat",bd=0,
-                         padx=18,pady=9,font=(FONT,11,"bold" if primary else "normal"),cursor="hand2")
+                         padx=12,pady=7,font=(FONT,13,"bold" if primary else "normal"),cursor="hand2")
 
     def label(self,parent,text="",size=11,color=INK,bg=PANEL,**kw):
-        return tk.Label(parent,text=text,font=(FONT,size),fg=color,bg=bg,**kw)
+        return tk.Label(parent,text=text,font=(FONT,max(12,size+1)),fg=color,bg=bg,**kw)
 
     def menu(self):
         self.running=False
@@ -206,6 +207,7 @@ class GameClient:
     def new_alpha_game(self):
         self.new_serf_game()
         alpha_story.enable_extended(self.world)
+        spatial.enable(self.world)
         self.guide_visible.set(True)
         self.refresh()
         win=self.popup("故事序章")
@@ -231,6 +233,9 @@ class GameClient:
     def open_world(self,world,new=False):
         self.generation+=1
         self.session=ObserverSession(world)
+        spatial.enable(world)
+        self.last_combat_tick=time.monotonic()
+        self.combat_facing=None
         world.realtime=True
         world.enable_living(new=new)
         self.npc_positions={}
@@ -258,6 +263,8 @@ class GameClient:
         elif new: seed_existing_crops(world)
         self.manor_cursor=len(manor.state(world)["history"]) if manor.state(world) else 0
         self.position=spawn_for(world,self.actor)
+        if spatial.state(world) and self.actor in spatial.state(world)["positions"]:
+            self.position=tuple(spatial.state(world)["positions"][self.actor])
         self.running=self.enable_ai.get() and self.autostart
         self.clear()
         self.build_game()
@@ -325,8 +332,8 @@ class GameClient:
         self.hunt_status=self.label(self.hunt_bar,"",11,GOLD,wraplength=550,justify="left")
         self.hunt_status.pack(side="left",fill="x",expand=True)
         self.hunt_buttons={}
-        for v,label in (("hunt_strike","攻擊"),("hunt_heavy","重擊"),("guard","防禦"),("hunt_evade","閃避")):
-            b=self.button(self.hunt_bar,label,lambda a=v:self.act({"action":a}))
+        for v,label in (("hunt_strike","J 攻擊"),("hunt_heavy","K 重擊"),("guard","L 防禦"),("hunt_evade","空白 閃避")):
+            b=self.button(self.hunt_bar,label,lambda a=v:self.combat_input(a))
             b.pack(side="left",padx=2); self.hunt_buttons[v]=b
         self.refresh()
         self.root.after_idle(self.refresh)
@@ -341,6 +348,10 @@ class GameClient:
                 if old is None or old[0]!=self.hero.location:
                     old=(self.hero.location,s["people"][cid]); self.npc_positions[cid]=old
                 s["people"][cid]=old[1]
+        if self.hero.location==WILD and spatial.active(self.world):
+            spatial.ensure(self.world,s["people"])
+            s["people"]={cid:tuple(p) for cid,p in spatial.state(self.world)["positions"].items()}
+            if self.actor in s["people"]:self.position=s["people"][self.actor]
         return s
 
     def choices(self):
@@ -350,7 +361,7 @@ class GameClient:
         if not hasattr(self,"canvas") or not self.canvas.winfo_exists(): return
         c=self.hero
         self.time_label.config(text=dl.time_label(self.world.minute)+"  |  "+("村落廣場" if c.location==HOME and self.world.settlement is not None else PLACES[c.location]))
-        self.clock_hint.config(text=f"時間 ×{self.clock_speed.get()} · {24/self.clock_speed.get():g} 分/日")
+        self.clock_hint.config(text="戰鬥中｜時間 ×1" if spatial.active(self.world) and c.location==WILD else f"時間 ×{self.clock_speed.get()} · {24/self.clock_speed.get():g} 分/日")
         self.refresh_guide()
         h=hunt.view(self.world,self.actor)
         if self.conversation and self.conversation["window"].winfo_exists():
@@ -365,7 +376,7 @@ class GameClient:
             self.hunt_status.config(text=f"{h['beast_name'] or '追捕'}｜距黎明 {remaining//60}h {remaining%60}m"+warning+queued)
             awake=self.world.current_activity(self.actor)=="awake"
             for v,b in self.hunt_buttons.items():
-                legal=awake and (h["can_evade"] if v=="hunt_evade" else c.stamina>=2 if v=="guard" else h["danger"] and h["strike_ready"] and c.stamina>=(14 if v=="hunt_heavy" else 8))
+                legal=spatial.available(self.world,self.actor,v) if spatial.state(self.world) else awake and (h["can_evade"] if v=="hunt_evade" else c.stamina>=2 if v=="guard" else h["danger"] and h["strike_ready"] and c.stamina>=(14 if v=="hunt_heavy" else 8))
                 b.config(state="normal" if legal else "disabled")
         elif self.hunt_bar.winfo_manager(): self.hunt_bar.pack_forget()
         activity=self.world.current_activity(self.actor)
@@ -467,7 +478,7 @@ class GameClient:
         self.button(win,"返回",self.close_panel).pack(side="bottom",pady=8)
         frame=tk.Frame(win,bg=PANEL); frame.pack(fill="both",expand=True,padx=12,pady=8)
         bar=tk.Scrollbar(frame); bar.pack(side="right",fill="y")
-        self.chat_box=tk.Text(frame,bg=BG,fg=INK,wrap="word",font=(FONT,12),relief="flat",yscrollcommand=bar.set)
+        self.chat_box=tk.Text(frame,bg=BG,fg=INK,wrap="word",font=(FONT,14),relief="flat",yscrollcommand=bar.set)
         self.chat_box.pack(side="left",fill="both",expand=True)
         bar.config(command=self.chat_box.yview)
         self.render_chat(self.chat_box,self.chat_log)
@@ -499,7 +510,7 @@ class GameClient:
         def poly(points,col):
             cv.create_polygon(*[v for x,y in points for v in (ox+x*size,oy+y*size)],fill=lit(col),outline="")
         def txt(x,y,t,col=INK,fs=.36):
-            cv.create_text(ox+x*size,oy+y*size,text=t,fill=col,font=(FONT,max(9,int(size*fs)),"bold"))
+            cv.create_text(ox+x*size,oy+y*size,text=t,fill=col,font=(FONT,max(12,int(size*fs)),"bold"))
         form=night.form(self.world) if self.hero.location==WILD else None
         rect(0,0,WIDTH,HEIGHT,night.COLORS[form][0] if form else "#64845c" if outdoor else "#a58b68")
         for y in range(HEIGHT):
@@ -567,6 +578,31 @@ class GameClient:
                 rect(x+.14,y+.15,x+.86,y+.3,"#d4c4a6")
                 txt(x+.5,y+.58,o["label"][:2])
             if oid==self.selected: rect(x-.06,y-.06,x+1.06,y+1.06,"","#f7de9b")
+        cs=spatial.state(self.world) if self.hero.location==WILD else None
+        if cs and cs["beast"] is not None and (spatial.active(self.world) or hunt.state(self.world)["beast_hp"]<=0):
+            x,y=cs["beast"]
+            swing=cs["swing"]
+            if swing:
+                tx,ty=swing["tile"]
+                cv.create_rectangle(ox+tx*size,oy+ty*size,ox+(tx+1)*size,oy+(ty+1)*size,fill="#6d3028",outline="#ff996c",width=3)
+                txt(tx+.5,ty+.5,"!", "#ffe2a8",.7)
+            dead=hunt.state(self.world)["beast_hp"]<=0
+            # Original procedural placeholder; no borrowed image.
+            if dead:
+                poly([(x-.1,y+.65),(x+.2,y+.28),(x+1.15,y+.52),(x+1.35,y+.85),(x+.1,y+.9)],"#5a5757")
+                txt(x+.5,y-.3,"獵獸屍體",MUTED,.42)
+            else:
+                poly([(x-.35,y+.65),(x-.1,y+.27),(x+.2,y+.12),(x+.95,y+.23),(x+1.3,y+.48),(x+1.15,y+.8),(x+.25,y+.82)],"#657779")
+                for off in (.1,.35,.6,.85):
+                    poly([(x+off,y+.3),(x+off+.12,y-.17),(x+off+.25,y+.31)],"#c3c8b9")
+                rect(x+.03,y+.7,x+.23,y+1,"#45575a");rect(x+.83,y+.7,x+1.02,y+1,"#45575a")
+                cv.create_oval(ox+(x+1.03)*size,oy+(y+.38)*size,ox+(x+1.14)*size,oy+(y+.49)*size,fill="#ffb359",outline="")
+                txt(x+.5,y-.55,"棘脊獵獸", "#ffcfad",.48)
+                txt(x+.5,y-1.05,"準備撲擊" if swing else "追擊中" if cs["target"] else "徘徊", "#ffb58a",.4)
+            for cid,p in cs["corpses"].items():
+                px,py=p;rect(px+.1,py+.35,px+.9,py+.75,"#635456")
+                txt(px+.5,py-.1,self.world.characters[cid].name+"・倒下",MUTED,.35)
+            if "beast" in cs["flash"]:txt(x+.5,y-1.5,cs["flash"]["beast"]["text"],"#ffcfad",.58)
         for i,(cid,(x,y)) in enumerate(s["people"].items()):
             col=GOLD if cid==self.actor else COLORS[i%len(COLORS)]
             rect(x+.12,y+.83,x+.88,y+.99,"#415e42")
@@ -576,6 +612,10 @@ class GameClient:
             rect(x+.26,y+.03,x+.74,y+.15,"#514638")
             rect(x+.37,y+.22,x+.41,y+.27,"#343636"); rect(x+.59,y+.22,x+.63,y+.27,"#343636")
             txt(x+.5,y-.2,self.world.characters[cid].name,GOLD if cid==self.actor else INK,.34)
+            if cs:
+                if cid in cs["pending"]:rect(x-.1,y-.1,x+1.1,y+1.1,"","#f4cd7a")
+                if cs["guard"].get(cid,0)>cs["tick"]:rect(x-.1,y-.1,x+1.1,y+1.1,"","#78d9ed")
+                if cid in cs["flash"]:txt(x+.5,y-.9,cs["flash"][cid]["text"],"#ffd5bb",.55)
             rest_state=self.world.current_activity(cid)
             activity={"sleep":"睡眠中","relax":"休息中","labor":"服勞役中"}.get(rest_state,"")
             if not activity and cid!=self.actor:
@@ -617,7 +657,22 @@ class GameClient:
                 else: self.draw()
                 return
 
+    def combat_input(self,verb):
+        if spatial.active(self.world) and self.hero.location==WILD:
+            self.scene()
+            ok=spatial.action(self.world,self.actor,verb,self.combat_facing if verb=="hunt_evade" else None)
+            if ok:self.refresh()
+            if self.overlay is None:self.canvas.focus_set()
+            return ok
+        return self.act({"action":verb})
+
     def move_player(self,direction):
+        if self.hero.location==WILD and spatial.active(self.world):
+            self.scene()
+            self.combat_facing={"up":(0,-1),"down":(0,1),"left":(-1,0),"right":(1,0)}[direction]
+            spatial.move(self.world,self.actor,*self.combat_facing)
+            self.position=tuple(spatial.state(self.world)["positions"][self.actor])
+            self.draw();return
         old=self.position
         target,yielding=player_step(self.world,self.scene(),self.actor,old,direction)
         for cid in yielding:
@@ -642,6 +697,8 @@ class GameClient:
         if k in dirs and self.hero.hp>0:
             if self.world.current_activity(self.actor)!="awake": self.rest_or_wake()
             self.move_player(dirs[k])
+        elif k in ("j","k","l","space") and spatial.active(self.world) and self.hero.location==WILD:
+            self.combat_input({"j":"hunt_strike","k":"hunt_heavy","l":"guard","space":"hunt_evade"}[k])
         elif k=="e": self.interact()
         elif k=="f": self.act({"action":"eat"})
         elif k=="r": self.rest_or_wake()
@@ -917,13 +974,13 @@ class GameClient:
         self.label(win,f"背包負荷 {data['load']:.1f} / {data['capacity']:.1f}",16,GOLD).pack(pady=6)
         self.label(win,"｜".join(f"{PLACES[p['location']]} {p['used']:.1f}/{p.get('capacity',data['room_capacity'])}"+("（此處）" if p["local"] else "") for p in data["locations"]),11).pack(pady=4)
         rows=[]
-        lb=tk.Listbox(win,height=8,bg=BG,fg=INK,font=(FONT,11)); lb.pack(fill="both",expand=True,padx=12,pady=6)
+        lb=tk.Listbox(win,height=8,bg=BG,fg=INK,font=(FONT,13)); lb.pack(fill="both",expand=True,padx=12,pady=6)
         for o in self.world.observe(self.actor)["carried_objects"]:
             rows.append(("carried",o["id"])); lb.insert("end","背包｜"+ITEM_NAMES.get(o["kind"],o["kind"])+"  "+o["id"]+("｜上方有個記號：「"+o["mark"]+"」" if o.get("mark") else "｜無標記"))
         for o in data["local_stored"]:
             rows.append(("stored",o["id"])); lb.insert("end","此處倉儲｜"+ITEM_NAMES.get(o["kind"],o["kind"])+"  "+o["id"]+("｜上方有個記號：「"+o["mark"]+"」" if o.get("mark") else "｜無標記"))
         self.label(win,f"運送中：{len(data['in_transit'])} 件；寄送費1錢幣／件，途中可能遺失。",11,wraplength=490).pack(pady=4)
-        mark_entry=tk.Entry(win,font=(FONT,11)); mark_entry.pack(fill="x",padx=12)
+        mark_entry=tk.Entry(win,font=(FONT,13)); mark_entry.pack(fill="x",padx=12)
         mark_entry.insert(0,"△")
         def perform(v,dest=None):
             sel=lb.curselection()
@@ -1152,7 +1209,7 @@ class GameClient:
     def show_journal(self):
         win=self.popup("我的日誌")
         self.label(win,"我的日誌",19,GOLD).pack(pady=12)
-        box=tk.Text(win,bg=BG,fg=INK,wrap="word",font=(FONT,11),relief="flat")
+        box=tk.Text(win,bg=BG,fg=INK,wrap="word",font=(FONT,13),relief="flat")
         box.pack(fill="both",expand=True,padx=15,pady=10)
         lines=list(self.journal[-100:])
         m=manor.state(self.world)
@@ -1173,9 +1230,9 @@ class GameClient:
         self.interaction_target=target
         self.npc_plans.pop(target,None)
         self.label(win,self.world.characters[target].name,21,GOLD).pack(pady=15)
-        box=tk.Text(win,bg=BG,fg=INK,wrap="word",font=(FONT,12),relief="flat",state="disabled")
+        box=tk.Text(win,bg=BG,fg=INK,wrap="word",font=(FONT,14),relief="flat",state="disabled")
         status=self.label(win,"想說什麼？",10,MUTED)
-        entry=tk.Entry(win,bg=BG,fg=INK,insertbackground=GOLD,font=(FONT,12),relief="flat")
+        entry=tk.Entry(win,bg=BG,fg=INK,insertbackground=GOLD,font=(FONT,14),relief="flat")
         entry.configure(takefocus=True)
         conversation={"window":win,"target":target,"box":box,"status":status,"entry":entry}
         self.conversation=conversation
@@ -1221,7 +1278,7 @@ class GameClient:
         win=self.popup("設定")
         self.label(win,"遊戲設定",20,GOLD).pack(pady=20)
         tk.Checkbutton(win,text="NPC 自主運行",variable=self.enable_ai,bg=PANEL,fg=INK,selectcolor=BG,activebackground=PANEL,
-                       activeforeground=INK,font=(FONT,12)).pack(pady=10)
+                       activeforeground=INK,font=(FONT,14)).pack(pady=10)
         self.label(win,"遊戲時間速度",11,MUTED).pack(pady=4)
         speeds=tk.Frame(win,bg=PANEL); speeds.pack(pady=4)
         for n in (1,3,6):
@@ -1231,7 +1288,7 @@ class GameClient:
         for n in (1,2):
             tk.Radiobutton(workers,text=str(n),variable=self.worker_limit,value=n,bg=PANEL,fg=INK,selectcolor=BG,activebackground=PANEL,activeforeground=INK).pack(side="left",padx=8)
         self.label(win,"本地 Ollama 模型（basic 為無模型基礎模式）",11,MUTED).pack(pady=6)
-        tk.Entry(win,textvariable=self.model,bg=BG,fg=INK,insertbackground=GOLD,font=(FONT,12)).pack(padx=25,fill="x",ipady=5)
+        tk.Entry(win,textvariable=self.model,bg=BG,fg=INK,insertbackground=GOLD,font=(FONT,14)).pack(padx=25,fill="x",ipady=5)
         def apply():
             self.running=bool(self.session and self.enable_ai.get())
             self.close_panel()
@@ -1311,6 +1368,7 @@ class GameClient:
             for _ in self.world.characters:
                 cid=priority.pop(0) if priority else session.next_actor(self.actor)
                 if cid is not None and manor.steward_on_duty(self.world) and cid==manor.state(self.world)["steward"]: continue
+                if cid is not None and spatial.active(self.world) and self.world.characters[cid].location==WILD:continue
                 if cid is not None and cid!=reserved and cid not in self.inflight and cid not in self.npc_plans and self.actor_ready.get(cid,0)<=self.world.minute and self.world.current_activity(cid)=="awake":
                     actor=cid; break
             if actor is None: return
@@ -1362,7 +1420,8 @@ class GameClient:
             # Do not jump hours after sleep or window suspension.
             old=self.hero.location
             h=hunt.view(self.world,self.actor)
-            self.world.advance_time(dl.elapsed_minutes(elapsed,self.clock_speed.get()))
+            speed=1 if spatial.active(self.world) and self.hero.location==WILD else self.clock_speed.get()
+            self.world.advance_time(dl.elapsed_minutes(elapsed,speed))
             for ev in self.world.life_events[self.hunt_event_cursor:]:
                 kind=ev.get("type")
                 if ev.get("actor")==self.actor and kind=="beast_encounter":
@@ -1387,6 +1446,16 @@ class GameClient:
                 self.notice("狩獵開始，你被驅逐到荒野。黎明前無法返回。")
             self.last_clock+=elapsed
             self.refresh()
+        if spatial.active(self.world):
+            if self.hero.location==WILD:self.scene()
+            else:spatial.ensure(self.world)
+            if now-self.last_combat_tick>=spatial.TICK_SECONDS:
+                # Bound catch-up: never punish a player with a burst of invisible attacks after a stall.
+                self.last_combat_tick=now
+                spatial.tick(self.world,self.actor)
+                if self.hero.location==WILD:
+                    self.refresh()
+        else:self.last_combat_tick=now
         if now-self.last_walk<.22: return
         self.last_walk=now
         self.run_estate()
@@ -1394,7 +1463,7 @@ class GameClient:
         reserved=self.reserved_actor()
         for cid,plan in list(self.npc_plans.items()):
             c=self.world.characters[cid]
-            if c.hp<=0 or cid==reserved or (manor.steward_on_duty(self.world) and cid==manor.state(self.world)["steward"]):
+            if c.hp<=0 or cid==reserved or (spatial.active(self.world) and c.location==WILD) or (manor.steward_on_duty(self.world) and cid==manor.state(self.world)["steward"]):
                 self.npc_plans.pop(cid,None); continue
             action=plan["action"]
             if c.location==self.hero.location:

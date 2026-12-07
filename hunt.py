@@ -102,6 +102,16 @@ def update(w):
 def encounter(w):
     s=state(w)
     if not s or s["phase"]!="active": return
+    if "spatial" in s:
+        # The interactive client drives real-time hits. Do not also apply invisible scene damage.
+        if w.minute>=s["start"]+30:s["pursuit_resolved"]=True
+        warrior=s["warrior"]
+        if night.form(w) and warrior and w.minute>=s["start"]+180 and w.minute<s["start"]+270 and not s["cargo_departed"]:
+            c=w.characters[warrior]
+            cargo=[o["id"] for o in w.objects.values() if o["kind"]=="food" and o["owner"]==warrior and o["state"]=="carried"][:3]
+            if c.hp>0 and c.location in (HOME,WILD) and c.stamina>=5 and cargo:
+                s["cargo"]=cargo;s["cargo_departed"]=True;c.location=WILD;c.stamina-=5;interrupt(w.daily[warrior],w.minute)
+        return
     if not s["pursuit_resolved"] and w.minute>=s["start"]+30:
         s["pursuit_resolved"]=True
         # A bounded fictional pressure event before the transformation, not spatial pathfinding.
@@ -154,6 +164,10 @@ def encounter(w):
 def perform(w,cid,a):
     if a.get("action") not in ("hunt_evade","hunt_strike","hunt_heavy"): return None
     s=state(w); c=w.characters[cid]
+    if s and "spatial" in s:
+        import spatial_combat as spatial
+        ok=spatial.action(w,cid,a["action"])
+        return {"ok":ok,"message":"Combat action" if ok else "Combat action unavailable","minutes":0}
     def r(ok,msg,**kw): return {"ok":ok,"message":msg,"minutes":5 if ok else 0,**kw}
     if not s or not (view(w,cid)["danger"] or (a["action"]=="hunt_evade" and view(w,cid)["pursued"])): return r(False,"No local beast threat")
     if a["action"]=="hunt_evade":
@@ -194,3 +208,7 @@ def validate(w,s):
 
     s.setdefault("strike_styles",{})
     if not isinstance(s["strike_styles"],dict) or not set(s["strike_styles"])<=set(s["strikes"]) or any(v not in combat.ATTACKS for v in s["strike_styles"].values()):raise ValueError("Invalid attack style")
+
+    if "spatial" in s:
+        import spatial_combat
+        spatial_combat.validate(w,s["spatial"])
