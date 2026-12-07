@@ -32,3 +32,15 @@ class OpsTests(unittest.TestCase):
             p=Path(d);(p/"VERSION").write_text("old",encoding="utf-8")
             self.assertFalse(check(p,lambda:{"schema":1,"version":"new"})["same"])
             self.assertEqual((p/"VERSION").read_text(encoding="utf-8"),"old")
+    def test_verified_staging(self):
+        import hashlib,io,tempfile
+        from pathlib import Path
+        from update_check import stage,NAMES
+        data=b"sample archive"
+        m={"tag":"combat-lab-test","assets":{"portable":{"name":NAMES["portable"],"size":len(data),"sha256":hashlib.sha256(data).hexdigest()}}}
+        with tempfile.TemporaryDirectory() as d:
+            target=stage(m,"portable",d,lambda url,timeout:io.BytesIO(data))
+            self.assertEqual(target.read_bytes(),data)
+            with self.assertRaises(ValueError):stage(m,"portable",d,lambda url,timeout:io.BytesIO(b"x"*len(data)))
+            self.assertEqual(target.read_bytes(),data)
+            self.assertEqual(list(Path(d).rglob("*.part")),[])

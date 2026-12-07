@@ -47,9 +47,18 @@ def main():
     data.mkdir(parents=True,exist_ok=True)
     if a.configure:return configure(data)
     if a.check_update:
-        from update_check import check
-        try:check(root);return 0
-        except (OSError,ValueError) as exc:print("Update check unavailable. Visit https://saveme445.github.io/Game/playtest.html");return 1
+        from update_check import check,stage
+        try:
+            result=check(root)
+            if result["same"]:print("The published version matches this installation.");return 0
+            print("Versions differ. Download the published version only if you want it; it may be older than this build.")
+            try:answer=input("Download and verify official package? [y/N] ").strip().lower()
+            except EOFError:answer=""
+            if answer=="y":
+                path=stage(result["manifest"],"portable" if (root/"portable.flag").is_file() else "setup",data/"Updates")
+                print("Verified package:",path);print("Close the game, back up saves and install manually. No files were replaced.")
+            return 0
+        except (OSError,ValueError) as exc:print("Update check/download failed. Visit https://saveme445.github.io/Game/playtest.html");return 1
     feedback=False
     if a.feedback:
         print("Collect anonymous game statistics locally for this session only. No upload, names, dialogue, device IDs or saves. Review the JSON in Feedback and share it manually if desired.")

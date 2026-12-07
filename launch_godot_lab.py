@@ -48,6 +48,9 @@ def run(godot,log_root,smoke=False,headless=False,model="basic",chapter_replay=F
             client=subprocess.Popen(args,cwd=ROOT,env=env)
             # Unlike invoking a Windows GUI exe with &, Popen.wait owns its actual lifetime.
             result=client.wait(timeout=270 if chapter_replay else 60 if smoke else None)
+            if feedback and not smoke and not chapter_replay and bridge.poll() is None:
+                try:bridge.wait(timeout=3)
+                except subprocess.TimeoutExpired:pass
             if result:raise RuntimeError(f"Godot exited {result}")
             if smoke:
                 log=run_dir/"godot.log"
