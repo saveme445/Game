@@ -5,6 +5,7 @@ import alpha_story
 import opportunities as opp
 import night_world as night
 import hunt
+import storage
 import json
 from player_progress import STEPS,quest_index,advance_quest,chat_row,pair_history,chat_text
 from datetime import datetime
@@ -338,6 +339,8 @@ class GameClient:
         self.time_label.config(text=dl.time_label(self.world.minute)+"  |  "+("村落廣場" if c.location==HOME and self.world.settlement is not None else PLACES[c.location]))
         self.clock_hint.config(text=f"時間 ×{self.clock_speed.get()} · {24/self.clock_speed.get():g} 分/日")
         self.refresh_guide()
+        h=hunt.view(self.world,self.actor)
+        if h and h.get("incoming"): self.notice("感知警告：魔獸正準備攻擊你。")
         activity=self.world.current_activity(self.actor)
         self.rest_button.config(text="R  中斷勞役" if activity=="labor" else "R  結束休息" if activity!="awake" else "R  休息")
         self.chat_preview.config(text=chat_text(self.chat_log[-1]) if self.chat_log else "尚無對話")
@@ -842,6 +845,33 @@ class GameClient:
         e=self.act({"action":"learn_night","target":target})
         if e and e["ok"]: self.close_panel()
 
+    def storage_panel(self):
+        win=self.popup("物品與倉儲")
+        data=storage.view(self.world,self.actor)
+        if not data: return
+        self.label(win,f"背包負荷 {data['load']:.1f} / {data['capacity']:.1f}",16,GOLD).pack(pady=6)
+        self.label(win,"｜".join(f"{PLACES[p['location']]} {p['used']:.1f}/{data['room_capacity']}"+("（此處）" if p["local"] else "") for p in data["locations"]),11).pack(pady=4)
+        rows=[]
+        lb=tk.Listbox(win,height=8,bg=BG,fg=INK,font=(FONT,11)); lb.pack(fill="both",expand=True,padx=12,pady=6)
+        for o in self.world.observe(self.actor)["carried_objects"]:
+            rows.append(("carried",o["id"])); lb.insert("end","背包｜"+ITEM_NAMES.get(o["kind"],o["kind"])+"  "+o["id"])
+        for o in data["local_stored"]:
+            rows.append(("stored",o["id"])); lb.insert("end","此處倉儲｜"+ITEM_NAMES.get(o["kind"],o["kind"])+"  "+o["id"])
+        self.label(win,f"運送中：{len(data['in_transit'])} 件；寄送費1錢幣／件，途中可能遺失。",11,wraplength=490).pack(pady=4)
+        def perform(v,dest=None):
+            sel=lb.curselection()
+            if not sel: return
+            action={"action":v,"object_id":rows[sel[0]][1]}
+            if dest: action["destination"]=dest
+            e=self.act(action)
+            if e and e["ok"]: self.storage_panel()
+        self.button(win,"存放選取物品",lambda:perform("store_item")).pack(pady=3)
+        self.button(win,"取出選取物品",lambda:perform("withdraw_item")).pack(pady=3)
+        for p in data["locations"]:
+            if not p["local"] and any(x["local"] for x in data["locations"]):
+                self.button(win,"寄送至 "+PLACES[p["location"]],lambda dest=p["location"]:perform("ship_item",dest)).pack(pady=3)
+        self.button(win,"返回",self.close_panel).pack(pady=4)
+
     def night_panel(self):
         win=self.popup("異變世界・生存技術")
         n=night.view(self.world,self.actor); h=hunt.view(self.world,self.actor)
@@ -857,7 +887,8 @@ class GameClient:
             self.label(win,"附近有魔獸活動，強度不明。" if h["danger"] else "追捕尚未結束，尋找掩護。",13,GOLD).pack(pady=6)
             self.button(win,"閃避／尋找掩護",lambda:perform("hunt_evade"),True).pack(pady=5)
             self.button(win,"防禦",lambda:perform("guard")).pack(pady=5)
-            if h["danger"]: self.button(win,"攻擊魔獸",lambda:perform("hunt_strike")).pack(pady=5)
+            if h.get("incoming"): self.label(win,"察覺魔獸正在準備攻擊你！",13,RED).pack(pady=3)
+            if h["danger"]: self.button(win,"準備攻擊魔獸",lambda:perform("hunt_strike")).pack(pady=5)
         self.button(win,"返回",self.close_panel).pack(pady=8)
 
     def return_parcel(self,target):
@@ -1041,6 +1072,7 @@ class GameClient:
         p=opp.state(self.world)
         if p and p["carrier"]==self.actor:
             self.button(win,"查看持有的糧袋",self.parcel_panel,True).pack(pady=4)
+        if storage.state(self.world): self.button(win,"背包容量／倉儲與寄送",self.storage_panel,True).pack(pady=4)
         if night.state(self.world): self.button(win,"異變知識與生存技術",self.night_panel,True).pack(pady=4)
         self.button(win,"吃一份食物",lambda:(self.act({"action":"eat"}),self.close_panel()),True).pack(pady=15)
         self.button(win,"返回",self.close_panel).pack(pady=4)
