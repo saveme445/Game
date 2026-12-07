@@ -235,9 +235,9 @@ func build_lobby():
 	column.add_child(monster_picker)
 	var ai_row=HBoxContainer.new()
 	column.add_child(ai_row)
-	var policy_ids=["baseline","classic","bt","utility","tuned:advanced"]
-	var policy_names=["基準","經典","行為樹","職業","進階實驗"]
-	var descriptions=["固定規則：舊版對照，不含新戰術評分","經典：反應優先序與武器專技","行為樹：狀態黑板、搜索、防禦及位置查詢","職業：職業專技與術式效用評分，尚非正式學習模型","進階實驗：承諾戰技與速攻施法候選，非高手認證"]
+	var policy_ids=["baseline","classic","bt","utility","tuned:advanced","tuned:disciplined"]
+	var policy_names=["基準","經典","行為樹","職業","進階實驗","節制實驗"]
+	var descriptions=["固定規則：舊版對照，不含新戰術評分","經典：反應優先序與武器專技","行為樹：狀態黑板、搜索、防禦及位置查詢","職業：職業專技與術式效用評分，尚非正式學習模型","進階實驗：承諾戰技與速攻施法候選，非高手認證","節制實驗：只在破綻時承諾，嘗試區域陣"]
 	for setting in [["lab_policy","PvE",policy_ids,policy_names],["duel_policy_a","PvP A",policy_ids,policy_names],["duel_policy_b","PvP B",policy_ids,policy_names],["duel_self","A 職業",["vanguard","skirmisher","arcanist","spellblade","archer","sniper","lancer"],["重裝","游擊","魔術","魔劍","弓手","狙擊","槍士"]],["duel_opponent","B 職業",["vanguard","skirmisher","arcanist","spellblade","archer","sniper","lancer"],["重裝","游擊","魔術","魔劍","弓手","狙擊","槍士"]]]:
 		var label=Label.new();label.text=setting[1];ai_row.add_child(label)
 		var picker=OptionButton.new();picker.size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -410,6 +410,12 @@ func show_combo_panel():
 				send_command({"action":"magic_fusion","spell":recipe["id"]})
 				close_chapter_panel())
 			chapter_list.add_child(use)
+			if not snapshot.get("chapter",false) and recipe["id"] in ["ice_floor","fire_fan"]:
+				for size in [5,9]:
+					var area_button=Button.new()
+					area_button.text="%s｜%d×%d 區域陣" % [recipe["name"],size,size]
+					area_button.pressed.connect(func():send_command({"action":"magic_mode","spell":recipe["id"],"mode":"normal","size":size});close_chapter_panel())
+					chapter_list.add_child(area_button)
 	var options:Array=snapshot.get("combo_options",[])
 	if not snapshot.get("chapter",false) and not options.is_empty():
 		var mode_spell=OptionButton.new();var mode_pick=OptionButton.new();var size_pick=OptionButton.new()
@@ -1398,7 +1404,7 @@ func _draw():
 		var age=(float(snapshot["tick"])-float(event["tick"]))*0.1
 		if not snapshot.get("observer_paused",false):age+=minf(.1,clock-last_snapshot_at)
 		fx.event(self,event,tile(event["origin"]),age,CELL,Vector2(view_origin))
-		var reward_labels={"perfect_guard":"完美格擋","block":"格擋","perfect_dodge":"極限閃避","backstab":"背襲","armor_break":"破甲","commit_hit":"承諾戰技命中","commit_release":"戰技完成","commit_fail":"戰技中斷","silent_cast":"無詠唱","defeat":"擊倒"}
+		var reward_labels={"perfect_guard":"完美格擋","block":"格擋","perfect_dodge":"極限閃避","backstab":"背襲","armor_break":"破甲","commit_hit":"承諾戰技命中","commit_release":"戰技完成","commit_fail":"戰技中斷","silent_cast":"無詠唱","area_cast":"區域魔法","defeat":"擊倒"}
 		if reward_labels.has(event["kind"]) and age<.8:
 			var col=Color("#7de6f5") if event["kind"] in ["perfect_guard","block","perfect_dodge"] else Color("#ffdb85")
 			draw_combat_label(tile(event["origin"]),reward_labels[event["kind"]],col,-45-age*18)

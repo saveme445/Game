@@ -1,0 +1,25 @@
+name: Disciplined AI and area magic balance
+on:
+  push:
+    branches: ['dev/alpha11-combat-mastery']
+permissions:
+  contents: read
+jobs:
+  train:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [pve,pvp]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest -v test_area_cast test_showcase test_cast_modes test_combat_replay
+      - run: python showcase_trials.py --mode ${{ matrix.mode }} --out mastery --candidate tuned:disciplined
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mastery-${{ matrix.mode }}
+          path: mastery/

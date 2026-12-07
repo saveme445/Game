@@ -33,7 +33,7 @@ def apply(v,lanes,note,style):
     if kit=="greatsword" and v.get("beast_armor",0)==0:options=options[::-1]
     if kit=="dagger" and not v.get("beast_open"):options=options[::-1]
     if kit=="spear" and not swing:options=options[::-1]
-    if kit=="spear" and v.get("tuning")=="advanced" and d>=3:options.insert(0,"spear_lunge")
+    if kit=="spear" and v.get("tuning") in ("advanced","disciplined") and d>=3:options.insert(0,"spear_lunge")
     if kit=="staff" and swing:options=options[::-1]
     from tactical_profiles import weights
     preference=weights(v)["physical"]

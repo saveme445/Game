@@ -225,14 +225,18 @@ def tick(w,s):
         cast=m["casting"].get(cid)
         if cast and cast.get("anchor"):
             import cast_modes
-            if list(s["positions"][cid])!=cast["anchor"] or cast_modes.footprint(w,s,cid) is None:
+            if list(s["positions"][cid])!=cast["anchor"] or cast_modes.footprint(w,s,cid,cast.get("circle_size",5)) is None:
                 interrupted(s,cid);continue
         if cast and t>=cast["due"]:
             m["casting"].pop(cid)
             if "fusion" in cast:
                 key=cast["fusion"]
                 release_cells=presentation.spell_cells(w,s,cid,key)
-                if "research_nodes" in cast:
+                if cast.get("area"):
+                    import cast_modes
+                    release_cells=cast["circle_cells"];ok=cast_modes.resolve_area(w,s,cid,cast)
+                    presentation.emit(s,"area_cast",cid,origin=list(s["positions"][cid]),spell=key,size=cast["circle_size"],cells=release_cells,ok=ok)
+                elif "research_nodes" in cast:
                     import magic_research as research
                     review=research.compile_nodes(cast["research_nodes"],m["known"].get(cid,[]))
                     spec=next((x for x in review["candidates"] if x["id"]==cast["signature"] and x["recipe"]==key),None)

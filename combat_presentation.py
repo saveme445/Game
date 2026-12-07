@@ -43,6 +43,6 @@ def previews(w,s):
     for cid,p in s["pending"].items():
         if cid in s["positions"]:rows.append({"actor":cid,"kind":"physical","due":p["due"],"cells":[list(q) for q in sorted(sc.pending_cells(w,s,cid,p))]})
     for cid,c in m.init(s)["casting"].items():
-        cells={tuple(p) for spell in c.get("linked",[c["spell"]]) for p in spell_cells(w,s,cid,spell)}
+        cells=set(map(tuple,c["circle_cells"])) if c.get("area") else {tuple(p) for spell in c.get("linked",[c["spell"]]) for p in spell_cells(w,s,cid,spell)}
         if cells:rows.append({"actor":cid,"kind":"magic","due":c["due"],"cells":[list(q) for q in sorted(cells)]})
     return rows

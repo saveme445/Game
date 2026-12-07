@@ -20,6 +20,7 @@ def fight(mode,role,other,policy,seed,opening,keep=False,limit=350):
             serial=e.get("serial")
             if serial is not None and serial not in seen:
                 seen.add(serial);events[e["kind"]]+=1
+                if e["kind"].startswith("commit_") and e.get("mode"):events[e["kind"]+":"+e["mode"]]+=1
         if mode=="pve":
             for row in l.decision_log:
                 (actions if row["accepted"] else rejected)[row["command"]["action"]]+=1
@@ -31,7 +32,7 @@ def fight(mode,role,other,policy,seed,opening,keep=False,limit=350):
     result="win" if enemy<=0 and hp>0 else "loss" if hp<=0 else "timeout"
     return dict(role=role,opponent=other,opening=opening,policy=policy,result=result,hp=hp,enemy_hp=enemy,score=(1 if result=="win" else 0 if result=="loss" else .25)+.25*(hp/100-enemy/cap),events=dict(events),actions=dict(actions),rejected=dict(rejected)),tape
 def main():
-    p=argparse.ArgumentParser();p.add_argument("--mode",choices=["pve","pvp"],required=True);p.add_argument("--out",type=Path,required=True);a=p.parse_args();a.out.mkdir(parents=True)
+    p=argparse.ArgumentParser();p.add_argument("--mode",choices=["pve","pvp"],required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--candidate",default="tuned:advanced");a=p.parse_args();a.out.mkdir(parents=True)
     roles=list(pvp_duel.BUILDS);others=list(arena_monsters.PROFILES) if a.mode=="pve" else roles
     summary=Counter();counts=Counter();contexts=[];best=None
     for i,role in enumerate(roles):
@@ -40,11 +41,11 @@ def main():
             opening="long" if role in ("archer","sniper") or (a.mode=="pvp" and other in ("archer","sniper")) else "near"
             seed=100+j
             old,_=fight(a.mode,role,other,"utility",seed,opening)
-            new,tape=fight(a.mode,role,other,"tuned:advanced",seed,opening,True)
+            new,tape=fight(a.mode,role,other,a.candidate,seed,opening,True)
             delta=new["score"]-old["score"];summary["better" if delta>1e-6 else "worse" if delta< -1e-6 else "same"]+=1
             summary["old_wins"]+=old["result"]=="win";summary["new_wins"]+=new["result"]=="win"
             counts.update(new["events"]);contexts.append({"old":old,"new":new,"delta":round(delta,4)})
-            quality=sum(new["events"].get(k,0)*n for k,n in {"commit_hit":15,"perfect_guard":8,"backstab":8,"armor_break":7,"silent_cast":4,"commit_beat":1,"defeat":3}.items())
+            quality=sum(new["events"].get(k,0)*n for k,n in {"commit_hit":15,"perfect_guard":8,"backstab":8,"armor_break":7,"silent_cast":4,"area_cast":10,"commit_beat":1,"defeat":3}.items())
             # Only select natural fights; do not alter positions, health or timing for marketing.
             if best is None or quality>best[0]:best=(quality,new,tape)
             print("SHOW_PAIR "+json.dumps({"role":role,"other":other,"delta":round(delta,4),"events":new["events"]}),flush=True)

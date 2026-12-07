@@ -152,7 +152,7 @@ class Lab:
                 if key not in BUILDS:return False
                 setattr(self,v,key)
             else:
-                if key not in ("baseline","classic","bt","utility","tuned:advanced"):return False
+                if key not in ("baseline","classic","bt","utility","tuned:advanced","tuned:disciplined"):return False
                 setattr(self,{"lab_policy":"tactical_policy","duel_policy_a":"duel_player_policy","duel_policy_b":"duel_opponent_policy"}[v],key)
             return True
         if v=="lab_monster" and self.in_lobby:
@@ -298,7 +298,7 @@ class Lab:
                 if self.tactical_policy in ("utility","classic","bt") or self.tactical_policy.startswith("tuned:"):
                     import ranged_support
                     self.observer_plan,self.observer_note=ranged_support.augment(view,self.observer_plan,self.observer_note)
-                if self.tactical_policy=="tuned:advanced" or view.get("special"):
+                if self.tactical_policy in ("tuned:advanced","tuned:disciplined") or view.get("special"):
                     import advanced_tactics
                     self.observer_plan,self.observer_note=advanced_tactics.plan(view,self.observer_plan,self.observer_note,self.observer)
                 self.decision_log=[]

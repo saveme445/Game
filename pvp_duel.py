@@ -88,7 +88,7 @@ def step(lab):
         if (duel["policies"][cid] in ("utility","classic","bt") or duel["policies"][cid].startswith("tuned:")):
             import ranged_support
             lanes,note=ranged_support.augment(v,lanes,note)
-        if duel["policies"][cid]=="tuned:advanced" or v.get("special"):
+        if duel["policies"][cid] in ("tuned:advanced","tuned:disciplined") or v.get("special"):
             import advanced_tactics
             lanes,note=advanced_tactics.plan(v,lanes,note,style)
         plans[cid]=lanes;duel["notes"][cid]=note

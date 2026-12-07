@@ -113,7 +113,7 @@ func event(canvas:Node2D,e:Dictionary,origin:Vector2,age:float,cell:float,view_o
 		for q in e["cells"]:
 			var p=Vector2(24,86)+(Vector2(q[0]+.5,q[1]+.5)-view_origin)*cell
 			canvas.draw_circle(p,4+age*10,Color(col,.35*(maxf(0,1-age/.8))))
-	elif k=="magic":
+	elif k=="magic" or k=="area_cast":
 		var col=tint(str(e["spell"]))
 		col.a=maxf(0,1-age/.8)
 		var cells:Array=e.get("cells",[])
