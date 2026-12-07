@@ -1,0 +1,75 @@
+name: Corrected combat gallery verification
+on:
+  push:
+    branches: ['ops/verified-combat-gallery']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: master-combat-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          mkdir -p "$HOME/.local/share/fonts"
+          curl -fL --retry 2 --max-time 90 https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/OTF/TraditionalChinese/NotoSansCJKtc-Regular.otf -o "$HOME/.local/share/fonts/NotoSansCJKtc-Regular.otf"
+          fc-cache -f "$HOME/.local/share/fonts"
+          fc-match 'Noto Sans CJK TC'
+          python -m pip install imageio-ffmpeg Pillow
+          curl -fL --retry 2 https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path godot_client --editor --import --quit
+      - run: xvfb-run -a python launch_godot_lab.py --godot /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --logs captures --combat-demo
+      - name: Verify visible battle activity and encode
+        run: |
+          set -euo pipefail
+          FFMPEG=$(python -c 'import imageio_ffmpeg;print(imageio_ffmpeg.get_ffmpeg_exe())')
+          d=$(find captures -type f -name 'pvp-0000.png' -printf '%h\n' | head -n1)
+          test -n "$d"
+          mkdir -p gallery
+          python verify_combat_frames.py "$d" gallery
+          for mode in pvp pve; do
+            "$FFMPEG" -loglevel error -framerate 10 -i "$d/$mode-%04d.png" -vf 'pad=ceil(iw/2)*2:ceil(ih/2)*2' -c:v libx264 -pix_fmt yuv420p -movflags +faststart "gallery/$mode.mp4"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: verified-combat-frames
+          path: gallery/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capture-logs
+          path: captures/**/*.log
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: public
+      - name: Publish only after visible actors and changed pixels are verified
+        run: |
+          set -euo pipefail
+          mkdir -p public/gallery/dev30
+          cp gallery/* public/gallery/dev30/
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          p=Path("public/systems.html")
+          s=p.read_text(encoding="utf-8")
+          block='<section class="wrap" id="combat-demo"><h2>dev.30 實際戰鬥修正版</h2><p>真實 Godot 畫面，已通過可見角色數、畫布更新及戰場像素變化驗收。開發候選，非正式發布。</p><div class="grid two"><article class="card"><h3>PvP：魔法劍士 vs 疾風槍士</h3><video controls preload="metadata" poster="gallery/dev30/pvp.png" style="width:100%" src="gallery/dev30/pvp.mp4"></video></article><article class="card"><h3>PvE：疾風槍士 vs 岩脊守衛獸</h3><video controls preload="metadata" poster="gallery/dev30/pve.png" style="width:100%" src="gallery/dev30/pve.mp4"></video></article></div></section>'
+          s,n=re.subn(r'<section class="wrap" id="combat-demo">.*?</section>',lambda _:block,s,count=1,flags=re.S)
+          assert n==1
+          p.write_text(s,encoding="utf-8")
+          PY
+          cd public
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add systems.html gallery/dev30
+          git commit -m "Replace defective demo with verified rendered combat"
+          git push origin HEAD:gh-pages
