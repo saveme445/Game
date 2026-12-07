@@ -28,6 +28,11 @@ var detail_list: VBoxContainer
 var current_tab = "技能"
 var lobby_loaded = false
 var smoke_entered = false
+var death_at:Dictionary={}
+var death_pose_done:Dictionary={}
+var profile_title:Label
+var profile_summary:Label
+var nav:Dictionary={}
 var bindings=preload("res://skill_bindings.gd").new()
 var capture_id=""
 var binding_warning:Label
@@ -71,22 +76,43 @@ func build_lobby():
 	lobby_panel.position=Vector2(24,86)
 	lobby_panel.size=Vector2(918,530)
 	var style=StyleBoxFlat.new()
-	style.bg_color=Color("#202d32")
+	style.bg_color=Color("#1d2730")
+	style.set_corner_radius_all(8)
 	style.border_color=Color("#8a7958")
 	style.set_border_width_all(2)
 	style.set_content_margin_all(18)
 	lobby_panel.add_theme_stylebox_override("panel",style)
 	var column=VBoxContainer.new()
-	column.add_theme_constant_override("separation",12)
+	column.add_theme_constant_override("separation",8)
 	lobby_panel.add_child(column)
-	var heading=Label.new()
-	heading.text="荒野實驗場｜入口整備區"
-	heading.add_theme_font_size_override("font_size",26)
-	column.add_child(heading)
-	var desc=Label.new()
-	desc.text="先查看你的測試人物與能力，再選擇要進入的遭遇。入口不會開始戰鬥。"
-	desc.add_theme_font_size_override("font_size",18)
-	column.add_child(desc)
+	var header=HBoxContainer.new()
+	header.add_theme_constant_override("separation",14)
+	column.add_child(header)
+	var portrait=TextureRect.new()
+	portrait.texture=sprites["hero"]
+	portrait.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+	portrait.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+	portrait.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	portrait.custom_minimum_size=Vector2(68,68)
+	header.add_child(portrait)
+	var profile=VBoxContainer.new()
+	profile.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	header.add_child(profile)
+	profile_title=Label.new()
+	profile_title.text="冒險者整備"
+	profile_title.add_theme_font_size_override("font_size",26)
+	profile_title.add_theme_color_override("font_color",Color("#efd39b"))
+	profile.add_child(profile_title)
+	profile_summary=Label.new()
+	profile_summary.text="荒野實驗場｜安全整備區"
+	profile_summary.add_theme_font_size_override("font_size",18)
+	profile.add_child(profile_summary)
+	var status=Label.new()
+	status.text="安全整備區\n尚未開始戰鬥"
+	status.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+	status.add_theme_color_override("font_color",Color("#a6c7b2"))
+	status.add_theme_font_size_override("font_size",18)
+	header.add_child(status)
 	binding_warning=Label.new()
 	binding_warning.add_theme_color_override("font_color",Color("#ff8e81"))
 	binding_warning.add_theme_font_size_override("font_size",18)
@@ -100,8 +126,9 @@ func build_lobby():
 		button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		button.pressed.connect(select_tab.bind(category))
 		tabs.add_child(button)
+		nav[category]=button
 	var scroll=ScrollContainer.new()
-	scroll.custom_minimum_size=Vector2(850,265)
+	scroll.custom_minimum_size=Vector2(850,235)
 	scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	column.add_child(scroll)
 	detail_list=VBoxContainer.new()
@@ -119,6 +146,64 @@ func build_lobby():
 		entries.add_child(button)
 	lobby_panel.hide()
 
+func panel_style(bg:String,border:String)->StyleBoxFlat:
+	var s=StyleBoxFlat.new()
+	s.bg_color=Color(bg)
+	s.border_color=Color(border)
+	s.set_border_width_all(1)
+	s.set_corner_radius_all(5)
+	s.set_content_margin_all(8)
+	return s
+func build_character():
+	var row=HBoxContainer.new()
+	detail_list.add_child(row)
+	for meter in [["生命",snapshot.get("hp",0),100,"#d77b69"],["體力",snapshot.get("stamina",0),snapshot.get("max_stamina",100),"#a2c58c"],["魔力",snapshot.get("mana",0),snapshot.get("max_mana",1),"#a7a5e7"]]:
+		var card=PanelContainer.new()
+		card.add_theme_stylebox_override("panel",panel_style("#293640","#53646b"))
+		card.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		row.add_child(card)
+		var column=VBoxContainer.new()
+		card.add_child(column)
+		var title=Label.new()
+		title.text="%s %.0f / %.0f" % [meter[0],meter[1],meter[2]]
+		title.add_theme_font_size_override("font_size",20)
+		column.add_child(title)
+		var bar_node=ProgressBar.new()
+		bar_node.show_percentage=false
+		bar_node.max_value=maxf(1,float(meter[2]))
+		bar_node.value=float(meter[1])
+		bar_node.custom_minimum_size=Vector2(0,13)
+		bar_node.add_theme_stylebox_override("background",panel_style("#172027","#172027"))
+		bar_node.add_theme_stylebox_override("fill",panel_style(str(meter[3]),str(meter[3])))
+		column.add_child(bar_node)
+	for group in snapshot.get("profile",{}).get("groups",[]):
+		var heading=Label.new()
+		heading.text=group["name"]
+		heading.add_theme_font_size_override("font_size",22)
+		heading.add_theme_color_override("font_color",Color("#efd39b"))
+		detail_list.add_child(heading)
+		var grid=GridContainer.new()
+		grid.columns=3
+		grid.add_theme_constant_override("h_separation",8)
+		grid.add_theme_constant_override("v_separation",5)
+		detail_list.add_child(grid)
+		for stat in group["stats"]:
+			var card=PanelContainer.new()
+			card.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+			card.add_theme_stylebox_override("panel",panel_style("#293640","#465760"))
+			grid.add_child(card)
+			var line=HBoxContainer.new()
+			card.add_child(line)
+			var title=Label.new()
+			title.text=stat["name"]
+			title.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+			title.add_theme_font_size_override("font_size",18)
+			line.add_child(title)
+			var value=Label.new()
+			value.text="%.0f" % stat["value"]
+			value.add_theme_color_override("font_color",Color("#efd39b"))
+			value.add_theme_font_size_override("font_size",21)
+			line.add_child(value)
 func refresh_binding_rows():
 	var conflicts:Dictionary=bindings.conflicts()
 	for id in binding_buttons:
@@ -137,6 +222,8 @@ func select_tab(category:String):
 	if category!="技能" and not smoke:bindings.save_file(settings_path)
 	capture_id=""
 	current_tab=category
+	for name in nav:
+		nav[name].add_theme_stylebox_override("normal",panel_style("#594936" if name==category else "#293640","#b69c69" if name==category else "#465760"))
 	binding_buttons.clear()
 	for child in detail_list.get_children():
 		detail_list.remove_child(child)
@@ -181,6 +268,10 @@ func select_tab(category:String):
 			detail_list.add_child(extra)
 		refresh_binding_rows()
 		return
+	if category=="人物":
+		build_character()
+		refresh_binding_rows()
+		return
 	if category=="道具":
 		build_carry()
 		refresh_binding_rows()
@@ -190,8 +281,13 @@ func select_tab(category:String):
 		title.text=str(item["name"])+("  ["+str(item.get("type",""))+"]" if category=="技能" else "")
 		title.add_theme_font_size_override("font_size",22)
 		title.add_theme_color_override("font_color",Color("#f1d59d"))
+		var panel=PanelContainer.new()
+		panel.add_theme_stylebox_override("panel",panel_style("#293640","#465760"))
+		detail_list.add_child(panel)
+		var stack=VBoxContainer.new()
+		panel.add_child(stack)
 		var row=HBoxContainer.new()
-		detail_list.add_child(row)
+		stack.add_child(row)
 		title.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		row.add_child(title)
 		if category=="技能" and item.has("id"):
@@ -206,8 +302,8 @@ func select_tab(category:String):
 		var desc=Label.new()
 		desc.text=item["detail"]
 		desc.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-		desc.add_theme_font_size_override("font_size",19)
-		detail_list.add_child(desc)
+		desc.add_theme_font_size_override("font_size",18)
+		stack.add_child(desc)
 	refresh_binding_rows()
 
 func build_carry():
@@ -315,8 +411,15 @@ func _process(delta):
 			if parsed is Dictionary:
 				if snapshot.get("terrain",[])!=parsed.get("terrain",[]):terrain_layer.queue_redraw()
 				if int(parsed.get("tick",0))<int(snapshot.get("tick",0)) or parsed.get("lobby",false)!=snapshot.get("lobby",true):
-					drawn.clear();facing_initialized=false
+					drawn.clear();facing_initialized=false;death_at.clear();death_pose_done.clear()
+				if not parsed.get("lobby",false):
+					for cid in parsed.get("corpses",{}):
+						if not death_at.has(cid):death_at[cid]=clock
+					if parsed.get("beast_hp",0)<=0 and snapshot.get("beast_hp",0)>0 and parsed.get("scenario")!="rival":death_at["beast"]=clock
 				snapshot = parsed
+				if snapshot.get("lobby",false):
+					profile_title.text=str(snapshot.get("profile",{}).get("name","Alden"))+"  /  戰鬥測試人物"
+					profile_summary.text="生命 %.0f / 100    體力 %.0f / %.0f    魔力 %.0f / %.0f" % [snapshot["hp"],snapshot["stamina"],snapshot["max_stamina"],snapshot["mana"],snapshot["max_mana"]]
 				lobby_panel.visible=bool(snapshot.get("lobby",false))
 				if lobby_panel.visible and not lobby_loaded:
 					select_tab(current_tab);lobby_loaded=true
@@ -442,7 +545,15 @@ func _draw():
 			draw_rect(Rect2(tile(p)-Vector2(12,12),Vector2(24,24)),Color("#ac4b39"))
 			draw_rect(Rect2(tile(p)-Vector2(11,11),Vector2(22,22)),Color("#ffb27a"),false,2)
 	for cid in snapshot.get("corpses",{}):
-		draw_rect(Rect2(tile(snapshot["corpses"][cid])-Vector2(10,4),Vector2(20,8)),Color("#685854"))
+		var p:Vector2=tile(snapshot["corpses"][cid])
+		var t=clampf((clock-float(death_at.get(cid,clock)))/.7,0,1)
+		var pose=smoothstep(0,1,t)
+		draw_set_transform(p+Vector2(0,pose*7),pose*PI/2,Vector2.ONE)
+		draw_texture_rect(sprites["hero"] if cid==snapshot["actor"] else sprites["npc"],Rect2(-15,-15,30,30),false,Color.WHITE.lerp(Color("#797477"),pose))
+		draw_set_transform(Vector2.ZERO)
+		if t>=1:
+			death_pose_done[cid]=true
+			text_at(p+Vector2(-14,27),"倒下",15,Color("#b5a4a1"))
 	for drop in snapshot.get("drops",[]):
 		draw_rect(Rect2(tile(drop["tile"])-Vector2(3,3),Vector2(6,6)),Color("#eed19b"))
 	for person in snapshot.get("people",[]):
@@ -477,9 +588,10 @@ func _draw():
 		if person.get("guard"):draw_arc(p,15,0,TAU,24,Color("#a0ddeb"),2)
 		if is_hero and snapshot.get("cast")!=null:draw_arc(p,19,clock*3,clock*3+4.6,20,Color("#ba9dec"),3)
 		if str(person.get("flash",""))!="":text_at(p+Vector2(-8,-28),str(person["flash"]),16,Color("#ffc69c"))
-	if snapshot.get("beast")!=null:
+	if snapshot.get("beast")!=null and snapshot.get("scenario")!="rival":
 		var p:Vector2=drawn.get("beast",tile(snapshot["beast"]))
-		draw_texture_rect(sprites["beast"],Rect2(p-Vector2(24,16),Vector2(48,28)),false,Color.WHITE if snapshot["beast_hp"]>0 else Color("#6b6562"))
+		var collapse=clampf((clock-float(death_at.get("beast",clock)))/.7,0,1) if snapshot["beast_hp"]<=0 else 0.0
+		draw_texture_rect(sprites["beast"],Rect2(p-Vector2(24,16-collapse*10),Vector2(48,28-collapse*14)),false,Color.WHITE.lerp(Color("#797477"),collapse))
 		if snapshot.get("locked"):draw_arc(p,28,0,TAU,24,Color("#eacb81"),2)
 		if snapshot["beast_hp"]>0:
 			bar(p+Vector2(-22,-25),44,snapshot["beast_hp"],snapshot["beast_max"],Color("#db815f"))
@@ -534,3 +646,9 @@ func _draw():
 		text_at(Vector2(36,530),"旋轉 %d°｜重擊 ×%.2f｜受傷 ×%.2f" % [spin*90,1+.1*absi(spin),snapshot.get("rotation_risk",1)],17,Color("#ffc57c"))
 	text_at(Vector2(24,580),"WASD 移動   Q/E 持續旋轉   方向鍵 面向   C 自動面向   P 拾取",18)
 	text_at(Vector2(24,609),"%s 普攻  %s 重擊  %s 防禦  %s 閃避  %s 附魔  %s 屏障  %s 干擾  F5 返回" % [bindings.label("hunt_strike"),bindings.label("hunt_heavy"),bindings.label("guard"),bindings.label("hunt_evade"),bindings.label("enchant"),bindings.label("ward"),bindings.label("disrupt")],16,Color("#c4b1ed"))
+
+	if snapshot.get("hp",100)<=0 and death_pose_done.get(snapshot.get("actor","a"),false):
+		draw_rect(Rect2(248,254,464,106),Color("#172126ed"))
+		draw_rect(Rect2(248,254,464,106),Color("#ad6e61"),false,2)
+		text_at(Vector2(390,295),"你已死亡",30,Color("#ed9488"))
+		text_at(Vector2(330,334),"F5 返回實驗場入口",20)

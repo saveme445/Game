@@ -22,3 +22,12 @@ def catalog(w,cid):
     objects=[{"name":o["label"],"detail":f"實體 ID：{o['id']}｜重量 {storage.weight(o):g}"+("｜上方有個記號："+o["mark"] if o.get("mark") else "")} for o in w.objects.values() if o["state"]=="carried" and o["owner"]==cid]
     c=w.characters[cid]
     return {"技能":SKILLS,"裝備":[{"name":"目前：無實體武器／護甲","detail":"本版仍使用原型近身戰技傷害公式（力量、DEX、blade 熟練度）；沒有已裝備武器。布衣與背包在道具頁顯示。武器、護甲獨立數值尚未完成。"}],"道具":objects or [{"name":"背包空","detail":"沒有隨身實體物品。"}],"天賦":TALENTS,"人物":[{"name":c.name,"detail":f"生命 {c.hp:g}｜體力 {c.stamina:g}/{c.max_stamina:g}｜魔力 {c.mana:g}/{c.attributes['MANA_CAP']:g}"},{"name":"能力值","detail":"、".join(f"{k} {v:g}" for k,v in c.attributes.items())},{"name":"技能熟練度","detail":"、".join(f"{k} {v:g}" for k,v in c.skills.items()) or "無"}]}
+
+def profile(c):
+    groups=[("體能與動作",{"STR":"力量","END":"耐力","CON":"體質","AGI":"敏捷","DEX":"靈巧","BAL":"平衡","REF":"反射","SPD":"速度"}),
+    ("感官與認知",{"VIS":"視覺","HEA":"聽覺","SML":"嗅覺","TCH":"觸覺","TAS":"味覺","PER":"感知","SPA":"空間感","INT":"智力","MEM":"記憶","LRN":"學習","CRE":"創造","FOC":"專注","JDG":"判斷","ADP":"適應","PLN":"規劃","ITU":"直覺"}),
+    ("意志與社交",{"WIL":"意志","RES":"韌性","SCT":"自制","PAT":"耐心","EMR":"情緒調節","CRG":"勇氣","CHA":"魅力","EMP":"同理","COM":"溝通","PSN":"說服","NEG":"談判","DCP":"欺瞞","LED":"領導","SOC":"社交"}),
+    ("魔法能力",{"MANA_CAP":"魔力上限","MANA_REC":"魔力恢復","MANA_OUT":"魔力輸出","MANA_CTL":"魔力控制","MANA_SEN":"魔力感應"})]
+    result=[{"name":name,"stats":[{"name":label+" "+key,"value":c.attributes[key]} for key,label in fields.items()]} for name,fields in groups]
+    result.append({"name":"技能熟練度","stats":[{"name":({"blade":"刃器","night_survival":"夜間生存","farm":"農業"}.get(k,k)),"value":v} for k,v in sorted(c.skills.items())]})
+    return {"name":c.name,"groups":result}
