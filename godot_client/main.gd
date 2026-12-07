@@ -103,9 +103,11 @@ func _ready():
 	var cjk=SystemFont.new()
 	cjk.font_names=PackedStringArray(["Noto Sans CJK TC","Microsoft JhengHei","PingFang TC","Noto Sans CJK SC"])
 	font=cjk if cjk.has_char(0x6230) else ThemeDB.fallback_font
+	if ResourceLoader.exists("res://fonts/NotoSansCJKtc-Regular.otf"):
+		font=load("res://fonts/NotoSansCJKtc-Regular.otf")
 	var ui_theme=Theme.new();ui_theme.default_font=font
 	ThemeDB.get_default_theme().default_font=font
-	if "--combat-demo" in OS.get_cmdline_user_args() and not font.has_char(0x6230):
+	if ("--combat-demo" in OS.get_cmdline_user_args() or "--chapter-replay" in OS.get_cmdline_user_args()) and not font.has_char(0x6230):
 		push_error("Missing Traditional Chinese glyph");get_tree().quit(22);return
 	print("CLAUSUS_USER_DATA_DIR=",OS.get_user_data_dir())
 	sprites["hero"] = pixel_sprite(HERO, {"h":Color("#55443b"),"s":Color("#e0ad85"),"b":Color("#d3aa62"),"d":Color("#34454c")})
@@ -404,6 +406,16 @@ func show_combo_panel():
 				close_chapter_panel())
 			chapter_list.add_child(use)
 	var options:Array=snapshot.get("combo_options",[])
+	if not snapshot.get("chapter",false) and not options.is_empty():
+		var mode_spell=OptionButton.new();var mode_pick=OptionButton.new();var size_pick=OptionButton.new()
+		for item in options:mode_spell.add_item(item["name"])
+		for name in ["一般詠唱","速攻詠唱（增加消耗）","無詠唱（屏障／輕風步）"]:mode_pick.add_item(name)
+		for name in ["個人術式","5×5 固定陣（非擴大傷害）"]:size_pick.add_item(name)
+		chapter_list.add_child(mode_spell);chapter_list.add_child(mode_pick);chapter_list.add_child(size_pick)
+		var cast_button=Button.new();cast_button.text="選擇施法方式與規模"
+		cast_button.pressed.connect(func():
+			send_command({"action":"magic_mode","spell":options[mode_spell.selected]["id"],"mode":["normal","quick","silent"][mode_pick.selected],"size":[1,5][size_pick.selected]});close_chapter_panel())
+		chapter_list.add_child(cast_button)
 	if options.size()<2:
 		var message=Label.new()
 		message.text="需要至少兩種可施展的複合魔法。"
@@ -1278,6 +1290,9 @@ func _draw():
 			draw_rect(Rect2(tile(cell)-Vector2(11,11),Vector2(22,22)),Color(col,.17))
 			draw_rect(Rect2(tile(cell)-Vector2(10,10),Vector2(20,20)),Color(col,.8),false,1.4)
 	if snapshot.get("cast_visual")!=null:
+		for cell in snapshot["cast_visual"].get("circle_cells",[]):
+			var center=tile(cell)
+			if in_view(center):draw_rect(Rect2(center-Vector2(15,15),Vector2(30,30)),Color("#bda2ee35"),true)
 		for person in snapshot.get("people",[]):
 			if person["id"]!=snapshot["actor"]:continue
 			var p:Vector2=drawn.get(person["id"],tile(person["tile"]))

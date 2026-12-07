@@ -23,6 +23,8 @@ if (-not $template) { throw "Windows release template missing" }
 $templateDir = Join-Path $env:APPDATA "Godot\export_templates\4.4.1.stable"
 New-Item -ItemType Directory -Force -Path $templateDir | Out-Null
 Copy-Item $template.FullName $templateDir
+python "$root\prepare_fonts.py"
+if ($LASTEXITCODE -ne 0) { throw "Font preparation failed" }
 & $editor.FullName --headless --path "$root\godot_client" --editor --import --quit
 if ($LASTEXITCODE -ne 0) { throw "Godot import failed" }
 & $editor.FullName --headless --path "$root\godot_client" --export-release "Windows Desktop" "$bundle\Clausus.exe"
@@ -35,6 +37,7 @@ New-Item -ItemType Directory -Path "$bundle\game","$bundle\Licenses" | Out-Null
 Get-ChildItem $root -File -Filter "*.py" | Where-Object { $_.Name -notmatch '^(test_|gui_.*smoke|stress_test|live_test|scarcity_test|windows_launcher|game_gui|main\.py|pixel_game|walk_game|report_upload)' } | Copy-Item -Destination "$bundle\game"
 Copy-Item "$root\packaging\packaged_playtest.py","$root\packaging\probe_installed_bridge.py" "$bundle\game"
 Copy-Item "$root\VERSION" "$bundle\VERSION"
+Copy-Item "$root\godot_client\fonts\OFL.txt" "$bundle\Licenses\Noto-CJK-OFL.txt"
 Copy-Item "$root\packaging\CombatLab-README.txt" "$bundle\README.txt"
 Copy-Item "$root\packaging\Start-CLAUSUS.cmd","$root\packaging\Configure-CLAUSUS.cmd","$root\packaging\Feedback-CLAUSUS.cmd","$root\packaging\Update-CLAUSUS.cmd" "$bundle"
 Download "https://raw.githubusercontent.com/godotengine/godot/4.4.1-stable/LICENSE.txt" "$bundle\Licenses\Godot-LICENSE.txt"

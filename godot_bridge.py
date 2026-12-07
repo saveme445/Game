@@ -249,6 +249,9 @@ class Lab:
         if v=="research_cast":
             if not self.discovery or self.research.get("status")=="reviewing":return False
             return magic.research_submit(self.w,s,self.actor,self.discovery["nodes"],self.discovery["id"])
+        if v=="magic_mode":
+            import cast_modes
+            return cast_modes.submit(self.w,s,self.actor,a.get("spell"),a.get("mode"),a.get("size"))
         if v=="magic_fusion":return magic.fusion_submit(self.w,s,self.actor,a.get("spell"))
         if v=="magic_link":return magic.link_submit(self.w,s,self.actor,a.get("spells"))
         if v=="magic_combo":return magic.combo_submit(self.w,s,self.actor,a.get("spells"))

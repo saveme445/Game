@@ -84,7 +84,7 @@ def research_submit(w,s,cid,nodes,signature):
     m["notice"][cid]=spec["name"]+"詠唱中"
     return True
 def cast_spec(cast):
-    return cast if "linked" in cast or "fusion" in cast else SPELLS[cast["spell"]]
+    return cast if "linked" in cast or "fusion" in cast or "cast_mode" in cast else SPELLS[cast["spell"]]
 def combo_view(s,cid):
     return [{"id":k,"name":SPELLS[k]["name"],"mana":cost(s,cid,k)} for k in composition.RECIPES if knows(s,cid,k)]
 def capacity(c):return 25+.65*c.effective("FOC")+.10*c.effective("MANA_CTL")
@@ -103,7 +103,7 @@ def allow_physical(w,s,cid,verb):
     return not spec["hands"] and spec["focus"]+load<=effective_capacity(w,s,cid)
 def allow_move(w,s,cid,sprint=False):
     cast=init(s)["casting"].get(cid)
-    return not cast or cast_spec(cast)["focus"]+(25 if sprint else 10)<=effective_capacity(w,s,cid)
+    return not cast or (not cast.get("anchor") and cast_spec(cast)["focus"]+(25 if sprint else 10)<=effective_capacity(w,s,cid))
 def submit(w,s,cid,spell):
     m=init(s)
     if spell not in SPELLS or not knows(s,cid,spell) or cid not in s["positions"] or w.characters[cid].hp<=0:return False
@@ -223,6 +223,10 @@ def tick(w,s):
         for k,v in list(e.items()):
             if t>=v:e.pop(k)
         cast=m["casting"].get(cid)
+        if cast and cast.get("anchor"):
+            import cast_modes
+            if list(s["positions"][cid])!=cast["anchor"] or cast_modes.footprint(w,s,cid) is None:
+                interrupted(s,cid);continue
         if cast and t>=cast["due"]:
             m["casting"].pop(cid)
             if "fusion" in cast:
