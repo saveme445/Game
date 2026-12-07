@@ -14,7 +14,7 @@ def enable(w):
     prey=[hero]+[cid for cid in ("b",) if cid in w.characters and cid!=hero and w.characters[cid].hp>0]
     warrior=next((cid for cid in ("f","e","c") if cid in w.characters and cid not in prey and cid!=m["steward"]),None)
     start=w.minute//DAY*DAY+18*60
-    w.settlement["hunt"]={"start":start,"end":start+11*60,"phase":"announced","prey":prey,"stripped":[],"loot":[],"warrior":warrior,"beast_hp":75,"beast_target":None,"evade_until":{},"returned":[],"next_encounter":start+120,"former_names":{},"cargo":[],"cargo_departed":False}
+    w.settlement["hunt"]={"start":start,"end":start+11*60,"phase":"announced","prey":prey,"stripped":[],"loot":[],"warrior":warrior,"beast_hp":75,"beast_target":None,"evade_until":{},"returned":[],"next_encounter":start+120,"former_names":{},"cargo":[],"cargo_departed":False,"pursuit_resolved":False}
     manor.log(w,"hunt_notice","領主公布狩獵名單。黃昏前，你仍能準備；狩獵到翌日五點結束。")
     if warrior:
         # Existing resident; combat training is real, hidden from other observers.
@@ -34,6 +34,7 @@ def view(w,cid):
     return {"phase":s["phase"],"selected":cid in s["prey"],"status_lost":stripped(w,cid),"dawn":s["end"],
             "danger":c.location==WILD and night.form(w) is not None and s["beast_hp"]>0 and s["phase"]=="active",
             "can_evade":c.stamina>=4 and w.minute>=s["evade_until"].get(cid,0),
+            "pursued":active(w,cid) and c.location==WILD and not s["pursuit_resolved"],
             "returned":cid in s["returned"]}
 def confiscate(w,s):
     # Legacy inventory is carried; reserve two portable meals, treat the rest and account balances as household assets.
@@ -78,7 +79,21 @@ def update(w):
                     manor.log(w,"hunt_return","你回到村落，原有財產與身分已不復存在。暫時以無籍農奴身分求生。")
 def encounter(w):
     s=state(w)
-    if not s or s["phase"]!="active" or not night.form(w) or w.minute<s["next_encounter"] or s["beast_hp"]<=0: return
+    if not s or s["phase"]!="active": return
+    if not s["pursuit_resolved"] and w.minute>=s["start"]+30:
+        s["pursuit_resolved"]=True
+        # A bounded fictional pressure event before the transformation, not spatial pathfinding.
+        hunter=w.characters[manor.state(w)["steward"]]
+        if hunter.hp>0:
+            for cid in s["prey"]:
+                c=w.characters[cid]
+                if c.hp<=0 or c.location!=WILD: continue
+                if s["evade_until"].get(cid,0)>w.minute: continue
+                damage=max(1,round(5+.05*hunter.effective("STR")-.05*c.effective("AGI")))
+                c.hp=max(0,c.hp-damage)
+                w.life_events.append({"type":"hunt_pressure","minute":w.minute,"actor":cid,"damage":damage})
+            manor.log(w,"hunt_pressure","追捕仍未結束。荒野也不是安全之地。")
+    if not night.form(w) or w.minute<s["next_encounter"] or s["beast_hp"]<=0: return
     s["next_encounter"]=w.minute+30
     # An unrelated fighter crosses the region on their own errand; the beast may redirect.
     warrior=s["warrior"]
@@ -112,10 +127,10 @@ def perform(w,cid,a):
     if a.get("action") not in ("hunt_evade","hunt_strike"): return None
     s=state(w); c=w.characters[cid]
     def r(ok,msg,**kw): return {"ok":ok,"message":msg,"minutes":5 if ok else 0,**kw}
-    if not s or not view(w,cid)["danger"]: return r(False,"No local beast threat")
+    if not s or not (view(w,cid)["danger"] or (a["action"]=="hunt_evade" and view(w,cid)["pursued"])): return r(False,"No local beast threat")
     if a["action"]=="hunt_evade":
         if not view(w,cid)["can_evade"]: return r(False,"Insufficient stamina or cooldown")
-        c.stamina-=4; s["evade_until"][cid]=w.minute+35
+        c.stamina-=max(1,4-round(c.skills.get("escape",0)/40)); s["evade_until"][cid]=w.minute+35+round(c.skills.get("escape",0)/10)
         draw=random.Random(night.state(w)["seed"]+w.minute+sum(map(ord,cid))).random()
         c.skills["escape"]=min(100,c.skills.get("escape",0)+practice_gain(c,"escape",5,outcome_draw=draw))
         return r(True,"Evaded into cover")
@@ -134,4 +149,4 @@ def validate(w,s):
     if type(s["beast_hp"]) is not int or not 0<=s["beast_hp"]<=75: raise ValueError("Invalid beast")
     if not isinstance(s["loot"],list) or not isinstance(s["evade_until"],dict): raise ValueError("Invalid hunt ledger")
     if not isinstance(s.get("former_names"),dict) or not set(s["former_names"])<=set(s["prey"]) or any(not isinstance(v,str) for v in s["former_names"].values()): raise ValueError("Invalid identity record")
-    if type(s.get("cargo_departed")) is not bool or not isinstance(s.get("cargo"),list) or len(set(s["cargo"]))!=len(s["cargo"]): raise ValueError("Invalid shipment")
+    if type(s.get("pursuit_resolved")) is not bool or type(s.get("cargo_departed")) is not bool or not isinstance(s.get("cargo"),list) or len(set(s["cargo"]))!=len(s["cargo"]): raise ValueError("Invalid shipment")
