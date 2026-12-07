@@ -136,6 +136,10 @@ def perceive(w,s,cid,v):
     v["visual_events"]=[r for r in v["visual_events"] if r["actor"] not in hidden]
     v["projectiles"]=[r for r in v.get("projectiles",[]) if visible(s,p,r["tile"],vis)]
     v["last_seen"]={**v.get("last_seen",{}),**{k:list(q) for k,q in memory.items() if k in hidden}}
+    v["visual_events"]=[r for r in v["visual_events"] if r.get("origin") is not None and visible(s,p,r["origin"],vis)]
+    # Do not pass exact offscreen enemy trap/field positions to the controller.
+    for field in ("traps","support_zones","fusion_fields","typed_magic_fields","physical_fields"):
+        v[field]=[r for r in v.get(field,[]) if r.get("actor")==cid or (r.get("tile") is not None and visible(s,p,r["tile"],vis))]
     return v
 
 def arc_height(profile,step):

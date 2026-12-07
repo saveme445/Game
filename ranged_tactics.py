@@ -14,7 +14,7 @@ def plan(v,advanced=False):
     for r in v["attack_preview"]:
         if r["actor"]!=v["actor"]:danger.update(map(tuple,r["cells"]))
     long=v.get("range_v2",False);sniper=v.get("sniper",False)
-    safety=20 if long and sniper else 10 if long else 3
+    safety=30 if long and sniper else 10 if long else 3
     # Incoming projectiles are observable, not omniscient future decisions.
     for a in v.get("projectiles",[]):
         if a["actor"]!=v["actor"]:
@@ -24,7 +24,7 @@ def plan(v,advanced=False):
     def legal(n):return 0<=n[0]<width and 0<=n[1]<height and n not in blocked
     opts=[((p[0]+dx,p[1]+dy),(dx,dy)) for dx,dy in DIRS if legal((p[0]+dx,p[1]+dy))]
     safe=[o for o in opts if o[0] not in danger]
-    def motion(step):lanes["operation"]=[{"action":"aim","direction":list(direction(p,q))},{"action":"move_intent","direction":list(step)}]
+    def motion(step):lanes["operation"]=[{"action":"aim","direction":list(direction(p,q))},{"action":"move_intent","direction":list(step),"sprint":bool(sniper and d<=safety+8 and v["stamina"]>=15)}]
     motion((0,0));ready=v["stage"].startswith("可行動")
     if hero.get("pending"):return lanes,"拉弓中：不可移動"
     if p in danger or d<=safety or v.get("ammo",0)<=0:

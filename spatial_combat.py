@@ -479,6 +479,7 @@ def tick(w,player_id):
         rotation=1+.10*abs(p.get("spin",0)) if p["style"]=="heavy" else 1.0
         # Only actual learned technique proficiency contributes; no hit-count exploit.
         proficiency=max(0,min(100,c.skills.get("technique_"+p.get("verb",""),0)))
+        enchanted=magic.active_effect(s,cid,"enchant")
         power=p.get("power",1.0)*rotation*magic.on_hit(s,cid)*(1+.1*proficiency/100)
         clear_rotation(s,cid)
         effect=tech.effect(p.get("verb",""))
@@ -491,7 +492,7 @@ def tick(w,player_id):
         for other in people_hit:
             presentation.emit(s,"hit",other,origin=list(s["positions"][other]),heavy=p["style"]=="heavy")
             if p.get("special"):presentation.emit(s,"commit_hit",cid,origin=list(s["positions"][other]),mode=p.get("commit_mode"),name=p.get("commit_name"))
-            if magic.active_effect(s,cid,"enchant"):presentation.emit(s,"enchanted_hit",cid,origin=list(s["positions"][other]))
+            if enchanted:presentation.emit(s,"enchanted_hit",cid,origin=list(s["positions"][other]))
             if effect=="interrupt" and other in s["pending"]:presentation.emit(s,"interrupt_hit",cid,origin=list(s["positions"][other]))
             local_power=power
             if s.get("lab_training") and p.get("verb")=="close_slash" and rear(s["positions"][other],origin,s["facing"].get(other,[1,0])):local_power*=1.6
@@ -518,7 +519,7 @@ def tick(w,player_id):
             flash(s,"beast",f"-{damage}")
             presentation.emit(s,"hit","beast",origin=list(s["beast"]),heavy=p["style"]=="heavy",damage=damage)
             if p.get("special"):presentation.emit(s,"commit_hit",cid,origin=list(s["beast"]),mode=p.get("commit_mode"),name=p.get("commit_name"))
-            if magic.active_effect(s,cid,"enchant"):presentation.emit(s,"enchanted_hit",cid,origin=list(s["beast"]))
+            if enchanted:presentation.emit(s,"enchanted_hit",cid,origin=list(s["beast"]))
             if h["beast_hp"]<=0:
                 presentation.emit(s,"defeat","beast",origin=list(s["beast"]))
                 s["swing"]=None;s["target"]=None;s["locks"].clear()

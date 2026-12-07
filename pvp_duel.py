@@ -116,6 +116,9 @@ def step(lab):
                 elif verb=="binding_sigil":
                     import ranged_support
                     ok=ranged_support.place(w,s,cid)
+                elif verb=="conceal":
+                    import duel_field
+                    ok=duel_field.conceal(w,s,cid)
                 elif verb=="place_snare":
                     import duel_field
                     ok=duel_field.place(w,s,cid)

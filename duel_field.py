@@ -8,7 +8,8 @@ def hidden(w,s,cid,observer,ignore_pending=False):
     p=s["positions"][cid];q=s["positions"][observer];t=s["tick"]
     if sc.distance(p,q)<=10 or t<s.get("revealed_until",{}).get(cid,0) or (cid in s["pending"] and not ignore_pending):return False
     # Cover is a game mechanic, not a real-world visibility simulation.
-    return any(sc.distance(p,b)<=2 for b in sc.terrain(w)) and t-s.get("moved_at",{}).get(cid,-100)>=3
+    cover=any(sc.distance(p,b)<=2 for b in sc.terrain(w))
+    return (cover or t<s.get("conceal_until",{}).get(cid,0)) and t-s.get("moved_at",{}).get(cid,-100)>=3
 
 def percept(w,s,cid,v):
     memory=s.setdefault("last_seen",{}).setdefault(cid,{})
@@ -17,12 +18,13 @@ def percept(w,s,cid,v):
         other=row["id"]
         if other==cid:continue
         if hidden(w,s,other,cid):removed.add(other)
-        else:memory[other]=list(row["tile"])
+        elif not s.get("terrain_v2"):memory[other]=list(row["tile"])
     v["people"]=[row for row in v["people"] if row["id"] not in removed]
     v["attack_preview"]=[r for r in v["attack_preview"] if r["actor"] not in removed]
     v["visual_events"]=[r for r in v["visual_events"] if r["actor"] not in removed]
     v["last_seen"]={k:p for k,p in memory.items() if k in removed}
-    v["hidden"]=hidden(w,s,cid,next((k for k in s["positions"] if k!=cid),cid))
+    v["hidden"]=s["tick"]<s.get("conceal_until",{}).get(cid,0) or (s["tick"]>=s.get("revealed_until",{}).get(cid,0) and s["tick"]-s.get("moved_at",{}).get(cid,-100)>=3 and any(grid.distance(s["positions"][cid],q)<=2 for q in __import__("spatial_combat").terrain(w)))
+    v["conceal_ready"]=s["tick"]>=s.get("conceal_ready",{}).get(cid,0)
     v["trap_charges"]=s.get("trap_charges",{}).get(cid,0)
     v["traps"]=[r.copy() for r in s.get("traps",[]) if r["actor"]==cid or grid.distance(r["tile"],s["positions"][cid])<=2]
     return v
@@ -71,6 +73,8 @@ def augment(v,lanes,note):
         # Lure: set a temporary game snare, then resume the ranged retreat policy.
         if v.get("build",{}).get("kit")=="bow" or v["tick"]>=80:
             return {"operation":[{"action":"move_intent","direction":[0,0]}],"magic":[],"combat":[{"action":"place_snare"}]},"布置束縛陷阱"
+    if v.get("sniper") and v.get("conceal_ready") and d>=24 and not v.get("hidden") and v["stage"].startswith("可行動") and v["stamina"]>=12:
+        return {"operation":[{"action":"move_intent","direction":[0,0]}],"magic":[],"combat":[{"action":"conceal"}]},"伏影準備"
     if v.get("sniper") and v.get("range_v2") and not hero.get("pending") and d>15 and not v.get("hidden") and not lanes["combat"]:
         cover=set(map(tuple,v["terrain"]));width,height=v["arena_size"]
         options=[(p[0]+dx,p[1]+dy) for dx,dy in grid.DIRS if grid.legal((p[0]+dx,p[1]+dy),cover|{tuple(q)},(width,height))]
@@ -79,3 +83,13 @@ def augment(v,lanes,note):
             if cover and min(grid.distance(n,b) for b in cover)<min(grid.distance(p,b) for b in cover):
                 return {"operation":[{"action":"move_intent","direction":[n[0]-p[0],n[1]-p[1]]}],"magic":[],"combat":[]},"尋找遮蔽"
     return lanes,note
+
+def conceal(w,s,cid):
+    import spatial_combat as sc
+    if cid not in s.get("sniper_actors",[]) or cid not in s["positions"] or not s.get("range_v2") or sc.busy(s,cid):return False
+    t=s["tick"];c=w.characters[cid]
+    if t<s.get("conceal_ready",{}).get(cid,0) or t<s.get("revealed_until",{}).get(cid,0) or c.stamina<12:return False
+    c.stamina-=12;s["ready"][cid]=t+6
+    s.setdefault("conceal_until",{})[cid]=t+70;s.setdefault("conceal_ready",{})[cid]=t+160
+    # No invisibility during movement, nearby detection, pending attack or reveal interval.
+    return True

@@ -128,6 +128,7 @@ class Lab:
             battle_terrain.setup(s)
             import ranged_support
             ranged_support.init(s,self.actor)
+            s["duel_field"]=True;s["trap_charges"]={self.actor:3};s["traps"]=[]
             cx,cy=s["arena_size"][0]//2,s["arena_size"][1]//2
             s["positions"]={self.actor:[cx-5,cy]};s["beast"]=[cx+75,cy] if self.kit=="bow" else [cx,cy]
         sc.ensure(w)
@@ -232,6 +233,9 @@ class Lab:
         if v=="special" and self.scenario!="none" and isinstance(a.get("mode"),str):return special.begin(self.w,s,self.actor,a["mode"])
         if v in ("hunt_strike","hunt_heavy","quick_cut") and __import__("ranged_combat").equipped(self.w,s,self.actor):
             v={"hunt_strike":"bow_shot","hunt_heavy":"sniper_shot" if self.actor in s.get("sniper_actors",[]) else "bow_power","quick_cut":"bow_quick"}[v]
+        if v in ("conceal","place_snare"):
+            import duel_field
+            return (duel_field.conceal if v=="conceal" else duel_field.place)(self.w,s,self.actor)
         if v=="binding_sigil":
             import ranged_support
             return ranged_support.place(self.w,s,self.actor)
@@ -276,6 +280,9 @@ class Lab:
                 view=self.snapshot()
                 if s.get("terrain_v2"):
                     import battle_terrain
+                    if s.get("duel_field"):
+                        import duel_field
+                        view=duel_field.percept(self.w,s,self.actor,view)
                     view=battle_terrain.perceive(self.w,s,self.actor,view)
                 import lab_tactical
                 self.tactical_context=lab_tactical.context(view)
@@ -318,6 +325,9 @@ class Lab:
                         self.observer_moves+=1
                         if "拉開" in self.observer_note or "避開" in self.observer_note:self.observer_retreats+=1
             sc.tick(self.w,self.actor)
+            if s.get("duel_field"):
+                import duel_field
+                duel_field.tick(self.w,s)
             if self.scenario!="none":special.tick(self.w,s)
             if self.actor in s["pending"] and self.actor in magic.init(s)["casting"]:self.parallel_ticks+=1
     def snapshot(self,render=False):
@@ -338,7 +348,10 @@ class Lab:
         "hp":c.hp,"stamina":c.stamina,"max_stamina":c.max_stamina,"mana":c.mana,"max_mana":c.attributes["MANA_CAP"],"beast":s["beast"],"beast_hp":h["beast_hp"],"beast_max":arena_monsters.profile(s)["hp"],"beast_flash":s["flash"].get("beast",{}).get("text",""),"swing":s["swing"],"target":s["target"],"locked":bool(s["locks"].get(self.actor)),"queue":[x["verb"] for x in sc.queued(w,self.actor)],"stage":sc.status(w,self.actor),"move_intent":list(self.move_intent) if s["tick"]<self.move_deadline else [0,0],"cast":m["casting"].get(self.actor),"magic_queue":m["queue"].get(self.actor,[]),"combo_options":magic.combo_view(s,self.actor),"fusion_options":magic.fusion.options(s,self.actor),"research":self.research,"discovery":self.discovery,"research_nodes":__import__("magic_research").catalog(m["known"].get(self.actor,[])),"training":s.get("practice_counts",{}).get(self.actor,{}),"technique_levels":{k:v for k,v in c.skills.items() if k.startswith("technique_")},"fusion_fields":magic.fusion.view(s),"effects":m["effects"].get(self.actor,{}),"magic_note":m["notice"].get(self.actor,""),"physical_fields":__import__("magic_physics").view(s),"typed_magic_fields":magic.composition.view(s),"terrain":[list(p) for p in sorted(sc.terrain(w))],"corpses":s["corpses"],"drops":[{"id":o["id"],"tile":o["tile"],"label":o["label"]} for o in w.objects.values() if o["location"]==WILD and o["state"]=="dropped" and "tile" in o],"note":self.note}
         if s.get("terrain_v2") and self.actor in s["positions"]:
             import battle_terrain
-            if self.observer=="off":result=battle_terrain.perceive(w,s,self.actor,result)
+            if self.observer=="off":
+                import duel_field
+                if s.get("duel_field"):result=duel_field.percept(w,s,self.actor,result)
+                result=battle_terrain.perceive(w,s,self.actor,result)
             if render or self.observer=="off":
                 p=s["positions"][self.actor];data=battle_terrain.view(s,p)
                 data["fog"]=[[x,y] for x,y,z,k in data["cells"] if not battle_terrain.visible(s,p,(x,y),c.effective("VIS"))] if self.observer=="off" else []
