@@ -22,19 +22,32 @@ class CarryRotation(unittest.TestCase):
         self.assertTrue(carry.pickup(w,s,"a",rear))
         self.assertEqual(w.objects[rear]["owner"],"a")
     def test_rotation_exceeds_full_circle_and_costs(self):
-        lab,s=self.setup_lab();w=lab.w;c=w.characters["a"];stamina=c.stamina
+        lab,s=self.setup_lab();w=lab.w;c=w.characters["a"]
         s["ready"]["beast"]=1000
+        self.assertTrue(lab.command({"action":"hunt_heavy"}))
+        stamina=c.stamina
         for _ in range(6):
             self.assertTrue(lab.command({"action":"turn","amount":1}))
             self.assertFalse(lab.command({"action":"turn","amount":1}))
             for _ in range(2):lab.step()
-        self.assertEqual(s["rotation"]["a"]["quarters"],6)
+        self.assertEqual(sc.attack_rotation(s,"a"),6)
         self.assertAlmostEqual(sc.rotation_risk(s,"a"),1.36)
         self.assertEqual(c.stamina,stamina-12)
-        lab.command({"action":"hunt_heavy"})
-        self.assertEqual(s["pending"]["a"]["spin"],6)
         self.assertTrue(lab.command({"action":"turn","amount":-1}))
         self.assertEqual(s["pending"]["a"]["spin"],5)
+        for _ in range(4):lab.step()
+        self.assertNotIn("a",s["pending"])
+        self.assertEqual(sc.rotation_risk(s,"a"),1)
+        self.assertEqual(sc.attack_rotation(s,"a"),0)
+    def test_idle_turn_cannot_charge_next_attack(self):
+        lab,s=self.setup_lab();s["ready"]["beast"]=1000
+        for _ in range(6):
+            self.assertTrue(lab.command({"action":"turn","amount":1}))
+            for _ in range(2):lab.step()
+        self.assertEqual(sc.attack_rotation(s,"a"),0)
+        self.assertEqual(sc.rotation_risk(s,"a"),1)
+        self.assertTrue(lab.command({"action":"hunt_heavy"}))
+        self.assertEqual(s["pending"]["a"]["spin"],0)
     def test_load_cost(self):
         lab,s=self.setup_lab();w=lab.w;c=w.characters["a"]
         for _ in range(6):w.add("stone",None,"carried",owner="a")
@@ -54,10 +67,10 @@ class CarryRotation(unittest.TestCase):
         for count in (0,4):
             lab,s=self.setup_lab();w=lab.w
             s["beast"]=[9,9];s["ready"]["beast"]=1000
+            self.assertTrue(lab.command({"action":"hunt_heavy"}))
             for _ in range(count):
                 lab.command({"action":"turn","amount":1})
                 for _ in range(2):lab.step()
-            self.assertTrue(lab.command({"action":"hunt_heavy"}))
             before=hunt.state(w)["beast_hp"]
             for _ in range(8):lab.step()
             results.append(before-hunt.state(w)["beast_hp"])
@@ -66,6 +79,7 @@ class CarryRotation(unittest.TestCase):
         for count in (0,8):
             lab,s=self.setup_lab();w=lab.w
             s["beast"]=[9,9];s["ready"]["beast"]=1000
+            self.assertTrue(lab.command({"action":"hunt_heavy"}))
             for _ in range(count):
                 lab.command({"action":"turn","amount":1})
                 for _ in range(2):lab.step()

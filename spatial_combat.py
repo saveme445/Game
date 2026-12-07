@@ -74,19 +74,28 @@ def turn(w,cid,amount):
     if s["tick"]<s.setdefault("turn_ready",{}).get(cid,0):return False
     s["turn_ready"][cid]=s["tick"]+2
     c.stamina-=2;s["last_action"][cid]=s["tick"]
-    momentum=s.setdefault("rotation",{}).setdefault(cid,{"quarters":0,"last":s["tick"]})
-    if s["tick"]-momentum["last"]>5 and cid not in s["pending"]:momentum["quarters"]=0
-    momentum["quarters"]+=amount;momentum["last"]=s["tick"]
     pending=s["pending"].get(cid)
-    if pending:pending["spin"]=momentum["quarters"]
+    # Rotation is a property of this attack, never a charge stored on the character.
+    if pending and pending["style"]=="heavy" and not pending.get("special"):
+        pending["spin"]=pending.get("spin",0)+amount
+        # Continue winding up while actually turning; after release strike within 0.3s
+        # (or the remaining original windup, if longer). Preserve recovery length.
+        due=max(pending["due"],s["tick"]+3)
+        s["ready"][cid]+=due-pending["due"]
+        pending["due"]=due
     s["locks"].pop(cid,None)
     s.setdefault("manual_face",{})[cid]=True
     set_facing(w,cid,ring[(ring.index(old)+amount)%4])
     return True
+def attack_rotation(s,cid):
+    pending=s["pending"].get(cid,{})
+    return pending.get("spin",0) if pending.get("style")=="heavy" and not pending.get("special") else 0
 def rotation_risk(s,cid):
-    return 1+.06*abs(s.get("rotation",{}).get(cid,{}).get("quarters",0))
+    return 1+.06*abs(attack_rotation(s,cid))
 def clear_rotation(s,cid):
+    # Compatibility with old saves and cancellation paths; no persistent momentum.
     s.get("rotation",{}).pop(cid,None)
+    if cid in s["pending"]:s["pending"][cid]["spin"]=0
 def aim(w,cid,direction):
     s=state(w)
     if not active(w) or cid not in s["positions"] or tuple(direction) not in DIRS or w.characters[cid].hp<=0 or s["tick"]<s["stagger"].get(cid,0):return False
@@ -229,8 +238,7 @@ def execute(w,cid,verb,direction=None):
         if s["locks"].get(cid):s["facing"][cid]=list(direction_to(s["positions"][cid],s["beast"]))
         facing=s["facing"].get(cid,list(direction_to(s["positions"][cid],s["beast"])))
         c.stamina-=cost
-        momentum=s.get("rotation",{}).get(cid,{}).get("quarters",0)
-        s["pending"][cid]={"due":t+windup,"style":"heavy" if verb=="hunt_heavy" else "normal","origin":list(s["positions"][cid]),"facing":list(facing),"reach":reach,"power":power,"wide":verb=="hunt_heavy" or n==2,"chain":n+1 if verb=="hunt_strike" else 0,"spin":momentum}
+        s["pending"][cid]={"due":t+windup,"style":"heavy" if verb=="hunt_heavy" else "normal","origin":list(s["positions"][cid]),"facing":list(facing),"reach":reach,"power":power,"wide":verb=="hunt_heavy" or n==2,"chain":n+1 if verb=="hunt_strike" else 0,"spin":0}
         s["ready"][cid]=t+recovery
         s["chain"][cid]={"next":(n+1)%3,"until":t+recovery+5} if verb=="hunt_strike" else {}
         s["last_action"][cid]=t
@@ -281,8 +289,8 @@ def tick(w,player_id):
     ensure(w)
     s=state(w);h=w.settlement["hunt"];s["tick"]+=1;t=s["tick"]
     if "magic" in s:magic.tick(w,s)
-    for cid,spin in list(s.get("rotation",{}).items()):
-        if cid not in s["positions"] or (cid not in s["pending"] and t-spin["last"]>5):clear_rotation(s,cid)
+    # Old persistent rotation entries are ignored, including on loaded saves.
+    s.pop("rotation",None)
     for cid,v in list(s["flash"].items()):
         if v["until"]<=t:del s["flash"][cid]
     # Responsive strikes follow the current tile, while preserving startup facing.

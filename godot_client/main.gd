@@ -34,6 +34,11 @@ var death_pose_done:Dictionary={}
 var profile_title:Label
 var profile_summary:Label
 var nav:Dictionary={}
+const RESOURCE_KEYS=["hp","stamina","mana"]
+const RESOURCE_COLORS=["#e57e78","#a8d18f","#9daeea"]
+var resource_loss:Dictionary={}
+var resource_changed:Dictionary={}
+var resource_previous:Dictionary={}
 var bindings=preload("res://skill_bindings.gd").new()
 var capture_id=""
 var binding_warning:Label
@@ -413,6 +418,15 @@ func _process(delta):
 				if snapshot.get("terrain",[])!=parsed.get("terrain",[]):terrain_layer.queue_redraw()
 				if int(parsed.get("tick",0))<int(snapshot.get("tick",0)) or parsed.get("lobby",false)!=snapshot.get("lobby",true):
 					drawn.clear();facing_initialized=false;death_at.clear();death_pose_done.clear()
+					resource_loss.clear();resource_changed.clear();resource_previous.clear()
+				if not parsed.get("lobby",false):
+					for key in RESOURCE_KEYS:
+						var value=float(parsed.get(key,0))
+						var old=float(resource_previous.get(key,value))
+						if value<old:
+							resource_loss[key]=maxf(old,float(resource_loss.get(key,old)))
+							resource_changed[key]=clock
+						resource_previous[key]=value
 				if not parsed.get("lobby",false):
 					for cid in parsed.get("corpses",{}):
 						if not death_at.has(cid):death_at[cid]=clock
@@ -539,6 +553,32 @@ func bar(p:Vector2,width:float,value:float,cap:float,color:Color):
 	draw_rect(Rect2(p,Vector2(width,9)),Color("#343c3e"))
 	draw_rect(Rect2(p,Vector2(width*clampf(value/maxf(cap,1),0,1),9)),color)
 
+func resource_meter(x:float,y:float,width:float,key:String,label:String,cap:float,col:Color):
+	var current=float(snapshot.get(key,0))
+	var fraction=clampf(current/maxf(cap,1),0,1)
+	var changed=clock-float(resource_changed.get(key,-100))
+	var lost=maxf(current,float(resource_loss.get(key,current)))
+	var trail=lerpf(lost,current,clampf(changed/.65,0,1))
+	var fill=col
+	if fraction<=.25:fill=col.lightened(.13)
+	draw_rect(Rect2(x,y,width,54),Color("#202d35"))
+	draw_rect(Rect2(x,y,width,54),col.darkened(.5),false,1)
+	text_at(Vector2(x+10,y+19),label+("  !" if fraction<=.25 else ""),18,fill)
+	var number="%.0f / %.0f" % [current,cap]
+	var size=font.get_string_size(number,HORIZONTAL_ALIGNMENT_LEFT,-1,20)
+	text_at(Vector2(x+width-10-size.x,y+20),number,20)
+	draw_rect(Rect2(x+10,y+29,width-20,15),Color("#10191e"))
+	draw_rect(Rect2(x+10,y+29,(width-20)*clampf(trail/maxf(cap,1),0,1),15),col.lightened(.42))
+	draw_rect(Rect2(x+10,y+29,(width-20)*fraction,15),fill)
+	if changed<.25:draw_rect(Rect2(x,y,width,54),fill,false,2)
+func player_resources(p:Vector2):
+	var caps=[100.0,float(snapshot.get("max_stamina",100)),float(snapshot.get("max_mana",1))]
+	# Compact player-only bars are secondary to enemy telegraphs; no floating numbers.
+	for i in range(3):
+		var ratio=clampf(float(snapshot.get(RESOURCE_KEYS[i],0))/maxf(1,caps[i]),0,1)
+		var base=Rect2(p+Vector2(-17,14+i*5),Vector2(34,4))
+		draw_rect(base,Color("#11191d"))
+		draw_rect(Rect2(base.position,Vector2(34*ratio,4)),Color(RESOURCE_COLORS[i]))
 func _draw():
 	text_at(Vector2(24,30),"CLAUSUS  /  Godot 戰鬥實驗場",24,Color("#efd39b"))
 	text_at(Vector2(24,58),status_line,17)
@@ -572,6 +612,7 @@ func _draw():
 		var hostile:bool=person.get("hostile",false)
 		if is_hero:
 			draw_arc(p+Vector2(0,9),12,0,TAU,20,Color("#ffe09a"),2)
+			player_resources(p)
 			var face=Vector2.from_angle(display_facing)
 			draw_line(p+face*10,p+face*20,Color("#fff0bc"),3)
 			var quarters=int(snapshot.get("rotation",0))
@@ -607,30 +648,40 @@ func _draw():
 			draw_arc(p+Vector2(0,8),18,0,TAU,20,Color("#d28a6e"),1.5)
 			if snapshot.get("target")==snapshot.get("actor"):text_at(p+Vector2(-23,35),"追擊你",17,Color("#ffb077"))
 		if str(snapshot.get("beast_flash",""))!="":text_at(p+Vector2(-10,-47),str(snapshot["beast_flash"]),18,Color("#ffdaaa"))
+	# Side panel is secondary: action status, not vital resources.
 	draw_rect(Rect2(752,86,190,432),Color("#1d2b30"))
-	text_at(Vector2(764,112),"人物狀態",21)
-	text_at(Vector2(764,132),"生命 %.0f" % snapshot["hp"])
-	bar(Vector2(764,142),164,snapshot["hp"],100,Color("#d77b69"))
-	text_at(Vector2(764,179),"體力 %.0f" % snapshot["stamina"])
-	bar(Vector2(764,188),164,snapshot["stamina"],snapshot["max_stamina"],Color("#a2c58c"))
-	text_at(Vector2(764,225),"魔力 %.0f" % snapshot["mana"])
-	bar(Vector2(764,234),164,snapshot["mana"],snapshot["max_mana"],Color("#9fa9ec"))
-	text_at(Vector2(764,275),"下一個戰技",19,Color("#efd39b"))
-	var labels={"hunt_strike":bindings.label("hunt_strike")+" 普攻","hunt_heavy":bindings.label("hunt_heavy")+" 重擊","guard":bindings.label("guard")+" 防禦","hunt_evade":bindings.label("hunt_evade")+" 閃避","enchant":"附魔","ward":"防護屏障","disrupt":"干擾"}
-	var y=301
+	text_at(Vector2(764,114),"戰鬥狀態",21,Color("#efd39b"))
+	var movement="移動中" if snapshot.get("move_intent",[0,0])!=[0,0] else "待命"
+	text_at(Vector2(764,143),movement,18)
+	text_at(Vector2(764,168),str(snapshot.get("stage","")).split("｜")[0],19)
+	draw_line(Vector2(764,184),Vector2(930,184),Color("#465760"))
+	text_at(Vector2(764,211),"下一個戰技",18,Color("#efd39b"))
+	var labels={"hunt_strike":"普攻","hunt_heavy":"重擊","guard":"防禦","hunt_evade":"閃避","enchant":"附魔","ward":"防護屏障","disrupt":"干擾"}
+	var y=238
 	if snapshot.get("queue",[]).is_empty():text_at(Vector2(764,y),"—",17,Color("#81969a"))
 	for v in snapshot.get("queue",[]):
 		text_at(Vector2(764,y),str(labels.get(v,v)),17);y+=24
-	text_at(Vector2(764,351),"魔法",19,Color("#bca8ec"))
-	y=379
+	draw_line(Vector2(764,268),Vector2(930,268),Color("#465760"))
+	text_at(Vector2(764,295),"詠唱",18,Color("#bca8ec"))
+	y=322
 	var casting=snapshot.get("cast")
 	if casting!=null:
-		text_at(Vector2(764,y),str(labels.get(casting["spell"],""))+" 詠唱中",16);y+=21
+		text_at(Vector2(764,y),str(labels.get(casting["spell"],""))+" 進行中",16);y+=21
 	for v in snapshot.get("magic_queue",[]):
 		text_at(Vector2(764,y),str(labels.get(v,v)),16);y+=21
-	draw_rect(Rect2(24,530,918,42),Color("#1d2b30"))
-	var movement="移動中" if snapshot.get("move_intent",[0,0])!=[0,0] else "待命"
-	text_at(Vector2(36,556),movement+"  ｜  "+str(snapshot.get("stage","")),19,Color("#efd39b"))
+	if casting==null and snapshot.get("magic_queue",[]).is_empty():text_at(Vector2(764,y),"—",17,Color("#81969a"))
+	var spin=absi(int(snapshot.get("rotation",0)))
+	if spin>0:
+		text_at(Vector2(764,399),"本次重擊 %d°" % (spin*90),17,Color("#ffc57c"))
+		text_at(Vector2(764,424),"命中 ×%.2f" % (1+.1*spin),17)
+		text_at(Vector2(764,449),"受傷 ×%.2f" % snapshot.get("rotation_risk",1),17)
+	# Persistent bottom HUD: exact values and large, high-contrast bars.
+	draw_rect(Rect2(24,526,918,110),Color("#18232b"))
+	resource_meter(30,531,294,"hp","生命",100,Color(RESOURCE_COLORS[0]))
+	resource_meter(333,531,294,"stamina","體力",snapshot["max_stamina"],Color(RESOURCE_COLORS[1]))
+	resource_meter(636,531,300,"mana","魔力",snapshot["max_mana"],Color(RESOURCE_COLORS[2]))
+	if snapshot["hp"]>0 and snapshot["hp"]<=25:
+		draw_rect(Rect2(ORIGIN,Vector2(720,432)),Color("#e57e78a0"),false,3)
 	var attempt=snapshot.get("special")
 	if attempt!=null:
 		draw_rect(Rect2(155,118,455,122),Color("#172126f5"))
@@ -646,12 +697,10 @@ func _draw():
 		var fraction=clampf(smooth_remaining/maxf(1,float(attempt["deadline"])-float(attempt["start"])),0,1)
 		bar(Vector2(175,204),405,fraction,1,Color("#ed675a") if fraction<.3 else Color("#efc36f"))
 	elif snapshot.get("special_ready",false):
-		text_at(Vector2(36,505),bindings.label("sequence")+" 迴旋破勢    "+bindings.label("rhythm")+" 節奏爆發｜可發動",20,Color("#ffe09a"))
-	var spin=int(snapshot.get("rotation",0))
-	if spin!=0:
-		text_at(Vector2(36,530),"旋轉 %d°｜重擊 ×%.2f｜受傷 ×%.2f" % [spin*90,1+.1*absi(spin),snapshot.get("rotation_risk",1)],17,Color("#ffc57c"))
-	text_at(Vector2(24,580),"WASD 移動   Q/E 持續旋轉   方向鍵 面向   C 自動面向   P 拾取",18)
-	text_at(Vector2(24,609),"%s 普攻  %s 重擊  %s 防禦  %s 閃避  %s 附魔  %s 屏障  %s 干擾  F5 返回" % [bindings.label("hunt_strike"),bindings.label("hunt_heavy"),bindings.label("guard"),bindings.label("hunt_evade"),bindings.label("enchant"),bindings.label("ward"),bindings.label("disrupt")],16,Color("#c4b1ed"))
+		text_at(Vector2(764,478),bindings.label("sequence")+" 迴旋破勢",17,Color("#ffe09a"))
+		text_at(Vector2(764,502),bindings.label("rhythm")+" 節奏爆發",17,Color("#ffe09a"))
+	text_at(Vector2(30,605),"WASD 移動   Q/E 旋轉   方向鍵 面向   C 自動面向   P 拾取",16)
+	text_at(Vector2(30,626),"%s 普攻  %s 重擊  %s 防禦  %s 閃避  %s 附魔  %s 屏障  %s 干擾  F5 返回" % [bindings.label("hunt_strike"),bindings.label("hunt_heavy"),bindings.label("guard"),bindings.label("hunt_evade"),bindings.label("enchant"),bindings.label("ward"),bindings.label("disrupt")],16,Color("#c4b1ed"))
 
 	if snapshot.get("hp",100)<=0 and death_pose_done.get(snapshot.get("actor","a"),false):
 		draw_rect(Rect2(248,254,464,106),Color("#172126ed"))
