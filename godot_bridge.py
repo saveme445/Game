@@ -21,7 +21,7 @@ class Lab:
         # Explicit developer fixture, not a spell grant to the story character.
         c=self.w.characters[self.actor];c.attributes["FOC"]=85;c.attributes["MANA_CTL"]=80;c.attributes["MANA_CAP"]=70;c.mana=70
         magic.init(s)["known"][self.actor]=list(magic.SPELLS)
-        self.note="測試場：三種測試魔法，非正式主角能力"
+        self.note="測試場：測試魔法，非正式主角能力"
         self.seq=0
         self.started=False
         self.lobby_mode=lobby
@@ -116,6 +116,7 @@ class Lab:
                 return special.press(self.w,s,self.actor,key)
             face=None if s["locks"].get(self.actor) else s["facing"].get(self.actor)
             return sc.submit(self.w,self.actor,v,face)
+        if v=="magic_link":return magic.link_submit(self.w,s,self.actor,a.get("spells"))
         if v=="magic_combo":return magic.combo_submit(self.w,s,self.actor,a.get("spells"))
         if v=="magic":return magic.submit(self.w,s,self.actor,a.get("spell")) if isinstance(a.get("spell"),str) else False
         if v=="lock":sc.toggle_lock(self.w,self.actor);return True

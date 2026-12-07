@@ -36,6 +36,23 @@ def combo_submit(w,s,cid,spells):
     m["queue"][cid]=list(spells)
     m["notice"][cid]="已安排雙術式連攜；依序詠唱"
     return True
+def link_profile(s,cid,spells):
+    if not isinstance(spells,list) or len(spells)!=2 or any(not isinstance(x,str) or x not in composition.RECIPES for x in spells) or spells[0]==spells[1]:return None
+    if "magic_circle" not in init(s)["known"].get(cid,[]) or not all(knows(s,cid,x) for x in spells):return None
+    specs=[SPELLS[x] for x in spells]
+    return {"mana":sum(cost(s,cid,x) for x in spells)+2,"ticks":max(x["ticks"] for x in specs)+4,
+            "focus":sum(x["focus"] for x in specs)+5,"hands":any(x["hands"] for x in specs)}
+def link_submit(w,s,cid,spells):
+    # A shared control circuit with two output modules. Not a new physical reaction.
+    m=init(s);c=w.characters[cid];spec=link_profile(s,cid,spells)
+    if not spec or cid not in s["positions"] or c.hp<=0 or w.current_activity(cid)!="awake" or m["queue"].get(cid) or cid in m["casting"]:return False
+    if c.mana<spec["mana"] or spec["focus"]+physical_focus(s,cid)>effective_capacity(w,s,cid) or (spec["hands"] and physical_focus(s,cid)>0):return False
+    c.mana-=spec["mana"]
+    m["casting"][cid]={"spell":spells[0],"linked":list(spells),"due":s["tick"]+spec["ticks"],"focus":spec["focus"],"hands":spec["hands"]}
+    m["notice"][cid]="雙輸出魔法陣詠唱中"
+    return True
+def cast_spec(cast):
+    return cast if "linked" in cast else SPELLS[cast["spell"]]
 def combo_view(s,cid):
     return [{"id":k,"name":SPELLS[k]["name"],"mana":cost(s,cid,k)} for k in composition.RECIPES if knows(s,cid,k)]
 def capacity(c):return 25+.65*c.effective("FOC")+.10*c.effective("MANA_CTL")
@@ -48,12 +65,12 @@ def physical_focus(s,cid):
 def allow_physical(w,s,cid,verb):
     m=init(s);cast=m["casting"].get(cid)
     if not cast:return True
-    spec=SPELLS[cast["spell"]]
+    spec=cast_spec(cast)
     load=30 if verb not in ("guard","hunt_evade") else 10
     return not spec["hands"] and spec["focus"]+load<=effective_capacity(w,s,cid)
 def allow_move(w,s,cid,sprint=False):
     cast=init(s)["casting"].get(cid)
-    return not cast or SPELLS[cast["spell"]]["focus"]+(25 if sprint else 10)<=effective_capacity(w,s,cid)
+    return not cast or cast_spec(cast)["focus"]+(25 if sprint else 10)<=effective_capacity(w,s,cid)
 def submit(w,s,cid,spell):
     m=init(s)
     if spell not in SPELLS or not knows(s,cid,spell) or cid not in s["positions"] or w.characters[cid].hp<=0:return False
@@ -102,6 +119,57 @@ def resolve_ray(w,s,cid,spell):
         sc.human_hit(w,s,cid,target,"normal",1,direct_damage=power)
     if spell=="frost" and "phase_change" in v["used"]:s["move_ready"][target]=max(s["move_ready"].get(target,0),t+v["metrics"]["slow"])
     return True
+def resolve_one(w,s,cid,spell):
+    m=init(s);t=s["tick"];c=w.characters[cid];e=m["effects"].setdefault(cid,{})
+    hit=True
+    v=variant(s,cid,spell)
+    strength=v["strength"] if v else 1
+    values=v["metrics"] if v else {}
+    actual=m.setdefault("effect_values",{}).setdefault(cid,{})
+    if not knows(s,cid,spell):return False
+    m.setdefault("strength",{}).setdefault(cid,{})[spell]=strength
+    if spell in physics.PRIMITIVES:hit=physics.cast_primitive(w,s,cid,spell)
+    elif spell in composition.NEW:hit=composition.cast_node(w,s,cid,spell)
+    elif spell=="enchant":
+        if "trigger" in v["used"]:
+            e["enchant"]=t+values["duration"];actual["enchant"]=values["bonus"]
+        else:
+            # No release circuit: retain a visible field, not bonus damage.
+            hit=physics.cast_primitive(w,s,cid,"fire_source")
+    elif spell=="ward":
+        e["ward"]=t+values["duration"];actual["ward"]=values["reduction"]
+    elif spell=="disrupt":
+        import spatial_combat as sc
+        hit=False
+        if s["swing"] and s["beast"] is not None and sc.beast_present(w) and sc.distance(s["positions"][cid],s["beast"])<=values["range"]:
+            s["swing"]["due"]+=values["delay"];hit=True
+        else:
+            # A sensed, currently casting actor is a compatible interference target.
+            if "sense" in v["used"]:
+                choices=[other for other in m["casting"] if other!=cid and other in s["positions"] and sc.distance(s["positions"][cid],s["positions"][other])<=values["range"]]
+                if choices:
+                    target=min(choices,key=lambda other:(sc.distance(s["positions"][cid],s["positions"][other]),other))
+                    m["casting"][target]["due"]+=values["delay"];hit=True
+    elif spell in ("ember","frost"):
+        hit=resolve_ray(w,s,cid,spell)
+        if not hit:m["notice"][cid]=SPELLS[spell]["name"]+"落空"
+    elif spell=="mend":
+        # Repair without sensing is less precise; no free full healing.
+        c.hp=min(100,c.hp+values["heal"])
+    elif spell=="vigor":c.stamina=min(c.max_stamina,c.stamina+values["restore"])
+    elif spell=="stride":
+        # Without directional force, a breeze is a field rather than a speed buff.
+        if "impulse" in v["used"]:e["stride"]=t+values["duration"]
+        else:hit=physics.cast_primitive(w,s,cid,"gas_flow")
+    elif spell=="focus":
+        e["focus"]=t+values["duration"];actual["focus"]=values["bonus"]
+    m["notice"][cid]=SPELLS[spell]["name"]+("（重構）" if v and not v["full"] else "")+("完成" if hit else "未形成有效術式")
+    if s.get("chapter_scene"):
+        from skill_model import practice_gain
+        key="spell_"+spell
+        c.skills[key]=min(100,c.skills.get(key,0)+practice_gain(c,key,SPELLS[spell]["ticks"]/10/60))
+        w.life_events.append({"type":"spell_cast","actor":cid,"spell":spell,"minute":w.minute})
+    return hit
 def tick(w,s):
     m=init(s);t=s["tick"];physics.tick_fields(s);composition.tick(s)
     for cid,c in w.characters.items():
@@ -112,55 +180,14 @@ def tick(w,s):
             if t>=v:e.pop(k)
         cast=m["casting"].get(cid)
         if cast and t>=cast["due"]:
-            spell=cast["spell"];m["casting"].pop(cid)
-            hit=True
-            v=variant(s,cid,spell)
-            strength=v["strength"] if v else 1
-            values=v["metrics"] if v else {}
-            actual=m.setdefault("effect_values",{}).setdefault(cid,{})
-            if v and not v["valid"]:m["notice"][cid]="術式已失效";continue
-            m.setdefault("strength",{}).setdefault(cid,{})[spell]=strength
-            if spell in physics.PRIMITIVES:hit=physics.cast_primitive(w,s,cid,spell)
-            elif spell in composition.NEW:hit=composition.cast_node(w,s,cid,spell)
-            elif spell=="enchant":
-                if "trigger" in v["used"]:
-                    e["enchant"]=t+values["duration"];actual["enchant"]=values["bonus"]
-                else:
-                    # No release circuit: retain a visible field, not bonus damage.
-                    hit=physics.cast_primitive(w,s,cid,"fire_source")
-            elif spell=="ward":
-                e["ward"]=t+values["duration"];actual["ward"]=values["reduction"]
-            elif spell=="disrupt":
-                import spatial_combat as sc
-                hit=False
-                if s["swing"] and s["beast"] is not None and sc.beast_present(w) and sc.distance(s["positions"][cid],s["beast"])<=values["range"]:
-                    s["swing"]["due"]+=values["delay"];hit=True
-                else:
-                    # A sensed, currently casting actor is a compatible interference target.
-                    if "sense" in v["used"]:
-                        choices=[other for other in m["casting"] if other!=cid and other in s["positions"] and sc.distance(s["positions"][cid],s["positions"][other])<=values["range"]]
-                        if choices:
-                            target=min(choices,key=lambda other:(sc.distance(s["positions"][cid],s["positions"][other]),other))
-                            m["casting"][target]["due"]+=values["delay"];hit=True
-            elif spell in ("ember","frost"):
-                hit=resolve_ray(w,s,cid,spell)
-                if not hit:m["notice"][cid]=SPELLS[spell]["name"]+"落空"
-            elif spell=="mend":
-                # Repair without sensing is less precise; no free full healing.
-                c.hp=min(100,c.hp+values["heal"])
-            elif spell=="vigor":c.stamina=min(c.max_stamina,c.stamina+values["restore"])
-            elif spell=="stride":
-                # Without directional force, a breeze is a field rather than a speed buff.
-                if "impulse" in v["used"]:e["stride"]=t+values["duration"]
-                else:hit=physics.cast_primitive(w,s,cid,"gas_flow")
-            elif spell=="focus":
-                e["focus"]=t+values["duration"];actual["focus"]=values["bonus"]
-            m["notice"][cid]=SPELLS[spell]["name"]+("（重構）" if v and not v["full"] else "")+("完成" if hit else "未形成有效術式")
-            if s.get("chapter_scene"):
-                from skill_model import practice_gain
-                key="spell_"+spell
-                c.skills[key]=min(100,c.skills.get(key,0)+practice_gain(c,key,SPELLS[spell]["ticks"]/10/60))
-                w.life_events.append({"type":"spell_cast","actor":cid,"spell":spell,"minute":w.minute})
+            m["casting"].pop(cid)
+            spells=cast.get("linked",[cast["spell"]])
+            outcomes=[]
+            for spell in spells:
+                if c.hp<=0 or cid not in s["positions"]:break
+                outcomes.append(resolve_one(w,s,cid,spell))
+            if "linked" in cast:
+                m["notice"][cid]="雙輸出結算 "+str(sum(outcomes))+"/"+str(len(spells))
         q=m["queue"].get(cid,[])
         if cid in m["casting"] or not q:continue
         spell=q[0];spec=SPELLS[spell]

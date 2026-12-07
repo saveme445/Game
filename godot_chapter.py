@@ -64,6 +64,8 @@ class Chapter:
             s["corpses"]=self.scene_corpses.get(self.hero.location,{})
             for key in ("positions","pending","ready","move_ready","guard","flash",*sc.EXTRA):
                 s[key].clear()
+            for cid in list(magic.init(s)["casting"]):magic.interrupted(s,cid)
+            magic.init(s)["queue"].clear()
             s["swing"]=None;s["target"]=None;s["scene_location"]=self.hero.location
             self.local[self.actor]=[self.hero.location,list(ws.spawn_for(self.w,self.actor,old))]
             self.intent=(0,0);self.dialog=None
@@ -295,6 +297,11 @@ class Chapter:
         if v=="pickup" and isinstance(a.get("id"),str):
             if self.combat():return carry.pickup(self.w,s,self.actor,a["id"])
             return self.perform({"action":"pick_up","object_id":a["id"]})
+        if v=="magic_link":
+            ok=magic.link_submit(self.w,s,self.actor,a.get("spells"))
+            if ok:knowledge.cancel(s,self.actor)
+            else:self.notice="雙輸出陣列需要兩種魔法、魔法陣知識及足夠專注與魔力"
+            return ok
         if v=="magic_combo":
             ok=magic.combo_submit(self.w,s,self.actor,a.get("spells"))
             if ok:knowledge.cancel(s,self.actor)

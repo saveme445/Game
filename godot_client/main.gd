@@ -26,6 +26,7 @@ var terrain_layer: Node2D
 var lobby_panel: PanelContainer
 var detail_list: VBoxContainer
 var current_tab = "技能"
+var skill_filter="全部"
 var lobby_loaded = false
 var smoke_entered = false
 var smoke_death_requested=false
@@ -218,7 +219,7 @@ func show_combo_panel():
 	for child in chapter_list.get_children():
 		chapter_list.remove_child(child);child.queue_free()
 	var title=Label.new()
-	title.text="雙術式連攜｜依序詠唱，非融合新魔法"
+	title.text="雙術式｜連攜或雙輸出魔法陣"
 	title.add_theme_font_size_override("font_size",22)
 	chapter_list.add_child(title)
 	var options:Array=snapshot.get("combo_options",[])
@@ -234,12 +235,15 @@ func show_combo_panel():
 		first.add_item(label);second.add_item(label)
 	chapter_list.add_child(first);chapter_list.add_child(second)
 	second.select(1)
+	var linked=CheckButton.new()
+	linked.text="雙輸出魔法陣（同一詠唱，額外2魔力及專注）"
+	chapter_list.add_child(linked)
 	var button=Button.new()
 	button.text="安排連攜"
 	button.pressed.connect(func():
 		if first.selected==second.selected:
 			button.text="請選擇兩種不同魔法";return
-		send_command({"action":"magic_combo","spells":[options[first.selected]["id"],options[second.selected]["id"]]})
+		send_command({"action":"magic_link" if linked.button_pressed else "magic_combo","spells":[options[first.selected]["id"],options[second.selected]["id"]]})
 		close_chapter_panel())
 	chapter_list.add_child(button)
 func show_chapter_panel():
@@ -268,11 +272,25 @@ func show_chapter_panel():
 		var info=Label.new()
 		info.text="目前沒有附近行動。請靠近人物或物品。"
 		chapter_list.add_child(info)
+func skill_matches(item:Dictionary)->bool:
+	return skill_filter=="全部" or str(item.get("category",""))==skill_filter
+func skill_filter_bar(parent:VBoxContainer,chapter:bool):
+	var filter=OptionButton.new()
+	var categories=["全部","物理戰技","複合魔法","基礎術式","被動規則"]
+	for name in categories:filter.add_item(name)
+	filter.select(maxi(0,categories.find(skill_filter)))
+	filter.item_selected.connect(func(index):
+		skill_filter=categories[index]
+		if chapter:show_chapter_skills()
+		else:select_tab("技能"))
+	parent.add_child(filter)
 func show_chapter_skills():
 	for child in chapter_list.get_children():
 		chapter_list.remove_child(child);child.queue_free()
+	skill_filter_bar(chapter_list,true)
 	var understood:Dictionary=snapshot.get("knowledge",{}).get("sections",{})
 	for item in snapshot.get("skills",[]):
+		if not skill_matches(item):continue
 		var line=Label.new()
 		var id=str(item.get("id",""))
 		var learned=bool(item.get("known",false))
@@ -467,7 +485,9 @@ func select_tab(category:String):
 		build_carry()
 		refresh_binding_rows()
 		return
+	if category=="技能":skill_filter_bar(detail_list,false)
 	for item in snapshot.get("catalog",{}).get(category,[]):
+		if category=="技能" and not skill_matches(item):continue
 		var title=Label.new()
 		title.text=str(item["name"])+("  ["+str(item.get("type",""))+"]" if category=="技能" else "")
 		title.add_theme_font_size_override("font_size",22)
@@ -977,7 +997,7 @@ func _draw():
 	y=322
 	var casting=snapshot.get("cast")
 	if casting!=null:
-		text_at(Vector2(764,y),str(labels.get(casting["spell"],""))+" 進行中",16);y+=21
+		text_at(Vector2(764,y),"雙輸出陣列" if casting.has("linked") else str(labels.get(casting["spell"],""))+" 進行中",16);y+=21
 	for v in snapshot.get("magic_queue",[]):
 		text_at(Vector2(764,y),str(labels.get(v,v)),16);y+=21
 	if casting==null and snapshot.get("magic_queue",[]).is_empty():text_at(Vector2(764,y),"—",17,Color("#81969a"))
@@ -1056,7 +1076,7 @@ func draw_chapter_hud():
 	text_at(Vector2(764,333),"I 附近互動",18)
 	text_at(Vector2(764,359),"F6 儲存 / F7 讀取",16)
 	text_at(Vector2(764,385),"F8 時間速度",17)
-	text_at(Vector2(764,415),"F5 返回主選單",17)
+	text_at(Vector2(764,415),"F5 主選單 / F9 連攜",16)
 	var study=snapshot.get("knowledge",{}).get("active")
 	var cast=snapshot.get("cast")
 	if study!=null:

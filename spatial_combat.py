@@ -241,6 +241,13 @@ def action(w,cid,verb,direction=None):
     # NPC direct action: same execution rules, no automatic queue spam.
     return execute(w,cid,verb,direction)
 def flash(s,cid,text):s["flash"][cid]={"text":text,"until":s["tick"]+9}
+def technique_practice(w,s,cid,verb):
+    # Only a confirmed hit, successful block or avoidance counts, never raw input.
+    if not s.get("chapter_scene") or verb not in COMMANDS:return
+    from skill_model import practice_gain
+    char=w.characters[cid];key="technique_"+verb
+    char.skills[key]=min(100,char.skills.get(key,0)+practice_gain(char,key,1))
+    w.life_events.append({"type":"technique_practice","minute":w.minute,"actor":cid,"skill":verb})
 def execute(w,cid,verb,direction=None):
     s=state(w)
     if not active(w) or cid not in s["positions"] or verb not in COMMANDS or busy(s,cid):return False
@@ -254,7 +261,7 @@ def execute(w,cid,verb,direction=None):
         if s["locks"].get(cid):s["facing"][cid]=list(direction_to(s["positions"][cid],s["beast"]))
         facing=s["facing"].get(cid,[1,0])
         c.stamina-=cost
-        s["pending"][cid]={"due":t+windup,"style":"heavy" if verb=="hunt_heavy" else "normal","origin":list(s["positions"][cid]),"facing":list(facing),"reach":reach,"power":power,"wide":wide or verb in ("hunt_heavy","sweep") or n==2,"chain":n+1 if verb=="hunt_strike" else 0,"spin":0,"weapon":weapon}
+        s["pending"][cid]={"due":t+windup,"style":"heavy" if verb=="hunt_heavy" else "normal","origin":list(s["positions"][cid]),"facing":list(facing),"reach":reach,"power":power,"wide":wide or verb in ("hunt_heavy","sweep") or n==2,"chain":n+1 if verb=="hunt_strike" else 0,"spin":0,"weapon":weapon,"verb":verb}
         s["ready"][cid]=t+recovery
         s["chain"][cid]={"next":(n+1)%3,"until":t+recovery+5} if verb=="hunt_strike" else {}
         s["last_action"][cid]=t
@@ -290,6 +297,7 @@ def human_hit(w,s,attacker,victim,style,power,direct_damage=None):
     s["stagger"][victim]=t+(2 if guarded else 5)
     s["pending"].pop(victim,None);s["buffer"].pop(victim,None);s["chain"].pop(victim,None)
     magic.interrupted(s,victim);clear_rotation(s,victim);flash(s,victim,f"-{damage:g}")
+    if guarded and damage:technique_practice(w,s,victim,"guard")
     if carry.impact(w,s,victim,s["positions"][attacker],damage):flash(s,victim,f"-{damage:g} 道具掉落")
     from daily_life import interrupt
     interrupt(w.daily[victim],w.minute)
@@ -332,6 +340,7 @@ def tick(w,player_id):
         rotation=1+.10*abs(p.get("spin",0)) if p["style"]=="heavy" else 1.0
         power=p.get("power",1.0)*rotation*magic.on_hit(s,cid)
         clear_rotation(s,cid)
+        technique_practice(w,s,cid,p.get("verb",""))
         for other in people_hit:human_hit(w,s,cid,other,p["style"],power)
         if beast_hit:
             damage=combat_core.strike(w,h,cid,p["style"],power)
@@ -347,6 +356,8 @@ def tick(w,player_id):
     if swing and swing["due"]<=t:
         cells=beast_cells(s)
         s["swing"]=None
+        for cid,p in s["positions"].items():
+            if tuple(p) in cells and t<s["dodge"].get(cid,0):technique_practice(w,s,cid,"hunt_evade")
         victims=[cid for cid,p in s["positions"].items() if tuple(p) in cells and t>=s["dodge"].get(cid,0)]
         for cid in victims:
             c=w.characters[cid]
@@ -358,6 +369,7 @@ def tick(w,player_id):
             dmg=combat_core.hit(w,h,cid,magic.ward(s,cid)*rotation_risk(s,cid)*gear.protection(w,s,cid))
             dropped=carry.impact(w,s,cid,s["beast"],dmg)
             if dmg:magic.interrupted(s,cid);clear_rotation(s,cid)
+            if guarded and dmg:technique_practice(w,s,cid,"guard")
             if old_guard is None:w.settlement["guard_until"].pop(cid,None)
             else:w.settlement["guard_until"][cid]=old_guard
             if old_evade is not None:h["evade_until"][cid]=old_evade

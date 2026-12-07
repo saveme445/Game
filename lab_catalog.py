@@ -29,6 +29,9 @@ SKILLS.extend([
 ])
 SKILLS.extend({"id":key,"type":"主動","name":spec["name"],"detail":f'{spec["mana"]} 魔力；{spec["ticks"]/10:g} 秒。'+spec["detail"]} for key,spec in {**PRIMITIVES,**NEW}.items())
 SKILLS.extend([{"name":"負重影響（基礎規則）","type":"被動","detail":"總負重包含穿戴與內容物，超過承載力35%後逐步減速、增加移動體力消耗。"}])
+for item in SKILLS:
+    key=item.get("id")
+    item["category"]="被動規則" if item["type"]=="被動" else "基礎術式" if key in PRIMITIVES or key in NEW else "複合魔法" if key in SPELLS else "物理戰技"
 TALENTS=[{"name":"基本行動","detail":"移動優先；一般物理 1 通道＋魔法 1 通道，目前已實作。"},{"name":"魔法多通道才能（未解鎖）","detail":"設計中：同時詠唱 3–5 種魔法，仍需魔力、專注與施法條件。"},{"name":"物理多通道才能（未解鎖）","detail":"設計中：雙刀／暗器等 3–5 通道，仍受手部、武器與體力限制。與魔法多通道才能互斥。"}]
 TALENTS.extend([{"name":"生活","detail":"設計分支：農業、製作、搬運、交易等。未實裝。"},{"name":"興趣","detail":"設計分支：音樂、閱讀、觀察、探索等。未實裝。"},{"name":"混合天賦／未知","detail":"至少兩個大類別的相關節點才可能衍生混合天賦；未知節點透過實踐、研究與驗證發現，不自動授予。尚未實裝。"}])
 def catalog(w,cid):
