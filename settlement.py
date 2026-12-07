@@ -134,6 +134,12 @@ def validate(w,s):
     if type(s["treasury"]) is not int or s["treasury"]<0: raise ValueError("Invalid treasury")
     for o in w.objects.values():
         if o["kind"]=="farm_plot" and (o.get("farm_owner") not in w.characters or o.get("crop") not in (None,"grain")): raise ValueError("Invalid plot")
+    if "night_world" in s:
+        import night_world
+        night_world.validate(w,s["night_world"])
+    if "hunt" in s:
+        import hunt
+        hunt.validate(w,s["hunt"])
     if "parcel" in s:
         import opportunities
         opportunities.validate(w,s["parcel"])
