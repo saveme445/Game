@@ -86,7 +86,10 @@ func _ready():
 	smoke = "--smoke" in OS.get_cmdline_user_args() or replay_mode
 	if replay_mode:
 		Engine.max_fps=120
-		if DisplayServer.get_name()!="headless":DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+		if DisplayServer.get_name()!="headless":
+			DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
+			# CI only: sample rendering, keep every authoritative simulation step.
+			RenderingServer.render_loop_enabled=false
 	var port = 18765
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--settings="):settings_path=arg.substr(11)
@@ -222,6 +225,19 @@ func show_combo_panel():
 	title.text="雙術式｜連攜或雙輸出魔法陣"
 	title.add_theme_font_size_override("font_size",22)
 	chapter_list.add_child(title)
+	var recipes:Array=snapshot.get("fusion_options",[])
+	if not recipes.is_empty():
+		var header=Label.new()
+		header.text="融合新術式｜依基礎知識形成新效果"
+		chapter_list.add_child(header)
+		for recipe in recipes:
+			var use=Button.new()
+			use.text="%s｜%s魔力｜%d節點" % [recipe["name"],recipe["mana"],recipe["nodes"].size()]
+			use.tooltip_text=recipe["detail"]
+			use.pressed.connect(func():
+				send_command({"action":"magic_fusion","spell":recipe["id"]})
+				close_chapter_panel())
+			chapter_list.add_child(use)
 	var options:Array=snapshot.get("combo_options",[])
 	if options.size()<2:
 		var message=Label.new()
@@ -803,15 +819,17 @@ func capture_replay(name:String):
 	if replay_capture_dir=="" or DisplayServer.get_name()=="headless":return
 	replay_capture_busy=true
 	queue_redraw()
+	RenderingServer.render_loop_enabled=true
 	await RenderingServer.frame_post_draw
 	var img=get_viewport().get_texture().get_image()
+	RenderingServer.render_loop_enabled=false
 	if img==null or img.is_empty() or img.save_png(replay_capture_dir.path_join(name+".png"))!=OK:
 		push_error("Chapter screenshot failed: "+name)
 		get_tree().quit(20)
 	replay_capture_busy=false
 func drive_chapter_replay():
 	if clock>150:
-		push_error("Chapter Godot replay timeout")
+		push_error("Chapter Godot replay timeout: tick="+str(snapshot.get("tick"))+" minute="+str(snapshot.get("minute"))+" seq="+str(snapshot.get("seq"))+" captures="+str(replay_captured)+" frames="+str(replay_frames))
 		get_tree().quit(21);return
 	if replay_capture_busy:return
 	if snapshot.get("lobby",false):
@@ -913,6 +931,14 @@ func _draw():
 		var flow=Vector2(field["flow"][0],field["flow"][1])
 		if flow!=Vector2.ZERO:draw_line(p,p+flow*15,Color("#91d6df"),2)
 		if field["shape"]=="arrow" and heat>0:draw_line(p-Vector2(6,0),p+Vector2(6,0),Color("#ffe0a3"),3)
+	for field in snapshot.get("fusion_fields",[]):
+		var center=tile(field["tile"])
+		if field["kind"]=="mist":
+			draw_rect(Rect2(center-Vector2(12,12),Vector2(24,24)),Color("#c6d5dc66"))
+			draw_circle(center,9,Color("#dfe9ec40"))
+		else:
+			draw_rect(Rect2(center-Vector2(12,12),Vector2(24,24)),Color("#80c4e66b"))
+			draw_line(center-Vector2(9,5),center+Vector2(8,7),Color("#c9edff"),1.5)
 	for field in snapshot.get("typed_magic_fields",[]):
 		var p=tile(field["tile"])
 		draw_arc(p,9,0,TAU,16,Color("#b3a0d2"),1.5)
@@ -997,7 +1023,7 @@ func _draw():
 	y=322
 	var casting=snapshot.get("cast")
 	if casting!=null:
-		text_at(Vector2(764,y),"雙輸出陣列" if casting.has("linked") else str(labels.get(casting["spell"],""))+" 進行中",16);y+=21
+		text_at(Vector2(764,y),"融合術式進行中" if casting.has("fusion") else "雙輸出陣列" if casting.has("linked") else str(labels.get(casting["spell"],""))+" 進行中",16);y+=21
 	for v in snapshot.get("magic_queue",[]):
 		text_at(Vector2(764,y),str(labels.get(v,v)),16);y+=21
 	if casting==null and snapshot.get("magic_queue",[]).is_empty():text_at(Vector2(764,y),"—",17,Color("#81969a"))

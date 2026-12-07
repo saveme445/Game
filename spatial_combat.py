@@ -8,6 +8,7 @@ import combat_core
 import world_drops
 import night_world
 import parallel_magic as magic
+import magic_fusion as fusion
 import carry_combat as carry
 import equipment_model as gear
 
@@ -190,6 +191,7 @@ def move(w,cid,dx,dy,sprint=False):
     s=state(w)
     if not active(w) or cid not in s["positions"] or (dx,dy) not in DIRS:return False
     t=s["tick"];c=w.characters[cid]
+    if fusion.frozen(s,cid):return False
     if s.get("responsive"):
         if c.hp<=0 or w.current_activity(cid)!="awake" or t<max(s["move_ready"].get(cid,0),s["stagger"].get(cid,0),s["dodge"].get(cid,0)):return False
     else:
@@ -209,7 +211,7 @@ def move(w,cid,dx,dy,sprint=False):
         # Movement wins a real resource conflict, not an attempted walk into a wall.
         magic.interrupted(s,cid)
     load=carry.burden(w,s,cid) if s.get("chapter_scene") or cid in s.get("equipment",{}) else 0
-    extra=round(load*2)
+    extra=round(load*2)+(2 if fusion.active(s,n,"ice") else 0)
     s["positions"][cid]=list(n);s["move_ready"][cid]=t+max(1,(1 if sprint else 2)+extra-(1 if magic.active_effect(s,cid,"stride") else 0))
     cost=(1+load if sprint else load*.5)
     if cost:c.stamina=max(0,c.stamina-cost);s["last_action"][cid]=t
@@ -271,6 +273,7 @@ def execute(w,cid,verb,direction=None):
         c.stamina-=2;s["guard"][cid]=t+8;s["last_action"][cid]=t
         if direction is not None:set_facing(w,cid,direction)
         return True
+    if fusion.frozen(s,cid):return False
     if c.stamina<4:flash(s,cid,"體力不足");return False
     p=s["positions"][cid];b=s["beast"]
     blocked=terrain(w)|{tuple(v) for k,v in s["positions"].items() if k!=cid}
@@ -288,10 +291,14 @@ def execute(w,cid,verb,direction=None):
     s["trail"][cid]={"from":list(p),"until":t+4}
     s["pending"].pop(cid,None);s["chain"].pop(cid,None)
     flash(s,cid,"閃避");return True
-def human_hit(w,s,attacker,victim,style,power,direct_damage=None):
+def human_hit(w,s,attacker,victim,style,power,direct_damage=None,pierce=False):
     c=w.characters[victim];t=s["tick"]
     guarded=s["guard"].get(victim,0)>t and forward(s["positions"][victim],s["positions"][attacker],s["facing"].get(victim,(1,0)))
-    damage=max(1,round((combat_core.attack_damage(w.characters[attacker],style,power) if direct_damage is None else direct_damage)*(1-.004*c.effective("CON"))*(.5 if guarded else 1)*magic.ward(s,victim)*rotation_risk(s,victim)*gear.protection(w,s,victim)))
+    reactive=direct_damage is None and magic.active_effect(s,victim,"counter_shell") and magic.active_effect(s,victim,"ward")
+    armor=gear.protection(w,s,victim)
+    if pierce:armor=(1+armor)/2
+    damage=max(1,round((combat_core.attack_damage(w.characters[attacker],style,power) if direct_damage is None else direct_damage)*(1-.004*c.effective("CON"))*(.8 if guarded and pierce else .5 if guarded else 1)*magic.ward(s,victim)*rotation_risk(s,victim)*armor))
+    if reactive:s["ready"][attacker]=max(s["ready"].get(attacker,0),t+8)
     damage=min(c.hp,damage);c.hp=max(0,c.hp-damage);c.stress=min(100,c.stress+3)
     s.setdefault("hostile",{})[victim]=attacker
     s["stagger"][victim]=t+(2 if guarded else 5)
@@ -482,6 +489,7 @@ def validate(w,s):
         magic_physics.validate(s)
         import magic_composition
         magic_composition.validate(s)
+        fusion.validate(s)
         if "study_magic" in s:
             import magic_knowledge
             magic_knowledge.validate(w,s)

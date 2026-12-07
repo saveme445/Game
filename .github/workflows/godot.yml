@@ -19,7 +19,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Parallel action and lifecycle tests
-        run: python -m unittest -v test_parallel_magic test_godot_lifecycle test_responsive_combat test_lab_entry test_carry_rotation test_death_presentation test_godot_chapter test_chapter_ai test_content_expansion test_magic_knowledge test_website test_magic_physics test_magic_composition test_magic_profiles test_technique_practice
+        run: python -m unittest -v test_parallel_magic test_godot_lifecycle test_responsive_combat test_lab_entry test_carry_rotation test_death_presentation test_godot_chapter test_chapter_ai test_content_expansion test_magic_knowledge test_website test_magic_physics test_magic_composition test_magic_profiles test_technique_practice test_magic_fusion
       - name: Export exhaustive magic knowledge
         run: python export_knowledge.py --out "test runs/knowledge/variants.json"
       - name: Full chapter command replay (no state shortcuts)
@@ -50,7 +50,7 @@ jobs:
           if (-not $exe) { throw "Missing Godot executable" }
           powershell -ExecutionPolicy Bypass -File .\run_godot_lab.ps1 -Godot $exe.FullName -Logs "$PWD\test runs" -Smoke -Headless
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Linux Godot full chapter rendered replay
+      - name: Linux Godot full chapter replay with rendered milestones
         if: runner.os == 'Linux'
         run: xvfb-run -a python launch_godot_lab.py --godot /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --logs "test runs" --chapter-replay
       - name: Windows Godot full chapter headless replay

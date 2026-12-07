@@ -82,13 +82,17 @@ def graph(spell,known,layer_map=None):
         layer=layer_map.get(op,0)
         if type(layer) is not int or not 0<=layer<=7:raise ValueError("layer out of range")
         nodes.append({"id":op,"layer":layer,"order":i})
+    from magic_ring import layout
+    rings=[]
+    for layer in sorted({n["layer"] for n in nodes}):
+        rings.append(dict(layout([n["id"] for n in nodes if n["layer"]==layer]),layer=layer))
     links=[]
     for op in used:
         for src in deps.get(op,()):
             a=next(n for n in nodes if n["id"]==src);b=next(n for n in nodes if n["id"]==op)
             if a["layer"]>b["layer"]:raise ValueError("reverse interlayer dependency")
             links.append({"from":src,"to":op,"via":a["layer"]!=b["layer"]})
-    return {"nodes":nodes,"links":links,"result":result}
+    return {"nodes":nodes,"links":links,"rings":rings,"result":result}
 def cast_node(w,s,cid,op):
     import spatial_combat as sc
     x,y=s["positions"][cid];dx,dy=s["facing"].get(cid,[1,0]);tile=(x+dx,y+dy)

@@ -3,6 +3,7 @@ Only explicitly granted fixture knowledge can use these original test effects.
 """
 import magic_physics as physics
 import magic_composition as composition
+import magic_fusion as fusion
 SPELLS={
  "enchant":{"name":"附魔","ticks":12,"mana":8,"focus":25,"hands":False},
  "ward":{"name":"護持","ticks":8,"mana":6,"focus":20,"hands":False},
@@ -51,8 +52,16 @@ def link_submit(w,s,cid,spells):
     m["casting"][cid]={"spell":spells[0],"linked":list(spells),"due":s["tick"]+spec["ticks"],"focus":spec["focus"],"hands":spec["hands"]}
     m["notice"][cid]="雙輸出魔法陣詠唱中"
     return True
+def fusion_submit(w,s,cid,key):
+    spec=fusion.profile(s,cid,key);m=init(s);c=w.characters[cid]
+    if not spec or cid not in s["positions"] or c.hp<=0 or w.current_activity(cid)!="awake" or m["queue"].get(cid) or cid in m["casting"]:return False
+    if c.mana<spec["mana"] or spec["focus"]+physical_focus(s,cid)>effective_capacity(w,s,cid) or (spec["hands"] and physical_focus(s,cid)>0):return False
+    c.mana-=spec["mana"]
+    m["casting"][cid]={"spell":key,"fusion":key,"due":s["tick"]+spec["ticks"],"focus":spec["focus"],"hands":spec["hands"]}
+    m["notice"][cid]=spec["name"]+"詠唱中"
+    return True
 def cast_spec(cast):
-    return cast if "linked" in cast else SPELLS[cast["spell"]]
+    return cast if "linked" in cast or "fusion" in cast else SPELLS[cast["spell"]]
 def combo_view(s,cid):
     return [{"id":k,"name":SPELLS[k]["name"],"mana":cost(s,cid,k)} for k in composition.RECIPES if knows(s,cid,k)]
 def capacity(c):return 25+.65*c.effective("FOC")+.10*c.effective("MANA_CTL")
@@ -88,7 +97,7 @@ def on_hit(s,cid):
 def ward(s,cid):
     e=init(s)["effects"].get(cid,{})
     if e.get("ward",0)>s["tick"]:
-        e.pop("ward",None);return 1-init(s).get("effect_values",{}).get(cid,{}).get("ward",.5*init(s).get("strength",{}).get(cid,{}).get("ward",1))
+        e.pop("ward",None);e.pop("counter_shell",None);return 1-init(s).get("effect_values",{}).get(cid,{}).get("ward",.5*init(s).get("strength",{}).get(cid,{}).get("ward",1))
     return 1.0
 def resolve_ray(w,s,cid,spell):
     import spatial_combat as sc
@@ -100,7 +109,7 @@ def resolve_ray(w,s,cid,spell):
     blocked=sc.terrain(w);h=w.settlement["hunt"];target=None
     for i in range(1,v["range"]+1):
         p=(x+i*dx,y+i*dy)
-        if not sc.legal(p,blocked):break
+        if not sc.legal(p,blocked) or fusion.active(s,p,"mist"):break
         if sc.beast_present(w) and h["beast_hp"]>0 and s["beast"] is not None and tuple(s["beast"])==p:target="beast";break
         target=next((other for other,pos in s["positions"].items() if other!=cid and w.characters[other].hp>0 and tuple(pos)==p),None)
         if target:break
@@ -171,7 +180,7 @@ def resolve_one(w,s,cid,spell):
         w.life_events.append({"type":"spell_cast","actor":cid,"spell":spell,"minute":w.minute})
     return hit
 def tick(w,s):
-    m=init(s);t=s["tick"];physics.tick_fields(s);composition.tick(s)
+    m=init(s);t=s["tick"];physics.tick_fields(s);composition.tick(s);fusion.expire(s)
     for cid,c in w.characters.items():
         if cid not in s["positions"] or c.hp<=0 or w.current_activity(cid)!="awake":
             interrupted(s,cid);continue
@@ -181,6 +190,12 @@ def tick(w,s):
         cast=m["casting"].get(cid)
         if cast and t>=cast["due"]:
             m["casting"].pop(cid)
+            if "fusion" in cast:
+                key=cast["fusion"]
+                ok=fusion.resolve(w,s,cid,key)
+                m["notice"][cid]=fusion.RECIPES[key]["name"]+("完成" if ok else "未形成有效術式")
+                if ok and s.get("chapter_scene"):w.life_events.append({"type":"fusion_cast","actor":cid,"spell":key,"minute":w.minute})
+                continue
             spells=cast.get("linked",[cast["spell"]])
             outcomes=[]
             for spell in spells:
