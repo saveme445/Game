@@ -1,0 +1,124 @@
+{
+  "schema": 1,
+  "mode": "pve",
+  "training_fights": 56,
+  "heldout_fights": 42,
+  "results": {
+    "same": 19,
+    "old_wins": 15,
+    "new_wins": 16,
+    "better": 2
+  },
+  "profiles": [
+    {
+      "role": "vanguard",
+      "opening": "near",
+      "training_scores": {
+        "utility": 0.7667,
+        "pressure": 0.7667,
+        "economy": 0.7667,
+        "control": 0.7667
+      },
+      "candidate": "utility",
+      "heldout": {
+        "same": 3
+      },
+      "reflection": "no reliable improvement; retain original"
+    },
+    {
+      "role": "skirmisher",
+      "opening": "near",
+      "training_scores": {
+        "utility": 1.2112,
+        "pressure": 1.2125,
+        "economy": 1.2125,
+        "control": 1.1687
+      },
+      "candidate": "pressure",
+      "heldout": {
+        "same": 2,
+        "better": 1
+      },
+      "reflection": "promising candidate, repeat independent verification"
+    },
+    {
+      "role": "arcanist",
+      "opening": "near",
+      "training_scores": {
+        "utility": 0.4172,
+        "pressure": 0.4392,
+        "economy": 0.4209,
+        "control": 0.4172
+      },
+      "candidate": "pressure",
+      "heldout": {
+        "same": 2,
+        "better": 1
+      },
+      "reflection": "promising candidate, repeat independent verification"
+    },
+    {
+      "role": "spellblade",
+      "opening": "near",
+      "training_scores": {
+        "utility": 1.25,
+        "pressure": 1.25,
+        "economy": 1.25,
+        "control": 1.25
+      },
+      "candidate": "utility",
+      "heldout": {
+        "same": 3
+      },
+      "reflection": "no reliable improvement; retain original"
+    },
+    {
+      "role": "archer",
+      "opening": "long",
+      "training_scores": {
+        "utility": 1.25,
+        "pressure": 1.25,
+        "economy": 1.25,
+        "control": 1.25
+      },
+      "candidate": "utility",
+      "heldout": {
+        "same": 3
+      },
+      "reflection": "no reliable improvement; retain original"
+    },
+    {
+      "role": "sniper",
+      "opening": "long",
+      "training_scores": {
+        "utility": 1.25,
+        "pressure": 1.25,
+        "economy": 1.25,
+        "control": 1.25
+      },
+      "candidate": "utility",
+      "heldout": {
+        "same": 3
+      },
+      "reflection": "no reliable improvement; retain original"
+    },
+    {
+      "role": "lancer",
+      "opening": "long",
+      "training_scores": {
+        "utility": 1.25,
+        "pressure": 1.25,
+        "economy": 1.25,
+        "control": 1.25
+      },
+      "candidate": "utility",
+      "heldout": {
+        "same": 3
+      },
+      "reflection": "no reliable improvement; retain original"
+    }
+  ],
+  "promoted": false,
+  "engine": "9b866395b178a5055a886efb66f63619d745ed86",
+  "run": 47859140334
+}

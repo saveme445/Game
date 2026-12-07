@@ -1,0 +1,50 @@
+{
+  "engine": "107d99ca4b5fc4472ea6fa35a8a95b751c30dda2",
+  "run": 47859536419,
+  "pairs": 42,
+  "summary": {
+    "stalker": {
+      "pairs": 14,
+      "old_damage": 7,
+      "new_damage": 7,
+      "old": {
+        "player_win": 13,
+        "timeout": 1
+      },
+      "new": {
+        "player_win": 12,
+        "timeout": 2
+      },
+      "damage_increase": 0
+    },
+    "pursuer": {
+      "pairs": 14,
+      "old_damage": 9,
+      "new_damage": 9,
+      "old": {
+        "timeout": 9,
+        "player_win": 5
+      },
+      "new": {
+        "timeout": 6,
+        "player_win": 8
+      },
+      "damage_increase": 0
+    },
+    "spell_hunter": {
+      "pairs": 14,
+      "old_damage": 8,
+      "new_damage": 8,
+      "old": {
+        "player_win": 13,
+        "timeout": 1
+      },
+      "new": {
+        "player_win": 12,
+        "timeout": 2
+      },
+      "damage_increase": 0
+    }
+  },
+  "reflection": "Movement during recovery did not increase total player damage; do not promote. Investigate attack resolution, initiation, timing and opportunities with actual hit evidence."
+}

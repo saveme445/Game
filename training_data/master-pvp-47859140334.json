@@ -1,0 +1,123 @@
+{
+  "schema": 1,
+  "mode": "pvp",
+  "training_fights": 56,
+  "heldout_fights": 42,
+  "results": {
+    "same": 17,
+    "old_wins": 4,
+    "new_wins": 5,
+    "better": 4
+  },
+  "profiles": [
+    {
+      "role": "vanguard",
+      "opening": "near",
+      "training_scores": {
+        "utility": -0.0413,
+        "pressure": -0.0413,
+        "economy": -0.0413,
+        "control": -0.0413
+      },
+      "candidate": "utility",
+      "heldout": {
+        "same": 3
+      },
+      "reflection": "no reliable improvement; retain original"
+    },
+    {
+      "role": "skirmisher",
+      "opening": "near",
+      "training_scores": {
+        "utility": 1.25,
+        "pressure": 1.25,
+        "economy": 1.25,
+        "control": 1.25
+      },
+      "candidate": "utility",
+      "heldout": {
+        "same": 3
+      },
+      "reflection": "no reliable improvement; retain original"
+    },
+    {
+      "role": "arcanist",
+      "opening": "near",
+      "training_scores": {
+        "utility": -0.2238,
+        "pressure": 0.0375,
+        "economy": 0.2325,
+        "control": -0.2238
+      },
+      "candidate": "economy",
+      "heldout": {
+        "better": 3
+      },
+      "reflection": "promising candidate, repeat independent verification"
+    },
+    {
+      "role": "spellblade",
+      "opening": "near",
+      "training_scores": {
+        "utility": 0,
+        "pressure": 0.2388,
+        "economy": 0,
+        "control": 0
+      },
+      "candidate": "pressure",
+      "heldout": {
+        "same": 2,
+        "better": 1
+      },
+      "reflection": "promising candidate, repeat independent verification"
+    },
+    {
+      "role": "archer",
+      "opening": "long",
+      "training_scores": {
+        "utility": 1.2212,
+        "pressure": 1.2212,
+        "economy": 1.2212,
+        "control": 1.2212
+      },
+      "candidate": "utility",
+      "heldout": {
+        "same": 3
+      },
+      "reflection": "no reliable improvement; retain original"
+    },
+    {
+      "role": "sniper",
+      "opening": "long",
+      "training_scores": {
+        "utility": 0.3287,
+        "pressure": 0.3287,
+        "economy": 0.3287,
+        "control": 0.3287
+      },
+      "candidate": "utility",
+      "heldout": {
+        "same": 3
+      },
+      "reflection": "no reliable improvement; retain original"
+    },
+    {
+      "role": "lancer",
+      "opening": "long",
+      "training_scores": {
+        "utility": 0.3387,
+        "pressure": 0.3075,
+        "economy": 0.3387,
+        "control": 0.3387
+      },
+      "candidate": "utility",
+      "heldout": {
+        "same": 3
+      },
+      "reflection": "no reliable improvement; retain original"
+    }
+  ],
+  "promoted": false,
+  "engine": "9b866395b178a5055a886efb66f63619d745ed86",
+  "run": 47859140334
+}
