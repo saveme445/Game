@@ -37,6 +37,8 @@ var attribute_signature=""
 var monster_picker:OptionButton
 var ai_pickers:Dictionary={}
 var ai_options:Dictionary={}
+var wire_requested=false
+var wire_serial=-1
 var monster_signature=""
 var research_selected:Array=[]
 var research_label:Label
@@ -211,7 +213,7 @@ func build_lobby():
 	column.add_child(ai_row)
 	var policy_ids=["baseline","classic","bt","utility"]
 	var policy_names=["舊基準","經典","行為樹","職業"]
-	for setting in [["lab_policy","PvE",policy_ids,policy_names],["duel_policy_a","PvP A",policy_ids,policy_names],["duel_policy_b","PvP B",policy_ids,policy_names],["duel_opponent","B 職業",["vanguard","skirmisher","arcanist","spellblade","archer","sniper","lancer"],["重裝","游擊","魔術","魔劍","弓手","狙擊","槍士"]]]:
+	for setting in [["lab_policy","PvE",policy_ids,policy_names],["duel_policy_a","PvP A",policy_ids,policy_names],["duel_policy_b","PvP B",policy_ids,policy_names],["duel_self","A 職業",["vanguard","skirmisher","arcanist","spellblade","archer","sniper","lancer"],["重裝","游擊","魔術","魔劍","弓手","狙擊","槍士"]],["duel_opponent","B 職業",["vanguard","skirmisher","arcanist","spellblade","archer","sniper","lancer"],["重裝","游擊","魔術","魔劍","弓手","狙擊","槍士"]]]:
 		var label=Label.new();label.text=setting[1];ai_row.add_child(label)
 		var picker=OptionButton.new();picker.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		var key:String=setting[0];var ids:Array=setting[2]
@@ -885,6 +887,8 @@ func _process(delta):
 	clock += delta
 	sock.poll()
 	if sock.get_status()==StreamPeerTCP.STATUS_CONNECTED:
+		if not wire_requested:
+			wire_requested=true;send_command({"action":"wire_delta"})
 		var n = sock.get_available_bytes()
 		if n>0:
 			var result = sock.get_data(n)
@@ -898,6 +902,15 @@ func _process(delta):
 			var parsed = JSON.parse_string(incoming.slice(0,end).get_string_from_utf8())
 			incoming = incoming.slice(end+1)
 			if parsed is Dictionary:
+				if parsed.get("wire","")=="full":
+					wire_serial=int(parsed["serial"]);parsed=parsed["data"]
+				elif parsed.get("wire","")=="delta":
+					if int(parsed["base"])!=wire_serial:
+						send_command({"action":"wire_full"});continue
+					wire_serial=int(parsed["serial"])
+					var merged:Dictionary=snapshot.duplicate(true)
+					for key in parsed["remove"]:merged.erase(key)
+					merged.merge(parsed["set"],true);parsed=merged
 				if snapshot.is_empty():print("CLAUSUS_FIRST_CLIENT_SNAPSHOT bytes=",received_snapshot_bytes)
 				last_snapshot_wall_ms=Time.get_ticks_msec()
 				if snapshot.get("terrain",[])!=parsed.get("terrain",[]):terrain_layer.queue_redraw()

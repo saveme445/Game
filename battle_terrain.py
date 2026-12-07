@@ -1,16 +1,35 @@
 """Sparse laboratory terrain, meters above datum. No canonical world mutation."""
 import math
 import arena_grid
-from functools import lru_cache
+from collections import OrderedDict
+# Runtime-only bounded cache, never serialized to a save or sent to clients.
+_CACHE=OrderedDict()
+CHUNK=16
+def invalidate(s):_CACHE.pop(id(s),None)
+def cache(s):
+    if not s.get('terrain_v2'):return None
+    # Include feature geometry and object container identity to support replaced fixtures.
+    stamp=(s.get('terrain_rev',0),id(s.get('terrain_features')),id(s.get('terrain_objects')),len(s.get('terrain_objects',{})))
+    k=id(s);c=_CACHE.get(k)
+    if c is None or c['stamp']!=stamp:
+        c={'state':s,'stamp':stamp,'chunks':OrderedDict(),'visibility':OrderedDict(),'views':OrderedDict()};_CACHE[k]=c
+    _CACHE.move_to_end(k)
+    while len(_CACHE)>4:_CACHE.popitem(last=False)
+    return c
+def bounded(d,k,value,limit):
+    d[k]=value;d.move_to_end(k)
+    while len(d)>limit:d.popitem(last=False)
+    return value
 
 def key(p):return f"{p[0]},{p[1]}"
 def setup(s):
+    invalidate(s)
     s["terrain_v2"]=True
     s["terrain_features"]=[{"kind":"hill","center":[195,125],"radius":30,"height":24},{"kind":"hill","center":[305,125],"radius":25,"height":18},{"kind":"mud","center":[250,105],"radius":14,"height":0},{"kind":"shallow_water","center":[250,145],"radius":12,"height":0}]
     s["terrain_objects"]={key(p):{"tile":p,"kind":"tree" if i%3 else "rock","hp":60 if i%3 else 120,"height":6 if i%3 else 4} for i,p in enumerate(s["arena_terrain"])}
     s["terrain_delta"]={};s["terrain_rev"]=0;s["terrain_debris"]={};s["terrain_damage"]={}
 
-def surface(s,p):
+def _surface(s,p):
     z=0;kind="grass"
     for f in s.get("terrain_features",[]):
         d=math.hypot(p[0]-f["center"][0],p[1]-f["center"][1])
@@ -18,6 +37,16 @@ def surface(s,p):
         if f["kind"]=="hill":z=max(z,round(f["height"]*(1-d/f["radius"])/2)*2);kind="hill"
         else:kind=f["kind"]
     return max(0,z+s.get("terrain_delta",{}).get(key(p),0)),s.get("terrain_debris",{}).get(key(p),kind)
+
+def surface(s,p):
+    c=cache(s)
+    if c is None:return _surface(s,p)
+    p=tuple(p);k=(p[0]//CHUNK,p[1]//CHUNK);chunks=c["chunks"]
+    if k not in chunks:bounded(chunks,k,{},256)
+    else:chunks.move_to_end(k)
+    block=chunks[k]
+    if p not in block:block[p]=_surface(s,p)
+    return block[p]
 
 def elevation(s,p):return surface(s,p)[0]
 def top(s,p):return elevation(s,p)+s.get("terrain_objects",{}).get(key(p),{}).get("height",0)
@@ -29,7 +58,7 @@ def line(a,b):
         if e<=dx:err+=dx;y+=sy
         yield (x,y)
 
-def visible(s,a,b,vis=50):
+def _visible(s,a,b,vis=50):
     dist=math.hypot(b[0]-a[0],b[1]-a[1])
     if dist>20+1.6*vis:return False
     if dist<=1:return True
@@ -39,6 +68,13 @@ def visible(s,a,b,vis=50):
         u=math.hypot(p[0]-a[0],p[1]-a[1])/dist
         if top(s,p)>=za+(zb-za)*u:return False
     return True
+
+def visible(s,a,b,vis=50):
+    c=cache(s)
+    if c is None:return _visible(s,a,b,vis)
+    k=(tuple(a),tuple(b),vis);d=c["visibility"]
+    if k in d:d.move_to_end(k);return d[k]
+    return bounded(d,k,_visible(s,a,b,vis),16384)
 
 def move_extra(s,a,b):
     za,_=surface(s,a);zb,kind=surface(s,b)
@@ -106,4 +142,9 @@ def view(s,p):
     # Compact viewport metadata; no 125k-cell serialization.
     width,height=arena_grid.dimensions(s)
     x=max(0,min(width-30,p[0]-15));y=max(0,min(height-18,p[1]-9))
-    return {"height":elevation(s,p),"origin":[x,y],"cells":[[xx,yy,*surface(s,(xx,yy))] for yy in range(y,y+18) for xx in range(x,x+30)],"objects":list(s.get("terrain_objects",{}).values()),"revision":s.get("terrain_rev",0)}
+    c=cache(s);k=(x,y)
+    cells=c["views"].get(k) if c else None
+    if cells is None:
+        cells=[[xx,yy,*surface(s,(xx,yy))] for yy in range(y,y+18) for xx in range(x,x+30)]
+        if c:bounded(c["views"],k,cells,32)
+    return {"height":elevation(s,p),"origin":[x,y],"cells":cells,"objects":[o for o in s.get("terrain_objects",{}).values() if x<=o["tile"][0]<x+30 and y<=o["tile"][1]<y+18],"revision":s.get("terrain_rev",0)}
