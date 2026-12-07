@@ -194,7 +194,7 @@ class Chapter:
             self.notice="無可用存檔或存檔格式錯誤";return False
         self.w=w;self.w.realtime=True;self.local=local;self.ticks=ticks;self.last_location=self.hero.location
         self.scene_corpses=raw.get("scene_corpses",{});self.pursuit_started=raw.get("pursuit_started",False)
-        self.intent=(0,0);self.dialog=None;self.npc_ready={};self.npc_plans={};self.last_move=-10
+        self.intent=(0,0);self.sprint=False;self.dialog=None;self.npc_ready={};self.npc_plans={};self.last_move=-10
         self.init_combat();self.notice="已讀取第一章存檔 1";return True
     def command(self,a):
         if not isinstance(a,dict):return False
@@ -223,7 +223,9 @@ class Chapter:
         if v=="pickup" and isinstance(a.get("id"),str):
             if self.combat():return carry.pickup(self.w,s,self.actor,a["id"])
             return self.perform({"action":"pick_up","object_id":a["id"]})
-        if v in sc.COMMANDS:return sc.submit(self.w,self.actor,v,None)
+        if v in sc.COMMANDS:
+            face=None if s["locks"].get(self.actor) else s["facing"].get(self.actor)
+            return sc.submit(self.w,self.actor,v,face)
         if v=="turn" and type(a.get("amount")) is int:return sc.turn(self.w,self.actor,a["amount"])
         if v=="aim" and isinstance(a.get("direction"),list):return sc.aim(self.w,self.actor,a["direction"])
         if v=="auto_face":s.get("manual_face",{}).pop(self.actor,None);s["locks"].pop(self.actor,None);return True

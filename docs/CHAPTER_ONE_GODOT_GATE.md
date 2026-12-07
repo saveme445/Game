@@ -13,3 +13,6 @@ First chapter controller added; real world start, contextual actions and save sl
 
 ## dev.12b
 Godot chapter entry and contextual action panel, real world map, save/load, speed controls; smoke checks entry and save/load, not a full night replay. Village dialogue fallback explicitly marked. Full spatial human combat, weapon/armor, live model, screenshots and complete chapter survival acceptance pending.
+
+## dev.12e
+Full ordinary-command engine replay added as a gate, with death and survival expected. No direct clock/HP/position edits; verify CI result. Godot entry and save/load smoke passed on dev.12d. Full visual replay and real-model isolation still pending.
