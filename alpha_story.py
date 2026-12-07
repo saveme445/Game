@@ -29,6 +29,14 @@ def enable(w):
     opp.enable(w)
     return state(w)
 
+def enable_extended(w):
+    enable(w)
+    import night_world,hunt
+    night_world.enable(w)
+    hunt.enable(w)
+
+EXTENDED_INTRO="十八歲的今天，領主公布人口狩獵名單。你和另一名居民被選中。黃昏之前仍可準備物資；天黑後荒野會改變。被選中的人將被剝奪原有身分，只有活到翌日黎明才可返回。沒有人承諾會救你。"
+
 def validate(s):
     if not isinstance(s,dict) or set(s)!={"started","food_found","decision","ending"}: raise ValueError("Invalid opening state")
     if type(s["started"]) is not int or s["started"]<0 or any(type(s[k]) is not bool for k in ("food_found","decision")): raise ValueError("Invalid opening flags")
@@ -69,6 +77,15 @@ def on_action(w,actor,action,outcome):
 def objective(w):
     s=state(w)
     if not s: return ""
+    import night_world as night,hunt
+    n=night.state(w); h=hunt.state(w)
+    if n and h:
+        day=min(14,1+(w.minute-n["started"])//1440)
+        if n["ending"]: return "十四天篇章結束｜"+("存活" if n["ending"]=="survived" else "死亡")
+        if h["phase"]=="announced": return "第1天｜獵物名單已公布。18:00前準備，撐到黎明。"
+        if h["phase"]=="active": return "第一夜｜活到05:00。留意異變、魔獸與體力。"
+        if manor.state(w)["tenant"] not in h["returned"]: return "狩獵結束｜返回村落，確認失去的身分與財產。"
+        return f"第{day}/14天｜以無籍農奴身分求生，取得糧食、知識與自保能力。"
     if s["ending"]: return "第一章結束｜"+ENDINGS[s["ending"]]
     if not s["food_found"] and not s["decision"]: return "找到額外糧食，並決定如何面對勞役。"
     if not s["food_found"]: return "取得一份額外糧食：勞役口糧、收成、採集、交易或他人贈送。"
