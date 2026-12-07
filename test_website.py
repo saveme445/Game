@@ -28,3 +28,7 @@ class WebsiteTests(unittest.TestCase):
         self.assertEqual({n["id"] for n in data["nodes"]},set(p.PRIMITIVES)|set(c.NEW))
         self.assertEqual(len({frozenset(x["spells"]) for x in data["pairs"]}),36)
         self.assertEqual(build()["count"],464)
+        stored=json.loads((ROOT.parent/"knowledge/variants.json").read_text(encoding="utf-8"))
+        self.assertEqual(stored,build())
+        js=(ROOT/"variants.js").read_text(encoding="utf-8").strip()
+        self.assertEqual(json.loads(js.removeprefix("window.CLAUSUS_VARIANTS=").removesuffix(";")),stored)
