@@ -89,7 +89,9 @@ def advance(w,previous):
         if tenant.hp<=0 or d["activity"]!="labor":
             cancel(w,m["tenant"])
         elif w.minute>=m["work_until"]:
+            import storage
             qty=min(RATION,m["reserve"])
+            if storage.state(w): qty=min(qty,max(0,int(storage.capacity(w,tenant.id)-storage.carried(w,tenant.id))))
             m["reserve"]-=qty
             for _ in range(qty): w.add("food",None,"carried",owner=tenant.id)
             m.update(status="served",work_until=0)
