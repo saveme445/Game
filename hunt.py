@@ -14,7 +14,7 @@ def enable(w):
     prey=[hero]+[cid for cid in ("b",) if cid in w.characters and cid!=hero and w.characters[cid].hp>0]
     warrior=next((cid for cid in ("f","e","c") if cid in w.characters and cid not in prey and cid!=m["steward"]),None)
     start=w.minute//DAY*DAY+18*60
-    w.settlement["hunt"]={"start":start,"end":start+11*60,"phase":"announced","prey":prey,"stripped":[],"loot":[],"warrior":warrior,"beast_hp":75,"beast_target":None,"evade_until":{},"returned":[],"next_encounter":start+120}
+    w.settlement["hunt"]={"start":start,"end":start+11*60,"phase":"announced","prey":prey,"stripped":[],"loot":[],"warrior":warrior,"beast_hp":75,"beast_target":None,"evade_until":{},"returned":[],"next_encounter":start+120,"former_names":{},"cargo":[],"cargo_departed":False}
     manor.log(w,"hunt_notice","領主公布狩獵名單。黃昏前，你仍能準備；狩獵到翌日五點結束。")
     if warrior:
         # Existing resident; combat training is real, hidden from other observers.
@@ -49,6 +49,7 @@ def confiscate(w,s):
             for o in w.objects.values():
                 if o["kind"]=="farm_plot" and o.get("farm_owner")==cid: o["farm_owner"]=recipient
             s["loot"].append({"victim":cid,"recipient":recipient,"coins":coins,"seed":seed,"food":len(food)})
+        s["former_names"][cid]=c.name
         c.identity="遭剝奪身分的無籍者"
         s["stripped"].append(cid)
     w.sync()
@@ -72,6 +73,7 @@ def update(w):
             c=w.characters[cid]
             if c.hp>0 and c.location==HOME and cid not in s["returned"]:
                 s["returned"].append(cid); c.identity="隱匿過往的無籍農奴"
+                c.name="Ash" if cid==manor.state(w)["tenant"] else "Reed"
                 if cid==manor.state(w)["tenant"]:
                     manor.log(w,"hunt_return","你回到村落，原有財產與身分已不復存在。暫時以無籍農奴身分求生。")
 def encounter(w):
@@ -81,14 +83,21 @@ def encounter(w):
     # An unrelated fighter crosses the region on their own errand; the beast may redirect.
     warrior=s["warrior"]
     if warrior and w.minute>=s["start"]+180 and w.minute<s["start"]+270 and w.characters[warrior].hp>0:
-        c=w.characters[warrior]; c.location=WILD; interrupt(w.daily[warrior],w.minute)
-        if s["beast_target"]!=warrior:
-            manor.log(w,"beast_redirect","一名攜帶包裹的戰士經過荒野，魔獸的注意力轉向了他。")
-        s["beast_target"]=warrior
-        c.stamina=max(0,c.stamina-5)
-        s["beast_hp"]=max(0,s["beast_hp"]-round(12+.25*c.skills["blade"]))
-        c.hp=max(0,c.hp-5)
-        return
+        c=w.characters[warrior]
+        if not s["cargo_departed"] and c.location in (HOME,WILD) and c.stamina>=5:
+            # The marked consignment is existing owned grain, not a spawned quest item.
+            cargo=[o["id"] for o in w.objects.values() if o["kind"]=="food" and o["owner"]==warrior][:3]
+            if cargo:
+                s["cargo"]=cargo; s["cargo_departed"]=True
+                c.location=WILD; c.stamina-=5; interrupt(w.daily[warrior],w.minute)
+        if s["cargo_departed"] and c.location==WILD and c.stamina>=5 and any(w.objects.get(oid,{}).get("owner")==warrior for oid in s["cargo"]):
+            if s["beast_target"]!=warrior:
+                manor.log(w,"beast_redirect","一名攜帶包裹的戰士經過荒野，魔獸的注意力轉向了他。")
+            s["beast_target"]=warrior
+            c.stamina=max(0,c.stamina-5)
+            s["beast_hp"]=max(0,s["beast_hp"]-round(12+.25*c.skills["blade"]))
+            c.hp=max(0,c.hp-5)
+            return
     candidates=[cid for cid in s["prey"] if w.characters[cid].hp>0 and w.characters[cid].location==WILD]
     if not candidates: return
     cid=min(candidates,key=lambda x:(w.characters[x].effective("PER"),x))
@@ -124,3 +133,5 @@ def validate(w,s):
     if s["warrior"] is not None and s["warrior"] not in w.characters: raise ValueError("Invalid warrior")
     if type(s["beast_hp"]) is not int or not 0<=s["beast_hp"]<=75: raise ValueError("Invalid beast")
     if not isinstance(s["loot"],list) or not isinstance(s["evade_until"],dict): raise ValueError("Invalid hunt ledger")
+    if not isinstance(s.get("former_names"),dict) or not set(s["former_names"])<=set(s["prey"]) or any(not isinstance(v,str) for v in s["former_names"].values()): raise ValueError("Invalid identity record")
+    if type(s.get("cargo_departed")) is not bool or not isinstance(s.get("cargo"),list) or len(set(s["cargo"]))!=len(s["cargo"]): raise ValueError("Invalid shipment")
