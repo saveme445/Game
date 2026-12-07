@@ -1,6 +1,7 @@
 """Experimental action compatibility, not the canonical spell-learning or luck runtime.
 Only explicitly granted fixture knowledge can use these original test effects.
 """
+import magic_physics as physics
 SPELLS={
  "enchant":{"name":"附魔","ticks":12,"mana":8,"focus":25,"hands":False},
  "ward":{"name":"護持","ticks":8,"mana":6,"focus":20,"hands":False},
@@ -11,7 +12,11 @@ SPELLS={
  "vigor":{"name":"回息","ticks":9,"mana":9,"focus":22,"hands":False},
  "stride":{"name":"輕風步","ticks":8,"mana":8,"focus":22,"hands":False},
  "focus":{"name":"凝神","ticks":10,"mana":10,"focus":20,"hands":False}}
+SPELLS.update(physics.PRIMITIVES)
 LIMIT=3
+def knows(s,cid,spell):
+    known=init(s)["known"].get(cid,[])
+    return spell in known and (spell!="ember" or set(physics.FIRE_ARROW)<=set(known))
 def init(s):
     return s.setdefault("magic",{"known":{},"queue":{},"casting":{},"effects":{},"notice":{}})
 def capacity(c):return 25+.65*c.effective("FOC")+.10*c.effective("MANA_CTL")
@@ -32,7 +37,7 @@ def allow_move(w,s,cid,sprint=False):
     return not cast or SPELLS[cast["spell"]]["focus"]+(25 if sprint else 10)<=effective_capacity(w,s,cid)
 def submit(w,s,cid,spell):
     m=init(s)
-    if spell not in SPELLS or spell not in m["known"].get(cid,[]) or cid not in s["positions"] or w.characters[cid].hp<=0:return False
+    if spell not in SPELLS or not knows(s,cid,spell) or cid not in s["positions"] or w.characters[cid].hp<=0:return False
     q=m["queue"].setdefault(cid,[])
     if w.current_activity(cid)!="awake" or len(q)>=LIMIT:return False
     q.append(spell);return True
@@ -61,7 +66,11 @@ def resolve_ray(w,s,cid,spell):
         target=next((other for other,pos in s["positions"].items() if other!=cid and w.characters[other].hp>0 and tuple(pos)==p),None)
         if target:break
     if target is None:return False
-    power=max(1,round(spec["damage"]*(.5+w.characters[cid].effective("MANA_OUT")/100)))
+    base=spec["damage"]
+    if spell=="ember":
+        try:base=physics.arrow_damage(physics.compile_fire_arrow(init(s)["known"].get(cid,[]),(dx,dy)))
+        except ValueError:return False
+    power=max(1,round(base*(.5+w.characters[cid].effective("MANA_OUT")/100)))
     if target=="beast":
         damage=combat_core.beast_damage(w,h,cid,power,kind="magic_strike")
         sc.flash(s,"beast",f"-{damage}")
@@ -75,7 +84,7 @@ def resolve_ray(w,s,cid,spell):
     if spell=="frost":s["move_ready"][target]=max(s["move_ready"].get(target,0),t+14)
     return True
 def tick(w,s):
-    m=init(s);t=s["tick"]
+    m=init(s);t=s["tick"];physics.tick_fields(s)
     for cid,c in w.characters.items():
         if cid not in s["positions"] or c.hp<=0 or w.current_activity(cid)!="awake":
             interrupted(s,cid);continue
@@ -85,7 +94,9 @@ def tick(w,s):
         cast=m["casting"].get(cid)
         if cast and t>=cast["due"]:
             spell=cast["spell"];m["casting"].pop(cid)
-            if spell=="enchant":e["enchant"]=t+100
+            hit=True
+            if spell in physics.PRIMITIVES:hit=physics.cast_primitive(w,s,cid,spell)
+            elif spell=="enchant":e["enchant"]=t+100
             elif spell=="ward":e["ward"]=t+60
             elif spell=="disrupt":
                 if s["swing"] and s["beast"] is not None and sum(abs(a-b) for a,b in zip(s["positions"][cid],s["beast"]))<=5:
@@ -97,7 +108,7 @@ def tick(w,s):
             elif spell=="vigor":c.stamina=min(c.max_stamina,c.stamina+16)
             elif spell=="stride":e["stride"]=t+60
             elif spell=="focus":e["focus"]=t+80
-            if spell not in ("ember","frost") or hit:m["notice"][cid]=SPELLS[spell]["name"]+"完成"
+            m["notice"][cid]=SPELLS[spell]["name"]+("完成" if hit else "未形成有效術式")
             if s.get("chapter_scene"):
                 from skill_model import practice_gain
                 key="spell_"+spell
@@ -106,6 +117,7 @@ def tick(w,s):
         q=m["queue"].get(cid,[])
         if cid in m["casting"] or not q:continue
         spell=q[0];spec=SPELLS[spell]
+        if not knows(s,cid,spell):q.pop(0);m["notice"][cid]="缺少必要術式知識";continue
         if spec["focus"]+physical_focus(s,cid)>effective_capacity(w,s,cid) or (spec["hands"] and physical_focus(s,cid)>0):continue
         if c.mana<spec["mana"]:
             m["queue"].pop(cid,None);m["notice"][cid]="魔力不足";continue

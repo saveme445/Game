@@ -247,7 +247,13 @@ func show_chapter_skills():
 		var learned=bool(item.get("known",false))
 		var key=bindings.label(id) if item.has("id") else "被動"
 		line.text="%s  %s  %s" % [item["name"],"已掌握" if learned else "未習得",key]
-		if understood.has(id) and not learned:line.text+="（理解 %d / 3）" % understood[id].size()
+		if id=="ember" and not learned:
+			var known:Array=snapshot.get("knowledge",{}).get("known",[])
+			var count=0
+			for req in snapshot.get("knowledge",{}).get("requirements",{}).get("ember",[]):
+				if req in known:count+=1
+			line.text+="（基礎術式 %d / 7）" % count
+		elif understood.has(id) and not learned:line.text+="（已研讀 %d 項）" % understood[id].size()
 		line.add_theme_font_size_override("font_size",21)
 		line.add_theme_color_override("font_color",Color("#efd39b") if learned else Color("#87969b"))
 		chapter_list.add_child(line)
@@ -574,7 +580,7 @@ func _unhandled_key_input(event):
 	if code==KEY_TAB:send_command({"action":"lock"});return
 	var action=bindings.action_for(code)
 	if action in ["sequence","rhythm"]:send_command({"action":"special","mode":action})
-	elif action in ["enchant","ward","disrupt","ember","frost","mend","vigor","stride","focus"]:send_command({"action":"magic","spell":action})
+	elif action in ["enchant","ward","disrupt","ember","frost","mend","vigor","stride","focus","fire_source","gas_flow","energy_transfer","magic_circle","amplify","compress","reshape"]:send_command({"action":"magic","spell":action})
 	elif action!="":send_command({"action":action})
 
 func _process(delta):
@@ -837,6 +843,16 @@ func _draw():
 	if not snapshot.get("started",false):
 		text_at(Vector2(24,79),"尚未開始｜按 Enter 或任一有效操作開始",17,Color("#f4d69d"))
 	if snapshot.get("chapter",false):draw_chapter_scene()
+	for field in snapshot.get("physical_fields",[]):
+		var p=tile(field["tile"])
+		var heat=float(field["heat"])
+		if heat>0:
+			draw_circle(p,clampf(7/sqrt(float(field["volume"])),5,13),Color("#e7a15a66"))
+			draw_circle(p,4,Color("#ffd28b"))
+		if field["circle"]:draw_arc(p,10,0,TAU,24,Color("#bda8ed"),1.5)
+		var flow=Vector2(field["flow"][0],field["flow"][1])
+		if flow!=Vector2.ZERO:draw_line(p,p+flow*15,Color("#91d6df"),2)
+		if field["shape"]=="arrow" and heat>0:draw_line(p-Vector2(6,0),p+Vector2(6,0),Color("#ffe0a3"),3)
 	var swing=snapshot.get("swing")
 	if swing!=null:
 		for p in swing.get("cells",[swing["tile"]]):
@@ -908,7 +924,7 @@ func _draw():
 	text_at(Vector2(764,168),str(snapshot.get("stage","")).split("｜")[0],19)
 	draw_line(Vector2(764,184),Vector2(930,184),Color("#465760"))
 	text_at(Vector2(764,211),"下一個戰技",18,Color("#efd39b"))
-	var labels={"hunt_strike":"普攻","hunt_heavy":"重擊","guard":"防禦","hunt_evade":"閃避","enchant":"附魔","ward":"防護屏障","disrupt":"干擾","ember":"火矢","frost":"霜縛","mend":"微光治癒","vigor":"回息","stride":"輕風步","focus":"凝神","quick_cut":"迅擊","thrust":"突刺","sweep":"橫掃"}
+	var labels={"hunt_strike":"普攻","hunt_heavy":"重擊","guard":"防禦","hunt_evade":"閃避","enchant":"附魔","ward":"防護屏障","disrupt":"干擾","ember":"火矢","frost":"霜縛","mend":"微光治癒","vigor":"回息","stride":"輕風步","focus":"凝神","quick_cut":"迅擊","thrust":"突刺","sweep":"橫掃","fire_source":"火源產生","gas_flow":"氣體流動","energy_transfer":"能量傳導","magic_circle":"魔法陣","amplify":"增幅","compress":"濃縮","reshape":"形變"}
 	var y=238
 	if snapshot.get("queue",[]).is_empty():text_at(Vector2(764,y),"—",17,Color("#81969a"))
 	for v in snapshot.get("queue",[]):

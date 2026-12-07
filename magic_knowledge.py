@@ -3,15 +3,20 @@ These public prototype teaching notes are not secret lore or a complete inventio
 All chapters may be studied in any order, and casting needs the coupled set.
 """
 import parallel_magic as magic
+import magic_physics as physics
 import spatial_combat as sc
 from game import HOME,WILD
 
 CONCEPTS=("principle","control","application")
-CONCEPT_NAMES={"principle":"原理","control":"控制","application":"術式"}
+CONCEPT_NAMES={"principle":"原理","control":"控制","application":"術式","practice":"獨立術式","composition":"複合結構"}
+def parts_for(spell):
+    if spell in physics.PRIMITIVES:return ("practice",)
+    if spell=="ember":return ("composition",)
+    return CONCEPTS
 SOURCE_SPECS={
- "village":("基礎術式手稿",HOME,("ward","mend","vigor")),
- "craft":("物質與氣流筆記",HOME,("enchant","stride","focus")),
- "wilderness":("元素術式殘頁",WILD,("ember","frost","disrupt"))}
+ "village":("基礎術式手稿",HOME,("ward","mend","vigor","magic_circle","energy_transfer")),
+ "craft":("物質與氣流筆記",HOME,("enchant","stride","focus","gas_flow","amplify","compress","reshape")),
+ "wilderness":("元素術式殘頁",WILD,("ember","frost","disrupt","fire_source"))}
 def state(s):return s.setdefault("study_magic",{"understood":{},"active":{}})
 def seed_sources(w):
     for source,(label,loc,spells) in SOURCE_SPECS.items():
@@ -34,7 +39,7 @@ def choices(w,s,cid):
         if not spec:continue
         for spell in spec[2]:
             if not source_available(w,s,cid,oid,spell):continue
-            for concept in CONCEPTS:
+            for concept in parts_for(spell):
                 if concept not in understood.get(spell,[]):
                     out.append({"action":{"action":"study_spell","object_id":oid,"spell":spell,"concept":concept},"label":"研讀 "+magic.SPELLS[spell]["name"]+"・"+CONCEPT_NAMES[concept]})
     return out
@@ -58,13 +63,14 @@ def tick(w,s,cid,combat=False):
     spell=a["spell"];part=a["concept"];known=sections(s,cid,spell)
     if part not in known:known.append(part)
     w.life_events.append({"type":"magic_study","actor":cid,"spell":spell,"concept":part,"minute":w.minute})
-    if set(known)==set(CONCEPTS):
+    if set(parts_for(spell))<=set(known):
         entries=magic.init(s)["known"].setdefault(cid,[])
         if spell not in entries:entries.append(spell)
+        if spell=="ember" and not magic.knows(s,cid,spell):return "已理解火矢結構；仍需七種基礎術式"
         return "已習得 "+magic.SPELLS[spell]["name"]
     return "理解 "+magic.SPELLS[spell]["name"]+"・"+CONCEPT_NAMES[part]
 def view(s,cid):
-    return {"known":list(magic.init(s)["known"].get(cid,[])),"sections":state(s)["understood"].get(cid,{}),"active":state(s)["active"].get(cid)}
+    return {"known":[spell for spell in magic.init(s)["known"].get(cid,[]) if magic.knows(s,cid,spell)],"requirements":{"ember":list(physics.FIRE_ARROW)},"sections":state(s)["understood"].get(cid,{}),"active":state(s)["active"].get(cid)}
 def validate(w,s):
     data=s.get("study_magic")
     if data is None:return
@@ -72,6 +78,6 @@ def validate(w,s):
     for cid,spells in data["understood"].items():
         if cid not in w.characters or not isinstance(spells,dict):raise ValueError("Invalid scholar")
         for spell,parts in spells.items():
-            if spell not in magic.SPELLS or not isinstance(parts,list) or len(parts)!=len(set(parts)) or not set(parts)<=set(CONCEPTS):raise ValueError("Invalid concept")
+            if spell not in magic.SPELLS or not isinstance(parts,list) or len(parts)!=len(set(parts)) or not set(parts)<=set(CONCEPT_NAMES):raise ValueError("Invalid concept")
     for cid,a in data["active"].items():
-        if cid not in w.characters or not isinstance(a,dict) or a.get("spell") not in magic.SPELLS or a.get("concept") not in CONCEPTS or a.get("object_id") not in w.objects or type(a.get("due")) is not int or type(a.get("start")) is not int or a["due"]<=a["start"] or not isinstance(a.get("hp"),(int,float)):raise ValueError("Invalid study progress")
+        if cid not in w.characters or not isinstance(a,dict) or a.get("spell") not in magic.SPELLS or a.get("concept") not in CONCEPT_NAMES or a.get("object_id") not in w.objects or type(a.get("due")) is not int or type(a.get("start")) is not int or a["due"]<=a["start"] or not isinstance(a.get("hp"),(int,float)):raise ValueError("Invalid study progress")

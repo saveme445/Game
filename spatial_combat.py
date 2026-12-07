@@ -466,6 +466,8 @@ def validate(w,s):
         s.setdefault("beast_moves",0)
     if isinstance(s,dict):
         gear.validate(w,s)
+        import magic_physics
+        magic_physics.validate(s)
         if "study_magic" in s:
             import magic_knowledge
             magic_knowledge.validate(w,s)
