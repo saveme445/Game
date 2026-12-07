@@ -1,5 +1,10 @@
 # CLAUSUS 開發日誌
 
+## 0.11.0-alpha-dawn-dev.7.1 — 可重現的並行驗收
+- dev.7 Windows 啟動器 headless 已通過；Linux 實際渲染收到資料及完成附魔，但短暫重疊的畫面取樣漏失導致 smoke 失敗。
+- 改由權威引擎計數真正同時執行的 Tick，客戶端驗收使用該計數及施法完成證據；測試使用 Dummy 音訊，記錄 Godot 真正 user data 路徑。新提交需重新驗收。
+
+
 ## 0.11.0-alpha-dawn-dev.7 — Windows 啟動器與連線生命週期
 - 使用 Python subprocess 明確等待 Godot GUI 程序退出，再清理自身啟動的 Python 引擎。動態本機連接埠、原子就緒檔、15 秒啟動超時、5 秒快照逾時、逐次啟動日誌。
 - 實驗場第一個有效操作前不推進戰鬥；Enter 開始、F5 重開，魔獸傷害/落空文字可見。無正式存檔寫入。

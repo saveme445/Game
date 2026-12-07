@@ -26,6 +26,7 @@ var terrain_layer: Node2D
 func _ready():
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	font = ThemeDB.fallback_font
+	print("CLAUSUS_USER_DATA_DIR=",OS.get_user_data_dir())
 	sprites["hero"] = pixel_sprite(HERO, {"h":Color("#55443b"),"s":Color("#e0ad85"),"b":Color("#d3aa62"),"d":Color("#34454c")})
 	sprites["npc"] = pixel_sprite(HERO, {"h":Color("#55443b"),"s":Color("#e0ad85"),"b":Color("#6996a6"),"d":Color("#34454c")})
 	sprites["beast"] = pixel_sprite(BEAST, {"w":Color("#bdc4ad"),"g":Color("#536a62"),"d":Color("#34473f"),"e":Color("#ffac50"),"t":Color("#65786e")})
@@ -120,8 +121,8 @@ func _process(delta):
 			_unhandled_key_input(key)
 		if smoke and snapshot.get("cast")!=null and str(snapshot.get("stage","")).contains("出招"):
 			saw_parallel=true
-		if smoke and saw_parallel and snapshot.get("effects",{}).has("enchant"):
-			print("GODOT_BRIDGE_OK: keyboard, parallel cast, snapshots")
+		if smoke and int(snapshot.get("parallel_ticks",0))>0 and (snapshot.get("effects",{}).has("enchant") or snapshot.get("magic_note","")=="附魔完成"):
+			print("GODOT_BRIDGE_OK: keyboard, parallel cast, snapshots, overlap_ticks=",snapshot["parallel_ticks"])
 			get_tree().quit(0)
 	if smoke:
 		smoke_timeout+=delta

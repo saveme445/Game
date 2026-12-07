@@ -13,3 +13,13 @@ class LabLifecycle(unittest.TestCase):
         self.assertTrue(lab.command({"action":"reset"}))
         snap=lab.snapshot();self.assertGreater(snap["seq"],seq)
         self.assertFalse(snap["started"]);self.assertEqual(snap["tick"],0)
+
+    def test_overlap_is_measured_at_engine_tick(self):
+        lab=Lab()
+        lab.command({"action":"hunt_strike"})
+        lab.command({"action":"magic","spell":"enchant"})
+        for _ in range(15):lab.step()
+        self.assertGreater(lab.snapshot()["parallel_ticks"],0)
+        self.assertEqual(lab.snapshot()["magic_note"],"附魔完成")
+        lab.command({"action":"reset"})
+        self.assertEqual(lab.snapshot()["parallel_ticks"],0)
