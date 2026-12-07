@@ -1,0 +1,36 @@
+name: Publish verified alpha 0.9
+on:
+  push:
+    branches: [release/alpha-0.9]
+    paths: ['.github/workflows/publish-alpha09.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Verify tested build and retrieve exact artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(gh run view 47746413058 --json conclusion --jq .conclusion)" = success
+          test "$(gh run view 47746413058 --json headSha --jq .headSha)" = 3e9c209818edc7a63f76289339c1fcde12cf3f6b
+          test "$(gh run view 47746412944 --json conclusion --jq .conclusion)" = success
+          test "$(gh run view 47748364182 --json conclusion --jq .conclusion)" = success
+          gh run download 47746413058 --name Clausus-Alpha09-Windows-x64 --dir package
+          cd package
+          echo 'b74648268391418779145268d9de408cca81c4ab6638b6bd589e71c3e371c9dc  Clausus-Alpha09-Windows-x64.zip' | sha256sum -c -
+          unzip -t Clausus-Alpha09-Windows-x64.zip
+          sha256sum Clausus-Alpha09-Windows-x64.zip > SHA256SUMS.txt
+      - name: Publish public prerelease (no private data)
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release create alpha-0.9 package/Clausus-Alpha09-Windows-x64.zip package/SHA256SUMS.txt \
+            --target 3e9c209818edc7a63f76289339c1fcde12cf3f6b --prerelease --title 'CLAUSUS Closed Alpha 0.9' \
+            --notes 'Windows 10/11 x64. Extract ZIP and run Install.cmd. Unsigned testing build. Basic mode needs no Ollama; optional local AI requires a compatible installed model. [玩家入門指南](https://github.com/saveme445/Game/blob/release/alpha-0.9/docs/PLAYER_GUIDE_ZH.md). Verified original build; no private data included.'
