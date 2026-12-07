@@ -41,7 +41,11 @@ def queued(w,cid):
     return state(w)["buffer"].get(cid,[])
 def active(w):
     h=(w.settlement or {}).get("hunt",{})
+    if state(w) is not None and state(w).get("chapter_scene"):return True
     return state(w) is not None and h.get("phase")=="active" and night_world.form(w) is not None and (h.get("beast_hp",0)>0 or state(w).get("responsive",False))
+def beast_present(w):
+    s=state(w);h=w.settlement["hunt"]
+    return bool(s and (not s.get("chapter_scene") or (s.get("scene_location")==WILD and h["phase"]=="active" and night_world.form(w) is not None)))
 def distance(a,b):return abs(a[0]-b[0])+abs(a[1]-b[1])
 def direction_to(a,b):
     dx,dy=b[0]-a[0],b[1]-a[1]
@@ -51,7 +55,7 @@ def forward(a,b,facing):
     return dx*facing[0]+dy*facing[1]>0
 def toggle_lock(w,cid):
     s=state(w)
-    if not active(w) or cid not in s["positions"] or s["beast"] is None:return False
+    if not active(w) or cid not in s["positions"] or not beast_present(w) or s["beast"] is None:return False
     if s["locks"].pop(cid,None):return False
     if w.settlement["hunt"]["beast_hp"]<=0 or distance(s["positions"][cid],s["beast"])>12:return False
     s["locks"][cid]=True;set_facing(w,cid,direction_to(s["positions"][cid],s["beast"]));return True
@@ -131,6 +135,10 @@ def status(w,cid):
 def terrain(w):
     s=state(w)
     if s and "arena_terrain" in s:return {tuple(p) for p in s["arena_terrain"]}
+    if s and s.get("chapter_scene") and s.get("scene_location")!=WILD:
+        import walk_scene as ws
+        scene=ws.layout(w,s["scene_location"])
+        return {p for oid,p in scene["objects"].items() if w.objects[oid]["kind"]!="farm_plot"}|set(scene["doors"].values())|({scene["field_gate"]} if scene["field_gate"] else set())
     blocked=set(night_world.tiles(w)) if night_world.form(w) in ("lava","swamp") else set()
     blocked.update(tuple(o["tile"]) for o in w.objects.values() if o["location"]==WILD and "tile" in o and o["state"] not in ("dropped","natural"))
     blocked.add((3,17))
@@ -144,20 +152,22 @@ def ensure(w,positions=None):
     if s is None:return
     positions=positions or {}
     blocked=terrain(w)
-    if active(w) and s["beast"] is None:
+    if active(w) and beast_present(w) and s["beast"] is None:
         s["beast"]=list(near_open((15,10),blocked))
-    occupied={tuple(s["beast"])} if s["beast"] is not None and w.settlement["hunt"]["beast_hp"]>0 else set()
+    loc=s.get("scene_location",WILD)
+    occupied={tuple(s["beast"])} if beast_present(w) and s["beast"] is not None and w.settlement["hunt"]["beast_hp"]>0 else set()
     for cid,c in w.characters.items():
-        if c.location!=WILD or c.hp<=0:
-            if c.hp<=0 and cid in s["positions"]:s["corpses"].setdefault(cid,s["positions"][cid])
+        if c.location!=loc or c.hp<=0:
+            if c.hp<=0 and c.location==loc and cid in s["positions"]:s["corpses"].setdefault(cid,s["positions"][cid])
             s["positions"].pop(cid,None);s["pending"].pop(cid,None)
             for key in EXTRA:s[key].pop(cid,None)
     for i,(cid,c) in enumerate(w.characters.items()):
-        if c.location!=WILD or c.hp<=0:continue
+        if c.location!=loc or c.hp<=0:continue
         p=s["positions"].get(cid,positions.get(cid,(3+4*i,15)))
         if not legal(p,blocked) or tuple(p) in occupied:p=near_open(p,blocked|occupied)
         s["positions"][cid]=list(p);occupied.add(tuple(p))
-        if s["beast"] is not None:
+        s["facing"].setdefault(cid,[1,0])
+        if beast_present(w) and s["beast"] is not None:
             s["facing"].setdefault(cid,list(direction_to(p,s["beast"])))
             if s["locks"].get(cid):
                 if distance(p,s["beast"])>14:s["locks"].pop(cid,None)
@@ -187,8 +197,12 @@ def move(w,cid,dx,dy,sprint=False):
     if not s["locks"].get(cid) and not s.get("manual_face",{}).get(cid):set_facing(w,cid,(dx,dy))
     p=s["positions"][cid];n=(p[0]+dx,p[1]+dy)
     blocked=terrain(w)|{tuple(v) for k,v in s["positions"].items() if k!=cid}
-    if w.settlement["hunt"]["beast_hp"]>0:blocked.add(tuple(s["beast"]))
-    if not legal(n,blocked):return False
+    if beast_present(w) and w.settlement["hunt"]["beast_hp"]>0 and s["beast"] is not None:blocked.add(tuple(s["beast"]))
+    if not legal(n,blocked):
+        # Peaceful residents may yield; enemies and mid-action bodies remain solid.
+        other=next((k for k,v in s["positions"].items() if k!=cid and tuple(v)==n),None)
+        if not (s.get("chapter_scene") and not beast_present(w) and other and n not in terrain(w) and not busy(s,cid) and not busy(s,other) and s.get("hostile",{}).get(other)!=cid and s.get("hostile",{}).get(cid)!=other):return False
+        s["positions"][other]=list(p)
     sprint=bool(sprint and c.stamina>=1)
     if s.get("responsive") and not magic.allow_move(w,s,cid,sprint):
         # Movement wins a real resource conflict, not an attempted walk into a wall.
@@ -201,7 +215,7 @@ def move(w,cid,dx,dy,sprint=False):
     return True
 def available(w,cid,verb):
     s=state(w)
-    return bool(active(w) and s and s["beast"] is not None and cid in s["positions"] and
+    return bool(active(w) and s and (s.get("chapter_scene") or s["beast"] is not None) and cid in s["positions"] and
                 verb in COMMANDS and w.characters[cid].hp>0 and
                 w.current_activity(cid)=="awake" and len(queued(w,cid))<QUEUE_MAX)
 def busy(s,cid):
@@ -236,7 +250,7 @@ def execute(w,cid,verb,direction=None):
         if c.stamina<cost:flash(s,cid,"體力不足");return False
         if direction is not None:set_facing(w,cid,direction)
         if s["locks"].get(cid):s["facing"][cid]=list(direction_to(s["positions"][cid],s["beast"]))
-        facing=s["facing"].get(cid,list(direction_to(s["positions"][cid],s["beast"])))
+        facing=s["facing"].get(cid,[1,0])
         c.stamina-=cost
         s["pending"][cid]={"due":t+windup,"style":"heavy" if verb=="hunt_heavy" else "normal","origin":list(s["positions"][cid]),"facing":list(facing),"reach":reach,"power":power,"wide":verb=="hunt_heavy" or n==2,"chain":n+1 if verb=="hunt_strike" else 0,"spin":0}
         s["ready"][cid]=t+recovery
@@ -251,7 +265,7 @@ def execute(w,cid,verb,direction=None):
     if c.stamina<4:flash(s,cid,"體力不足");return False
     p=s["positions"][cid];b=s["beast"]
     blocked=terrain(w)|{tuple(v) for k,v in s["positions"].items() if k!=cid}
-    if w.settlement["hunt"]["beast_hp"]>0:blocked.add(tuple(b))
+    if beast_present(w) and w.settlement["hunt"]["beast_hp"]>0 and b is not None:blocked.add(tuple(b))
     options=[]
     for dx,dy in DIRS:
         n=(p[0]+dx,p[1]+dy);m=(n[0]+dx,n[1]+dy)
@@ -259,7 +273,7 @@ def execute(w,cid,verb,direction=None):
     if not options:return False
     choice=next((o for o in options if direction and o[:2]==tuple(direction)),None)
     if direction and choice is None:return False
-    if choice is None:choice=max(options,key=lambda o:distance(o[2],b))
+    if choice is None:choice=max(options,key=lambda o:distance(o[2],b)) if b is not None and beast_present(w) else options[0]
     c.stamina-=4;clear_rotation(s,cid);s["positions"][cid]=list(choice[2]);s["move_ready"][cid]=t+6
     s["dodge"][cid]=t+3;s["ready"][cid]=t+6;s["last_action"][cid]=t
     s["trail"][cid]={"from":list(p),"until":t+4}
@@ -281,7 +295,7 @@ def human_hit(w,s,attacker,victim,style,power):
     if c.hp<=0:
         tile=list(s["positions"][victim]);s["corpses"][victim]=tile
         for o in w.objects.values():
-            if o["state"]=="carried" and o["owner"]==victim:o.update(state="dropped",owner=None,location=WILD,tile=tile)
+            if o["state"]=="carried" and o["owner"]==victim:o.update(state="dropped",owner=None,location=c.location,tile=tile)
         world_drops.release_dead(w);w.sync()
 
 def tick(w,player_id):
@@ -299,7 +313,7 @@ def tick(w,player_id):
         del s["pending"][cid]
         c=w.characters[cid]
         if c.hp<=0 or cid not in s["positions"] or w.current_activity(cid)!="awake":continue
-        facing=p.get("facing",list(direction_to(p["origin"],s["beast"])))
+        facing=p.get("facing",[1,0])
         origin=s["positions"][cid] if s.get("responsive") else p["origin"]
         cells=attack_cells(origin,facing,p.get("reach",1),p.get("wide",False))
         if p.get("special"):
@@ -307,7 +321,7 @@ def tick(w,player_id):
         cells-=terrain(w)
         if not s.get("responsive") and s["positions"][cid]!=p["origin"]:
             flash(s,cid,"揮空");continue
-        beast_hit=h["beast_hp"]>0 and tuple(s["beast"]) in cells
+        beast_hit=beast_present(w) and h["beast_hp"]>0 and s["beast"] is not None and tuple(s["beast"]) in cells
         people_hit=[other for other,pos in s["positions"].items() if other!=cid and w.characters[other].hp>0 and tuple(pos) in cells and t>=s["dodge"].get(other,0)] if s.get("responsive") else []
         # No faction immunity. Intent selects aim, never filters physical hits.
         if not beast_hit and not people_hit:
@@ -379,10 +393,10 @@ def tick(w,player_id):
             elif not busy(s,cid):
                 pos=s["positions"][cid]
                 blocked=terrain(w)|{tuple(v) for k,v in s["positions"].items() if k!=cid}
-                if h["beast_hp"]>0:blocked.add(tuple(s["beast"]))
+                if beast_present(w) and h["beast_hp"]>0 and s["beast"] is not None:blocked.add(tuple(s["beast"]))
                 n=step_toward(pos,s["positions"][other],blocked)
                 if tuple(pos)!=n:move(w,cid,n[0]-pos[0],n[1]-pos[1])
-    if h["beast_hp"]<=0:return
+    if not beast_present(w) or h["beast_hp"]<=0:return
     # Species sensing is direct and only considers residents within perception radius.
     candidates=[cid for cid,p in s["positions"].items() if distance(p,s["beast"])<=12]
     if not candidates and s.get("arena_terrain") is not None and not s["swing"] and t>=s["move_ready"].get("beast",0):

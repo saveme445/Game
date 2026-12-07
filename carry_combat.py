@@ -58,7 +58,7 @@ def impact(w,s,cid,source,damage,roll=None):
             eligible.append(oid)
     if not eligible or (rng.random() if roll is None else roll)>=chance:return []
     oid=rng.choice(sorted(eligible));o=w.objects[oid]
-    o.update(state="dropped",owner=None,location=WILD,tile=list(p));s["packed"].pop(oid,None)
+    o.update(state="dropped",owner=None,location=w.characters[cid].location,tile=list(p));s["packed"].pop(oid,None)
     w.life_events.append({"type":"impact_drop","minute":w.minute,"actor":cid,"object_id":oid,"side":side})
     w.sync();return [oid]
 def view(w,s,cid):

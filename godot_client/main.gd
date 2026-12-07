@@ -617,7 +617,7 @@ func _process(delta):
 			select_tab("道具")
 			if detail_list.get_child_count()<3:get_tree().quit(10);return
 			enter_arena("solo")
-		if smoke and not snapshot.get("lobby",true) and not smoke_sent:
+		if smoke and chapter_smoke_stage==4 and snapshot.get("scenario")=="solo" and not smoke_sent:
 			smoke_sent=true
 			var key=InputEventKey.new()
 			key.pressed=true;key.physical_keycode=KEY_H
