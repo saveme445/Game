@@ -1,4 +1,3 @@
-Public website: verified dev.26b playtest 2.0 and actual Godot replay gallery.
-Source release: 66334f7c5b2445aa3e6bbac2cf45cc15ea8bc444
-Validation: https://github.com/saveme445/Game/actions/runs/47847415549
-Gallery: https://github.com/saveme445/Game/actions/runs/47850725753
+Public website: verified dev.26b playtest 2.0 and dev.29 experimental Godot combat recordings.
+Combat capture: https://github.com/saveme445/Game/actions/runs/47857511034
+Candidate source: 80289dd9d83cd462a36f51f6326b4da866e7ea5c
