@@ -5,3 +5,6 @@ Protocol: loopback port 18765, one connection, validated command allowlist, no h
 
 ## dev.7: launcher lifecycle
 PowerShell calls launch_godot_lab.py synchronously. Python owns the bridge and Godot Popen objects; bridge binds an ephemeral loopback port and writes an atomic ready JSON before client launch. No probing the one-shot socket. Wait for actual GUI exit, terminate only owned processes, keep stdout and explicit Godot log under supplied Logs. Client reports missing snapshots within five seconds. Lab idle until first valid input; F5 resets isolated fixture. No real save. Windows Godot headless launcher gate and Linux rendered Xvfb gate. Explicit application logs and runtime environment folders do not guarantee OS/driver cache containment.
+
+## dev.8 responsive lab
+Movement latest intent is sampled before spatial tick and expires after four ticks without heartbeat. Ordinary physical buffer accepts one command only in last 300ms of action; gesture conflict can buffer near cast completion. Attack range uses current tile with startup facing. NPC spatial damage, hostility and basic retaliation are lab prototypes. Talent expansion rules are recorded in ACTION_TALENTS.md, not yet runtime.

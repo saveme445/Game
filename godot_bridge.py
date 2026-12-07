@@ -21,6 +21,12 @@ class Lab:
         self.seq=0
         self.started=False
         self.parallel_ticks=0
+        self.move_intent=(0,0)
+        self.move_sprint=False
+        self.move_deadline=0
+        self.move_attack_ticks=0
+        s["responsive"]=True
+        s["hostile"]={}
     def command(self,a):
         if not isinstance(a,dict):return False
         s=sc.state(self.w);v=a.get("action")
@@ -35,10 +41,12 @@ class Lab:
         return accepted
     def apply(self,a):
         s=sc.state(self.w);v=a.get("action")
-        if v=="move":
+        if v in ("move","move_intent"):
             d=a.get("direction")
-            if not isinstance(d,list) or len(d)!=2 or any(type(x) is not int for x in d) or tuple(d) not in sc.DIRS:return False
-            return sc.move(self.w,self.actor,*d,sprint=a.get("sprint") is True)
+            if not isinstance(d,list) or len(d)!=2 or any(type(x) is not int for x in d) or tuple(d) not in (*sc.DIRS,(0,0)):return False
+            self.move_intent=tuple(d);self.move_sprint=a.get("sprint") is True
+            self.move_deadline=s["tick"]+4
+            return tuple(d)!=(0,0)
         if v in sc.COMMANDS:
             face=None if s["locks"].get(self.actor) else s["facing"].get(self.actor)
             return sc.submit(self.w,self.actor,v,face)
@@ -47,13 +55,16 @@ class Lab:
         return False
     def step(self):
         if self.started:
-            sc.tick(self.w,self.actor)
             s=sc.state(self.w)
+            if self.move_intent!=(0,0) and s["tick"]<self.move_deadline:
+                during=self.actor in s["pending"]
+                if sc.move(self.w,self.actor,*self.move_intent,sprint=self.move_sprint) and during:self.move_attack_ticks+=1
+            sc.tick(self.w,self.actor)
             if self.actor in s["pending"] and self.actor in magic.init(s)["casting"]:self.parallel_ticks+=1
     def snapshot(self):
         w=self.w;s=sc.state(w);h=hunt.state(w);m=magic.init(s);c=w.characters[self.actor];self.seq+=1
-        return {"seq":self.seq,"tick":s["tick"],"started":self.started,"parallel_ticks":self.parallel_ticks,"actor":self.actor,"people":[{"id":cid,"name":w.characters[cid].name,"tile":p,"facing":s["facing"].get(cid,[1,0]),"hp":w.characters[cid].hp,"pending":s["pending"].get(cid),"guard":s["guard"].get(cid,0)>s["tick"],"flash":s["flash"].get(cid,{}).get("text","")} for cid,p in s["positions"].items()],
-        "hp":c.hp,"stamina":c.stamina,"max_stamina":c.max_stamina,"mana":c.mana,"max_mana":c.attributes["MANA_CAP"],"beast":s["beast"],"beast_hp":h["beast_hp"],"beast_max":75,"beast_flash":s["flash"].get("beast",{}).get("text",""),"swing":s["swing"],"target":s["target"],"locked":bool(s["locks"].get(self.actor)),"queue":[x["verb"] for x in sc.queued(w,self.actor)],"stage":sc.status(w,self.actor),"cast":m["casting"].get(self.actor),"magic_queue":m["queue"].get(self.actor,[]),"effects":m["effects"].get(self.actor,{}),"magic_note":m["notice"].get(self.actor,""),"terrain":[list(p) for p in sorted(sc.terrain(w))],"corpses":s["corpses"],"drops":[{"tile":o["tile"],"label":o["label"]} for o in w.objects.values() if o["location"]==WILD and o["state"]=="dropped" and "tile" in o],"note":self.note}
+        return {"seq":self.seq,"tick":s["tick"],"started":self.started,"parallel_ticks":self.parallel_ticks,"move_attack_ticks":self.move_attack_ticks,"actor":self.actor,"people":[{"id":cid,"name":w.characters[cid].name,"tile":p,"facing":s["facing"].get(cid,[1,0]),"hp":w.characters[cid].hp,"hostile":s["hostile"].get(cid)==self.actor,"pending":s["pending"].get(cid),"guard":s["guard"].get(cid,0)>s["tick"],"flash":s["flash"].get(cid,{}).get("text","")} for cid,p in s["positions"].items()],
+        "hp":c.hp,"stamina":c.stamina,"max_stamina":c.max_stamina,"mana":c.mana,"max_mana":c.attributes["MANA_CAP"],"beast":s["beast"],"beast_hp":h["beast_hp"],"beast_max":75,"beast_flash":s["flash"].get("beast",{}).get("text",""),"swing":s["swing"],"target":s["target"],"locked":bool(s["locks"].get(self.actor)),"queue":[x["verb"] for x in sc.queued(w,self.actor)],"stage":sc.status(w,self.actor),"move_intent":list(self.move_intent) if s["tick"]<self.move_deadline else [0,0],"cast":m["casting"].get(self.actor),"magic_queue":m["queue"].get(self.actor,[]),"effects":m["effects"].get(self.actor,{}),"magic_note":m["notice"].get(self.actor,""),"terrain":[list(p) for p in sorted(sc.terrain(w))],"corpses":s["corpses"],"drops":[{"tile":o["tile"],"label":o["label"]} for o in w.objects.values() if o["location"]==WILD and o["state"]=="dropped" and "tile" in o],"note":self.note}
 def serve(port,ready_file=None):
     lab=Lab()
     with socket.socket() as server:

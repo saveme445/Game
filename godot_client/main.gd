@@ -10,6 +10,7 @@ var snapshot: Dictionary = {}
 var drawn: Dictionary = {}
 var sprites: Dictionary = {}
 var elapsed_move = 0.0
+var last_direction = Vector2i.ZERO
 var clock = 0.0
 var smoke = false
 var smoke_started = false
@@ -111,17 +112,21 @@ func _process(delta):
 			elif Input.is_physical_key_pressed(KEY_S) or Input.is_physical_key_pressed(KEY_DOWN):d=Vector2i.DOWN
 			elif Input.is_physical_key_pressed(KEY_A) or Input.is_physical_key_pressed(KEY_LEFT):d=Vector2i.LEFT
 			elif Input.is_physical_key_pressed(KEY_D) or Input.is_physical_key_pressed(KEY_RIGHT):d=Vector2i.RIGHT
-			if d!=Vector2i.ZERO:send_command({"action":"move","direction":[d.x,d.y],"sprint":Input.is_physical_key_pressed(KEY_SHIFT)})
+			if not get_window().has_focus():d=Vector2i.ZERO
+			if d!=Vector2i.ZERO or d!=last_direction:
+				send_command({"action":"move_intent","direction":[d.x,d.y],"sprint":Input.is_physical_key_pressed(KEY_SHIFT)})
+			last_direction=d
 		if smoke and not smoke_sent:
 			smoke_sent=true
 			var key=InputEventKey.new()
-			key.pressed=true;key.physical_keycode=KEY_J
+			key.pressed=true;key.physical_keycode=KEY_K
 			_unhandled_key_input(key)
+			send_command({"action":"move_intent","direction":[1,0]})
 			key.physical_keycode=KEY_1
 			_unhandled_key_input(key)
 		if smoke and snapshot.get("cast")!=null and str(snapshot.get("stage","")).contains("出招"):
 			saw_parallel=true
-		if smoke and int(snapshot.get("parallel_ticks",0))>0 and (snapshot.get("effects",{}).has("enchant") or snapshot.get("magic_note","")=="附魔完成"):
+		if smoke and int(snapshot.get("move_attack_ticks",0))>0 and int(snapshot.get("parallel_ticks",0))>0 and (snapshot.get("effects",{}).has("enchant") or snapshot.get("magic_note","")=="附魔完成"):
 			print("GODOT_BRIDGE_OK: keyboard, parallel cast, snapshots, overlap_ticks=",snapshot["parallel_ticks"])
 			get_tree().quit(0)
 	if smoke:
@@ -143,17 +148,17 @@ func draw_ground():
 	for y in range(18):
 		for x in range(30):
 			var p=ORIGIN+Vector2(x,y)*CELL
-			var c=Color("#394c40") if (x*7+y*11)%5<2 else Color("#35483e")
-			terrain_layer.draw_rect(Rect2(p,Vector2(23,23)),c)
-			if (x*13+y*17)%9==0:
+			var c=Color("#34443b") if (x*7+y*11)%5<2 else Color("#35453b")
+			terrain_layer.draw_rect(Rect2(p,Vector2(24,24)),c)
+			if (x*13+y*17)%23==0:
 				terrain_layer.draw_rect(Rect2(p+Vector2(5,6),Vector2(3,6)),Color("#61745b"))
 				terrain_layer.draw_rect(Rect2(p+Vector2(8,4),Vector2(3,4)),Color("#758767"))
 	for p in snapshot.get("terrain",[]):
-		terrain_layer.draw_rect(Rect2(tile(p)-Vector2(11,11),Vector2(22,22)),Color("#735043"))
-		terrain_layer.draw_rect(Rect2(tile(p)-Vector2(6,7),Vector2(12,5)),Color("#966448"))
+		terrain_layer.draw_rect(Rect2(tile(p)-Vector2(11,11),Vector2(22,22)),Color("#59463e"))
+		terrain_layer.draw_rect(Rect2(tile(p)-Vector2(6,7),Vector2(12,5)),Color("#80675a"))
 
 func bar(p:Vector2,width:float,value:float,cap:float,color:Color):
-	draw_rect(Rect2(p,Vector2(width,9)),Color("#453f3d"))
+	draw_rect(Rect2(p,Vector2(width,9)),Color("#343c3e"))
 	draw_rect(Rect2(p,Vector2(width*clampf(value/maxf(cap,1),0,1),9)),color)
 
 func _draw():
@@ -177,15 +182,20 @@ func _draw():
 		var is_hero:bool=id==snapshot["actor"]
 		var tex:Texture2D=sprites["hero"] if is_hero else sprites["npc"]
 		draw_rect(Rect2(p+Vector2(-10,8),Vector2(20,4)),Color("#26342c"))
-		draw_texture_rect(tex,Rect2(p-Vector2(12,15),Vector2(24,24)),false)
-		bar(p+Vector2(-11,-23),22,person["hp"],100,Color("#bfc98b"))
-		if is_hero:draw_rect(Rect2(p-Vector2(13,13),Vector2(26,26)),Color("#f0cf82"),false,1.5)
+		draw_texture_rect(tex,Rect2(p-Vector2(15,21),Vector2(30,30)),false)
+		var hostile:bool=person.get("hostile",false)
+		if is_hero:
+			draw_arc(p+Vector2(0,9),12,0,TAU,20,Color("#ffe09a"),2)
+		elif hostile or person["hp"]<100:
+			bar(p+Vector2(-12,-29),24,person["hp"],100,Color("#df8978") if hostile else Color("#bfc98b"))
+		if is_hero or hostile:
+			text_at(p+Vector2(-12,-32),"你" if is_hero else str(person["name"]),16,Color("#f6dc9d") if is_hero else Color("#ffae9a"))
 		var pending=person.get("pending")
 		if pending!=null:
 			var facing=Vector2(pending.get("facing",[1,0])[0],pending.get("facing",[1,0])[1])
-			var end=p+facing*float(pending.get("reach",1))*CELL
-			draw_line(p,end,Color("#ffe0a0"),4)
-			draw_arc(p,16,-0.7+facing.angle(),0.7+facing.angle(),12,Color("#f7d797"),3)
+			var endpoint=p+facing*float(pending.get("reach",1))*CELL
+			draw_line(p,endpoint,Color("#f5db9f"),3)
+			draw_arc(p,16,-0.7+facing.angle(),0.7+facing.angle(),12,Color("#f7d797"),2)
 		if person.get("guard"):draw_arc(p,15,0,TAU,24,Color("#a0ddeb"),2)
 		if is_hero and snapshot.get("cast")!=null:draw_arc(p,19,clock*3,clock*3+4.6,20,Color("#ba9dec"),3)
 		if str(person.get("flash",""))!="":text_at(p+Vector2(-8,-28),str(person["flash"]),16,Color("#ffc69c"))
@@ -193,29 +203,34 @@ func _draw():
 		var p:Vector2=drawn.get("beast",tile(snapshot["beast"]))
 		draw_texture_rect(sprites["beast"],Rect2(p-Vector2(24,16),Vector2(48,28)),false,Color.WHITE if snapshot["beast_hp"]>0 else Color("#6b6562"))
 		if snapshot.get("locked"):draw_arc(p,28,0,TAU,24,Color("#eacb81"),2)
-		bar(p+Vector2(-22,-25),44,snapshot["beast_hp"],snapshot["beast_max"],Color("#db815f"))
-		text_at(p+Vector2(-30,-30),"棘脊獵獸",15,Color("#f9c095"))
+		if snapshot["beast_hp"]>0:
+			bar(p+Vector2(-22,-25),44,snapshot["beast_hp"],snapshot["beast_max"],Color("#db815f"))
+			text_at(p+Vector2(-30,-32),"棘脊獵獸",16,Color("#f9c095"))
 		if swing!=null:text_at(p+Vector2(-20,34),str(swing.get("kind","撲擊"))+"！",17,Color("#ffb077"))
 		if str(snapshot.get("beast_flash",""))!="":text_at(p+Vector2(-10,-47),str(snapshot["beast_flash"]),18,Color("#ffdaaa"))
-	text_at(Vector2(764,100),"人物狀態",21)
+	draw_rect(Rect2(752,86,190,432),Color("#1d2b30"))
+	text_at(Vector2(764,112),"人物狀態",21)
 	text_at(Vector2(764,132),"生命 %.0f" % snapshot["hp"])
 	bar(Vector2(764,142),164,snapshot["hp"],100,Color("#d77b69"))
 	text_at(Vector2(764,179),"體力 %.0f" % snapshot["stamina"])
 	bar(Vector2(764,188),164,snapshot["stamina"],snapshot["max_stamina"],Color("#a2c58c"))
 	text_at(Vector2(764,225),"魔力 %.0f" % snapshot["mana"])
 	bar(Vector2(764,234),164,snapshot["mana"],snapshot["max_mana"],Color("#9fa9ec"))
-	text_at(Vector2(764,275),"物理佇列",19,Color("#efd39b"))
+	text_at(Vector2(764,275),"下一個戰技",19,Color("#efd39b"))
 	var labels={"hunt_strike":"J 普攻","hunt_heavy":"K 重擊","guard":"L 防禦","hunt_evade":"空白 閃避","enchant":"附魔","ward":"護持","disrupt":"干擾"}
 	var y=301
+	if snapshot.get("queue",[]).is_empty():text_at(Vector2(764,y),"—",17,Color("#81969a"))
 	for v in snapshot.get("queue",[]):
 		text_at(Vector2(764,y),str(labels.get(v,v)),17);y+=24
-	text_at(Vector2(764,410),"魔法佇列",19,Color("#bca8ec"))
-	y=435
+	text_at(Vector2(764,351),"魔法",19,Color("#bca8ec"))
+	y=379
 	var casting=snapshot.get("cast")
 	if casting!=null:
 		text_at(Vector2(764,y),str(labels.get(casting["spell"],""))+" 詠唱中",16);y+=21
 	for v in snapshot.get("magic_queue",[]):
 		text_at(Vector2(764,y),str(labels.get(v,v)),16);y+=21
-	text_at(Vector2(24,550),str(snapshot.get("stage","")),19,Color("#efd39b"))
+	draw_rect(Rect2(24,530,918,42),Color("#1d2b30"))
+	var movement="移動中" if snapshot.get("move_intent",[0,0])!=[0,0] else "待命"
+	text_at(Vector2(36,556),movement+"  ｜  "+str(snapshot.get("stage","")),19,Color("#efd39b"))
 	text_at(Vector2(24,580),"WASD 移動   J 普攻   K 重擊   L 防禦   Space 閃避   Tab 鎖定",18)
 	text_at(Vector2(24,609),"1 附魔   2 護持   3 干擾   F5 重開實驗場  ｜ "+str(snapshot.get("magic_note","")),18,Color("#c4b1ed"))

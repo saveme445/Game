@@ -5,3 +5,5 @@ One current action plus four FIFO pending commands. No overwrite, no manual canc
 
 ## dev.6: parallel channel experiment
 Physical FIFO and magic FIFO can execute concurrently subject to shared focus and hand occupancy. Verbal magic can overlap with a swing; gestural magic blocks starting another physical action. Explicit developer fixture spells only. See GODOT_ARCHITECTURE.md.
+## dev.8: user revision
+See [ACTION_TALENTS](ACTION_TALENTS.md) for authoritative updated design. In Godot lab movement is independent, ordinary command buffer one late input (300 ms provisional); long commitment reserved for future deliberate special techniques. NPC damage and basic retaliation now possible. Legacy Tk mode remains unchanged.

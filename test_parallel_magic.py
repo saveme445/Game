@@ -14,10 +14,12 @@ class ParallelMagicTests(unittest.TestCase):
         self.assertIn("enchant",m.init(s)["effects"]["a"])
     def test_two_hand_conflict(self):
         lab=Lab();s=sc.state(lab.w);self.assertTrue(lab.command({"action":"magic","spell":"disrupt"}));lab.step()
-        self.assertTrue(lab.command({"action":"hunt_strike"}))
+        self.assertFalse(lab.command({"action":"hunt_strike"}))
         self.assertNotIn("a",s["pending"])
+        for _ in range(7):lab.step()
+        self.assertTrue(lab.command({"action":"hunt_strike"}))
         self.assertEqual(len(sc.queued(lab.w,"a")),1)
-        for _ in range(10):lab.step()
+        for _ in range(3):lab.step()
         self.assertIn("a",s["pending"])
     def test_knowledge_and_interrupt(self):
         lab=Lab();s=sc.state(lab.w);m.init(s)["known"]["a"]=[]
