@@ -1,5 +1,10 @@
 # CLAUSUS 開發日誌
 
+### dev.19c 封裝驗收修正
+- 第一次安裝檔成功編譯及安裝，但匯出客戶端連線後未取得快照；未發布。
+- 本地連線收發分開設定逾時，首個快照及失敗診斷；客戶端以真實經過時間驗證連線，正常60FPS上限。封裝驗收增加安裝後的獨立 NDJSON 通訊及觀察詠唱測試，仍保留實際匯出客戶端 smoke。
+
+
 ## dev.19c — 公開 Windows 試玩安裝版
 - dev.19b Windows/Linux Godot 與 Python 四項完整工作均成功。
 - 新增獨立 Godot 4.4.1 Windows x64 匯出、Python 3.12.10 隔離環境與 Inno Setup 安裝精靈。安裝目錄可選，資料保存在 LocalAppData\Clausus\CombatLab，無需管理員、Python、Godot、Ollama。

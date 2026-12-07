@@ -33,7 +33,7 @@ Expand-Archive "$build\python.zip" "$bundle\python"
 Add-Content -Path "$bundle\python\python312._pth" -Value "..\game" -Encoding ascii
 New-Item -ItemType Directory -Path "$bundle\game","$bundle\Licenses" | Out-Null
 Get-ChildItem $root -File -Filter "*.py" | Where-Object { $_.Name -notmatch '^(test_|gui_.*smoke|stress_test|live_test|scarcity_test|windows_launcher|game_gui|main\.py|pixel_game|walk_game|report_upload)' } | Copy-Item -Destination "$bundle\game"
-Copy-Item "$root\packaging\packaged_playtest.py" "$bundle\game"
+Copy-Item "$root\packaging\packaged_playtest.py","$root\packaging\probe_installed_bridge.py" "$bundle\game"
 Copy-Item "$root\VERSION" "$bundle\VERSION"
 Copy-Item "$root\packaging\CombatLab-README.txt" "$bundle\README.txt"
 Download "https://raw.githubusercontent.com/godotengine/godot/4.4.1-stable/LICENSE.txt" "$bundle\Licenses\Godot-LICENSE.txt"
@@ -54,6 +54,8 @@ $p = Start-Process -FilePath $setup -ArgumentList @("/VERYSILENT","/SUPPRESSMSGB
 if ($p.ExitCode -ne 0) { throw "Installer exited $($p.ExitCode)" }
 if (!(Test-Path "$install\Clausus.pck")) { throw "Installed game data missing" }
 try {
+    & "$install\python\python.exe" "$install\game\probe_installed_bridge.py" "$data"
+    if ($LASTEXITCODE -ne 0) { Get-Content "$data\probe-bridge.log"; throw "Installed bridge wire probe failed" }
     & "$install\python\python.exe" "$install\game\packaged_playtest.py" --smoke --headless --data-dir "$data"
     if ($LASTEXITCODE -ne 0) { throw "Installed executable smoke failed" }
     $logs = Get-ChildItem "$data\Logs" -Recurse -File -Filter godot.log

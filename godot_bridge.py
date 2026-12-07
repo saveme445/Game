@@ -200,6 +200,7 @@ def serve(port,ready_file=None,smoke_fixture=False,save_dir=None,model="basic",r
         with conn:
             conn.settimeout(.015);conn.setsockopt(socket.IPPROTO_TCP,socket.TCP_NODELAY,1);buf=b"";next_tick=time.monotonic()
             replay_send=True
+            sent_first=False
             while True:
                 try:
                     chunk=conn.recv(8192)
@@ -232,8 +233,18 @@ def serve(port,ready_file=None,smoke_fixture=False,save_dir=None,model="basic",r
                     session=chapter if chapter is not None else lab
                     if not replay:session.step()
                     replay_send=False
-                    try:conn.sendall((json.dumps(session.snapshot(),ensure_ascii=True,separators=(",",":"))+"\n").encode())
-                    except OSError:return
+                    payload=(json.dumps(session.snapshot(),ensure_ascii=True,separators=(",",":"))+"\n").encode()
+                    try:
+                        # A short read-poll interval is not a safe send deadline on Windows.
+                        conn.settimeout(2.0)
+                        conn.sendall(payload)
+                        if not sent_first:
+                            print(f"CLAUSUS_FIRST_SNAPSHOT bytes={len(payload)}",flush=True)
+                            sent_first=True
+                    except OSError as exc:
+                        print(f"CLAUSUS_SEND_FAILED {type(exc).__name__}: {exc}",flush=True)
+                        return
+                    finally:conn.settimeout(.015)
                     next_tick=now+.1
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("--port",type=int,default=18765);p.add_argument("--ready-file");p.add_argument("--smoke-fixture",action="store_true");p.add_argument("--save-dir");p.add_argument("--model",default="basic");p.add_argument("--chapter-replay",action="store_true");args=p.parse_args();serve(args.port,args.ready_file,args.smoke_fixture,args.save_dir,args.model,args.chapter_replay)

@@ -23,6 +23,8 @@ var saw_parallel = false
 var smoke_timeout = 0.0
 var status_line = "連線中…"
 var last_snapshot_at = 0.0
+var last_snapshot_wall_ms:int=0
+var received_snapshot_bytes=0
 var connection_failed = false
 var saw_reset = false
 var font: Font
@@ -77,6 +79,8 @@ var display_facing=0.0
 var facing_initialized=false
 
 func _ready():
+	Engine.max_fps=60
+	last_snapshot_wall_ms=Time.get_ticks_msec()
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	font = ThemeDB.fallback_font
 	print("CLAUSUS_USER_DATA_DIR=",OS.get_user_data_dir())
@@ -789,13 +793,18 @@ func _process(delta):
 		var n = sock.get_available_bytes()
 		if n>0:
 			var result = sock.get_data(n)
-			if result[0]==OK: incoming.append_array(result[1])
+			if result[0]==OK:
+				incoming.append_array(result[1])
+				received_snapshot_bytes+=result[1].size()
+			else:push_warning("CLAUSUS_TCP_READ "+str(result[0]))
 		while true:
 			var end = incoming.find(10)
 			if end<0:break
 			var parsed = JSON.parse_string(incoming.slice(0,end).get_string_from_utf8())
 			incoming = incoming.slice(end+1)
 			if parsed is Dictionary:
+				if snapshot.is_empty():print("CLAUSUS_FIRST_CLIENT_SNAPSHOT bytes=",received_snapshot_bytes)
+				last_snapshot_wall_ms=Time.get_ticks_msec()
 				if snapshot.get("terrain",[])!=parsed.get("terrain",[]):terrain_layer.queue_redraw()
 				if int(parsed.get("tick",0))<int(snapshot.get("tick",0)) or parsed.get("lobby",false)!=snapshot.get("lobby",true) or parsed.get("location","")!=snapshot.get("location",""):
 					if chapter_open:close_chapter_panel()
@@ -833,10 +842,10 @@ func _process(delta):
 				status_line = "已連線｜本地世界引擎"
 	elif sock.get_status()==StreamPeerTCP.STATUS_ERROR or sock.get_status()==StreamPeerTCP.STATUS_NONE:
 		status_line = "引擎未連線"
-	if clock-last_snapshot_at>5.0 and not connection_failed:
+	if Time.get_ticks_msec()-last_snapshot_wall_ms>(15000 if snapshot.is_empty() else 5000) and not connection_failed:
 		connection_failed=true
 		status_line="連線逾時：請關閉視窗並查看本次 run_logs"
-		push_error("No bridge snapshot for 5 seconds")
+		push_error("Bridge snapshot timeout: status="+str(sock.get_status())+" received_bytes="+str(received_snapshot_bytes)+" buffered="+str(incoming.size()))
 	if connection_failed:
 		queue_redraw()
 		if smoke:get_tree().quit(4)

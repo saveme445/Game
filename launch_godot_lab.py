@@ -23,6 +23,7 @@ def run(godot,log_root,smoke=False,headless=False,model="basic",chapter_replay=F
             port=json.loads(ready.read_text(encoding="utf-8"))["port"]
             args=[str(engine)]+([] if exported else ["--path",str(ROOT/"godot_client")])+["--log-file",str(run_dir/"godot.log")]
             if headless:args+=["--headless"]
+            if exported:args+=["--max-fps","60"]
             if smoke or chapter_replay:args+=["--audio-driver","Dummy"]
             args+=["--",f"--port={port}",f"--settings={run_dir.parent/'skill_keys.cfg'}"]
             if smoke:args+=["--smoke"]
@@ -35,7 +36,7 @@ def run(godot,log_root,smoke=False,headless=False,model="basic",chapter_replay=F
                 target=run_dir.parent/"runtime"/folder;target.mkdir(parents=True,exist_ok=True);env[key]=str(target)
             client=subprocess.Popen(args,cwd=ROOT,env=env)
             # Unlike invoking a Windows GUI exe with &, Popen.wait owns its actual lifetime.
-            result=client.wait(timeout=270 if chapter_replay else 45 if smoke else None)
+            result=client.wait(timeout=270 if chapter_replay else 60 if smoke else None)
             if result:raise RuntimeError(f"Godot exited {result}")
             if smoke:
                 log=run_dir/"godot.log"
