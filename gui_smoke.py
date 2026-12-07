@@ -197,6 +197,29 @@ try:
         client.economy=True
         client.new_game(); root.update()
         assert client.world.settlement is not None
+        # A returned but invalidated decision must not consume an incoming event.
+        w=client.world
+        assert w.act("a",{"action":"talk","target":"b","text":"可以幫我嗎？"})["ok"]
+        ids=[r["id"] for r in w.observe("b")["incoming_interactions"]["events"]]
+        assert ids
+        dec={"action":{"action":"wait"},"focus":"rest","intent":"wait","goal":"rest","expected":"time","important_memory":0}
+        client.running=True
+        client.reactions.add("b")
+        with patch.object(client,"request"):
+            client.inflight["b"]=client.generation
+            client.pending.put((client.generation,client.session,"b",w.dumps(),None,dec,None,ids))
+            client.poll_model()
+            assert [r["id"] for r in w.observe("b")["incoming_interactions"]["events"]]==ids
+            client.reactions.discard("b")
+            client.inflight["b"]=client.generation
+            client.pending.put((client.generation,client.session,"b",w.dumps(),None,dec,None,ids))
+            client.poll_model()
+            assert "b" in client.npc_plans
+            assert [r["id"] for r in w.observe("b")["incoming_interactions"]["events"]]==ids
+            client.advance_local(client.last_walk+.23)
+            assert not w.observe("b")["incoming_interactions"]["events"]
+        client.running=False
+        client.actor_ready.clear()
         client.position=(FIELD_GATE[0],FIELD_GATE[1]+1)
         client.farm_panel(initial=(7,6)); root.update()
         assert button(client.overlay,"採收").cget("state")=="normal"
@@ -224,7 +247,7 @@ try:
         client.person_panel("d"); root.update()
         button(client.overlay,"贈送物品").invoke(); root.update()
         food=client.hero.inventory["food"]; other=client.world.characters["d"].inventory["food"]
-        button(client.overlay,"糧食").invoke()
+        button(client.overlay,"食物").invoke()
         assert client.hero.inventory["food"]==food-1
         assert client.world.characters["d"].inventory["food"]==other+1
         assert "贈送" in client.toast.cget("text")
