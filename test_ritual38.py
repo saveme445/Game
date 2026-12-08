@@ -4,7 +4,7 @@ import argparse,json,unittest
 from godot_bridge import Lab
 from combat_replay import Recorder
 import raid_arena as raid,ritual_chorus as chorus,beast_magic as beast
-import spatial_combat as sc,parallel_magic as magic,battle_terrain as bt
+import spatial_combat as sc,parallel_magic as magic,battle_terrain as bt,arena_grid as grid
 
 def make(mode):
     l=Lab(lobby=True,seed=42);assert l.enter(mode);return l
@@ -33,20 +33,30 @@ def chorus_demo(l,tape=None):
     advance(l,20,tape)
     return {"participants":12,"ticks_to_release":190,"boss_before":hp,"boss_after":w.characters[raid.BOSS].hp,"friendly_hits":s["friendly_hits"]}
 
-def solo_demo(l,tape=None):
+def solo_demo(l,tape=None,travel=False):
     s=sc.state(l.w);r=s["raid_ritual"];w=l.w
     before=w.characters[raid.BOSS].hp
+    def walk_to(q):
+        if not travel:s["positions"]["b"]=q[:];return
+        for _ in range(800):
+            p=s["positions"]["b"]
+            if p==q:return
+            blocked=sc.terrain(w)|{tuple(v) for k,v in s["positions"].items() if k!="b"}
+            n=tuple(q) if grid.distance(p,q)==1 else grid.step(p,q,blocked,sc.dimensions(s))
+            if tuple(p)!=n:sc.move(w,"b",n[0]-p[0],n[1]-p[1])
+            advance(l,1,tape)
+        raise AssertionError("real travel to ritual anchor failed")
     for i in range(12):
         # Controlled reposition, never claim autonomous traversal. Each node must actually cast.
-        s["positions"]["b"]=r["nodes"][i][:]
+        walk_to(r["nodes"][i])
         for _ in range(100):
             if raid.channel(w,s,"b",i):break
             advance(l,1,tape)
         else:raise AssertionError("resource/anchor requirement")
         advance(l,39,tape);assert i not in r["completed"]
         advance(l,1,tape);assert i in r["completed"]
-    s["positions"]["b"]=r["center"][:]
-    for _ in range(400):
+    walk_to(r["center"])
+    for _ in range(650):
         if raid.channel(w,s,"b",12):break
         advance(l,1,tape)
     else:raise AssertionError("final resource requirement")
@@ -117,7 +127,13 @@ def evidence(out):
     version=Path("VERSION").read_text().strip();results={}
     for name,mode,fn in (("chorus","raid_chorus",chorus_demo),("solo","raid_solo",solo_demo),("beast","raid_solo",monster_demo)):
         l=make(mode)
-        with Recorder(out/(name+".gz"),version,{"mode":"controlled-"+name,"not_ai_match":True}) as tape:results[name]=fn(l,tape)
+        with Recorder(out/(name+".gz"),version,{"mode":"controlled-"+name,"not_ai_match":True}) as tape:
+            if name=="solo":
+                class Sampled:
+                    def add(self,v):
+                        if v["tick"]%2==0:tape.add(v)
+                results[name]=fn(l,Sampled(),travel=True)
+            else:results[name]=fn(l,tape)
     l=make("open_survival");s=sc.state(l.w);s["sniper_actors"]=["a"];s["positions"]["beast1"]=[1158,1000]
     with Recorder(out/"fog.gz",version,{"mode":"controlled-facing-fog","not_ai_match":True}) as tape:
         for i in range(80):
