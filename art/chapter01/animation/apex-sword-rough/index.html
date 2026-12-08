@@ -1,0 +1,178 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CLAUSUS 破界者・動態原畫 01</title><style>body{background:#20242b;color:#e6e0d4;font:15px system-ui;margin:24px auto;max-width:880px;padding:0 16px}h1{font-size:24px;color:#e6c58e}canvas{background:#e9e1d2;width:100%;border-radius:5px}button,input{accent-color:#c89b68}button{padding:8px 13px;background:#c89b68;color:#25221d;border:0;border-radius:4px}p{line-height:1.6}input[type=range]{width:100%}</style><h1>破界者｜動態原畫 01</h1><p>2.2秒單次揮劍動作研究。雙足固定，關節以雙骨反向運動學求解，劍刃由實際手腕位置決定。未上色、無魔法、無鏡頭震動；不是正式角色動畫。</p><canvas id="c" width="800" height="500"></canvas><p><button id="play">播放／暫停</button> <button id="reset">回到起點</button> <label><input type="checkbox" id="ghost" checked> 關鍵幀殘像</label> <label><input type="checkbox" id="trail" checked> 劍尖運動路徑</label></p><input id="seek" type="range" min="0" max="2200" value="0"><p id="info"></p><script>/* CLAUSUS motion rough: editable key poses, fixed-foot IK, weapon linked to solved wrist. Not final art. */
+const RIG={
+  "duration": 2200,
+  "feet": [
+    [
+      306,
+      422
+    ],
+    [
+      433,
+      422
+    ]
+  ],
+  "femur": 85,
+  "shin": 81,
+  "upperArm": 62,
+  "forearm": 61,
+  "sword": 131,
+  "body": 103,
+  "keyframes": [
+    {
+      "t": 0,
+      "stage": "ready",
+      "hip": [
+        365,
+        292
+      ],
+      "lean": 0,
+      "hand": [
+        413,
+        229
+      ],
+      "blade": 55,
+      "look": 0
+    },
+    {
+      "t": 300,
+      "stage": "anticipation",
+      "hip": [
+        352,
+        302
+      ],
+      "lean": -12,
+      "hand": [
+        307,
+        214
+      ],
+      "blade": -155,
+      "look": -5
+    },
+    {
+      "t": 580,
+      "stage": "load",
+      "hip": [
+        340,
+        306
+      ],
+      "lean": -20,
+      "hand": [
+        280,
+        201
+      ],
+      "blade": -170,
+      "look": -8
+    },
+    {
+      "t": 720,
+      "stage": "accelerate",
+      "hip": [
+        357,
+        296
+      ],
+      "lean": -8,
+      "hand": [
+        363,
+        176
+      ],
+      "blade": -92,
+      "look": 0
+    },
+    {
+      "t": 820,
+      "stage": "contact",
+      "hip": [
+        381,
+        285
+      ],
+      "lean": 16,
+      "hand": [
+        460,
+        211
+      ],
+      "blade": -5,
+      "look": 8
+    },
+    {
+      "t": 960,
+      "stage": "follow",
+      "hip": [
+        393,
+        299
+      ],
+      "lean": 23,
+      "hand": [
+        475,
+        257
+      ],
+      "blade": 56,
+      "look": 12
+    },
+    {
+      "t": 1280,
+      "stage": "settle",
+      "hip": [
+        380,
+        301
+      ],
+      "lean": 12,
+      "hand": [
+        446,
+        259
+      ],
+      "blade": 77,
+      "look": 6
+    },
+    {
+      "t": 1800,
+      "stage": "recover",
+      "hip": [
+        365,
+        292
+      ],
+      "lean": 0,
+      "hand": [
+        413,
+        229
+      ],
+      "blade": 55,
+      "look": 0
+    },
+    {
+      "t": 2200,
+      "stage": "ready",
+      "hip": [
+        365,
+        292
+      ],
+      "lean": 0,
+      "hand": [
+        413,
+        229
+      ],
+      "blade": 55,
+      "look": 0
+    }
+  ]
+};
+function sample(r,t){
+ const K=r.keyframes; t=Math.max(0,Math.min(r.duration,t));let i=0;while(i<K.length-2&&t>K[i+1].t)i++;const a=K[i],b=K[i+1];let u=(t-a.t)/(b.t-a.t);u=u*u*(3-2*u);
+ const mix=(x,y)=>x+(y-x)*u,v=(x,y)=>[mix(x[0],y[0]),mix(x[1],y[1])];
+ const hip=v(a.hip,b.hip),lean=mix(a.lean,b.lean)*Math.PI/180,angle=mix(a.blade,b.blade)*Math.PI/180;
+ const chest=[hip[0]+Math.sin(lean)*r.body,hip[1]-Math.cos(lean)*r.body],head=[chest[0]+Math.sin(lean)*36,chest[1]-Math.cos(lean)*36];
+ const shoulder=[chest[0]+16,chest[1]+12],hand=v(a.hand,b.hand);
+ function solve(p,q,L,M,side){let dx=q[0]-p[0],dy=q[1]-p[1],d=Math.hypot(dx,dy)||.00001,ux=dx/d,uy=dy/d;let D=Math.max(Math.abs(L-M)+.001,Math.min(L+M-.001,d));let x=(L*L-M*M+D*D)/(2*D),y=Math.sqrt(Math.max(0,L*L-x*x));return {joint:[p[0]+ux*x-uy*y*side,p[1]+uy*x+ux*y*side],end:[p[0]+ux*D,p[1]+uy*D],clamped:Math.abs(d-D)>.01}}
+ let legs=r.feet.map((f,i)=>{let p=[hip[0]+(i?12:-12),hip[1]];let s=solve(p,f,r.femur,r.shin,i?1:-1);return {root:p,knee:s.joint,ankle:s.end,clamped:s.clamped}});
+ let arm=solve(shoulder,hand,r.upperArm,r.forearm,-1),otherShoulder=[chest[0]-17,chest[1]+13],other=solve(otherShoulder,[hip[0]-33,hip[1]-24],r.upperArm,r.forearm,1);
+ let tip=[arm.end[0]+Math.cos(angle)*r.sword,arm.end[1]+Math.sin(angle)*r.sword];
+ return {t,stage:u<.5?a.stage:b.stage,hip,chest,head,legs,shoulder,elbow:arm.joint,hand:arm.end,armClamped:arm.clamped,otherShoulder,otherElbow:other.joint,otherHand:other.end,tip,angle};
+}
+function paths(p){return [[p.legs[0].root,p.legs[0].knee,p.legs[0].ankle],[p.legs[1].root,p.legs[1].knee,p.legs[1].ankle],[p.hip,p.chest,p.head],[p.otherShoulder,p.otherElbow,p.otherHand],[p.shoulder,p.elbow,p.hand],[p.hand,p.tip]]}
+if(typeof module!=="undefined")module.exports={RIG,sample,paths};
+
+const c=document.querySelector('#c'),g=c.getContext('2d'),seek=document.querySelector('#seek');let playing=true,t=0,last=null;
+function stroke(pts,col,w){g.beginPath();pts.forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.strokeStyle=col;g.lineWidth=w;g.lineCap='round';g.lineJoin='round';g.stroke()}
+function drawPose(p,opacity){g.save();g.globalAlpha=opacity;for(let [i,q] of paths(p).entries())stroke(q,i===5?'#487b97':i===2?'#a34c47':'#464b50',i===5?5:11);g.fillStyle='#b3b0a6';g.beginPath();g.ellipse(p.head[0],p.head[1]-10,16,22,0,0,Math.PI*2);g.fill();g.strokeStyle='#45484b';g.lineWidth=2;g.stroke();for(let q of [p.hip,p.chest,p.shoulder,p.elbow,p.hand,...p.legs.flatMap(l=>[l.knee,l.ankle])]){g.fillStyle='#bd7152';g.beginPath();g.arc(q[0],q[1],4,0,Math.PI*2);g.fill()}g.restore()}
+function draw(){g.fillStyle='#e9e1d2';g.fillRect(0,0,800,500);g.strokeStyle='#bfb5a3';g.lineWidth=1;for(let x=0;x<800;x+=40){g.beginPath();g.moveTo(x,0);g.lineTo(x,500);g.stroke()}for(let y=20;y<500;y+=40){g.beginPath();g.moveTo(0,y);g.lineTo(800,y);g.stroke()}stroke([[80,422],[720,422]],'#666c6c',2);if(document.querySelector('#ghost').checked){for(let k of RIG.keyframes)if(Math.abs(k.t-t)>70&&Math.abs(k.t-t)<300)drawPose(sample(RIG,k.t),.15)}if(document.querySelector('#trail').checked){let pts=[];for(let x=580;x<=960;x+=8)pts.push(sample(RIG,x).tip);stroke(pts,'#bd936b',2);let q=pts[Math.floor(pts.length*.7)];g.fillStyle='#6b6458';g.font='13px sans-serif';g.fillText('sword-tip path',q[0]+8,q[1]-8)}let p=sample(RIG,t);drawPose(p,1);g.fillStyle='#403d37';g.font='18px sans-serif';g.fillText('POSE STUDY / '+p.stage.toUpperCase(),20,30);document.querySelector('#info').textContent=Math.round(t)+' ms / 2200 ms ｜ '+p.stage;seek.value=Math.round(t)}
+function frame(now){if(last!==null&&playing)t=(t+Math.min(40,now-last))%2200;last=now;draw();requestAnimationFrame(frame)}document.querySelector('#play').onclick=()=>playing=!playing;document.querySelector('#reset').onclick=()=>{t=0;playing=false;draw()};seek.oninput=()=>{playing=false;t=+seek.value;draw()};requestAnimationFrame(frame);
+</script></html>
