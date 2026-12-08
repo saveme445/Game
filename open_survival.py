@@ -13,7 +13,7 @@ def configure(lab,seed=42,auto=False,role="spellblade",attrs=None):
     mixed.configure(lab,seed)
     w=lab.w;s=sc.state(w);rng=Random(seed)
     s["survival"]={"auto":auto,"home":[1120,1000],"territory":{},"memory":{},"retreat":False,"safe_ticks":0,"escaped":False,"encounters":0,"in_danger":False,"travel":0,"last":None,"rations":3,"rest":None,"rests":0}
-    s["long_magic"]=True;s["range_v2"]=True;s["duel_field"]=True;s["lab_custom_stats"]=True
+    s["beast_magic_enabled"]=True;s["long_magic"]=True;s["range_v2"]=True;s["duel_field"]=True;s["lab_custom_stats"]=True
     active={"a","beast1","beast2","beast3","beast4","beast5","beast6"}
     for cid in list(s["positions"]):
         if cid not in active:
@@ -41,6 +41,7 @@ def configure(lab,seed=42,auto=False,role="spellblade",attrs=None):
         c.attributes.update(STR=70,CON=65,END=75,AGI=75,SPD=80,VIS=65,PER=75)
         if kind=="seer":c.attributes.update(VIS=100,PER=100,HEA=100,MANA_SEN=100)
         c.stamina=c.max_stamina
+        __import__("beast_magic").equip(w,s,cid)
         s["survival"]["territory"][cid]={"home":list(pos),"radius":24 if kind=="sentinel" else 36,"sense":22 if kind!="seer" else 40}
     lab.actor="a";lab.observer="duel" if auto else "off";lab.scenario="open_survival";lab.pov=True
     w.sync();sc.ensure(w)
@@ -117,7 +118,7 @@ def step(lab):
     for cid in sorted(plans,reverse=bool(t%2)):
         for lane in ("operation","magic","combat"):
             for a in plans[cid][lane]:
-                ok=mixed.species_attack(w,s,cid,a) if a["action"]=="species_attack" else duel.dispatch(lab,cid,a)
+                ok=__import__("beast_magic").start(w,s,cid,a["skill"],a["tile"]) if a["action"]=="beast_magic" else mixed.species_attack(w,s,cid,a) if a["action"]=="species_attack" else duel.dispatch(lab,cid,a)
                 (lab.duel["actions"] if ok else lab.duel["rejected"])[cid][a["action"]]+=1
     if not r["auto"] and lab.move_intent!=(0,0) and t<lab.move_deadline:
         sc.move(w,"a",*lab.move_intent,sprint=lab.move_sprint)
