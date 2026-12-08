@@ -115,6 +115,7 @@ def intercept(w,s,attacker,victim,raw,origin):
         wear=min(row["durability"],max(1,round(raw*.35)));row["durability"]-=wear;c.stamina-=6
         sc.human_hit(w,s,attacker,guard,"normal",1,direct_damage=round(raw*.60))
         d["events"]["shield_intercept"]+=1;d["events"]["shield_wear"]+=wear
+        if d.get("challenge") and guard==d.get("manual_actor"):d["challenge"]["manual_blocks"]+=1
         sc.flash(s,guard,"重盾掩護")
         return True
     return False
@@ -156,6 +157,7 @@ def ritual(w,s):
     d=s["twenty"];r=s["raid_ritual"];t=s["tick"]
     if t>=r["release_until"]:r["released_cells"]=[]
     if r["finished"]:return
+    work_max=r.get("work_max",WORK)
     old=set(r["channels"]);active={}
     for i,cid in enumerate(r["participants"]):
         c=w.characters[cid]
@@ -175,16 +177,16 @@ def ritual(w,s):
         r["group"]=None;r["paused"]=r["work"]>0
         return
     if r["group"] is None:d["events"]["core_starts"]+=1
-    r["paused"]=False;r["work"]=min(WORK,r["work"]+1);r["group"]={"start":t-r["work"],"anchors_due":t-r["work"],"due":t+(WORK-r["work"])}
+    r["paused"]=False;r["work"]=min(work_max,r["work"]+1);r["group"]={"start":t-r["work"],"anchors_due":t-r["work"],"due":t+(work_max-r["work"])}
     for ch in active.values():ch["phase"]="core"
     # Every 20 seconds of active casting consumes additional personal mana.
     if r["work"]%200==0 and r["focus"] is None:
         if any(w.characters[cid].mana<1 for cid in active):r["work"]-=1;r["group"]=None;r["paused"]=True;return
         for cid in active:w.characters[cid].mana-=1
-    if r["work"]<WORK:return
+    if r["work"]<work_max:return
     boss=s["positions"].get(e.BOSS)
     if not boss or grid.distance(boss,r["center"])>42 or sum(visible(w,s,cid,boss) for cid in active)<2:
-        r["work"]=WORK-1;r["paused"]=True;return
+        r["work"]=work_max-1;r["paused"]=True;return
     # Three stored 3000-unit pulses, 200s of actual simultaneous construction each.
     # Each has a real 2-second warning, no forced HP transition.
     if r["focus"] is None:r["focus"]=boss[:];r["focus_due"]=t+20;return
@@ -200,7 +202,7 @@ def ritual(w,s):
     for cid in active:r["crystals"][cid]-=1
     r["release_start"]=t;r["release_center"]=r["focus"][:];r["pulses"]+=1;r["work"]=0;r["group"]=None;r["focus"]=None;r["released_cells"]=[list(q) for q in sorted(footprint)];r["release_until"]=t+30
     d["exposure_until"]=t+200;s["raid"]["events"]["ritual_release"]+=1
-    if r["pulses"]>=3 or w.characters[e.BOSS].hp<=0:r["finished"]=True;r["channels"]={}
+    if r["pulses"]>=r.get("pulse_max",3) or w.characters[e.BOSS].hp<=0:r["finished"]=True;r["channels"]={}
 
 def boss_ai(lab):
     w=lab.w;s=sc.state(w);d=s["twenty"];t=s["tick"];p=s["positions"][e.BOSS];b=w.characters[e.BOSS]
@@ -401,7 +403,8 @@ def step(lab):
     living=[cid for cid in d["party"] if cid in s["positions"] and w.characters[cid].hp>0]
     if not living:d["outcome"]="retreat" if d["escaped"] else "loss";return
     if len(living)<=10:d["retreat"]=True
-    boss_ai(lab)
+    if d.get("challenge"):__import__("ritual_challenge").boss(lab)
+    else:boss_ai(lab)
     z=d["zones"][0] if d["zones"] else None;danger=set(map(tuple,z["cells"])) if z else set()
     if t%2==0:
         for cid in sorted(living,key=lambda x:x not in d.get("guards",GUARDS)):
@@ -416,8 +419,8 @@ def step(lab):
         if cid in s["positions"] and w.characters[cid].hp>0 and grid.distance(s["positions"][cid],d["home"])<=2 and (d["retreat"] or w.characters[cid].hp<.14*w.characters[cid].max_hp):
             d["escaped"].append(cid);w.characters[cid].location=HOME;s["positions"].pop(cid,None)
     if w.characters[e.BOSS].hp<=0:e.phase(w,s);d["outcome"]="win"
-    lab.observer_note="耐久討伐｜"+str(s["tick"]//10)+"秒｜核心 "+str(round(r["work"]*100/WORK))+"%｜脈衝 "+str(r["pulses"])+"/3"
+    lab.observer_note="耐久討伐｜"+str(s["tick"]//10)+"秒｜核心 "+str(round(r["work"]*100/r.get("work_max",WORK)))+"%｜脈衝 "+str(r["pulses"])+"/3"
 
 def view(w,s):
     d=s["twenty"];r=s["raid_ritual"]
-    return {"size":list(sc.dimensions(s)),"field":d.get("field",[0,0,96,64]),"world_raid":bool(d.get("world_raid")),"roster":d.get("roster","legacy"),"roles":d.get("roles",{}),"manual_actor":d.get("manual_actor"),"shelters":d.get("shelters",[list(q) for q in SHELTERS]),"work":r["work"],"work_max":WORK,"node_work":r["node_work"],"node_max":NODE_WORK,"paused":r["paused"],"shields":d["shield"],"global_casts":d["global_casts"],"global_max":3,"events":dict(d["events"]),"pulses":r["pulses"],"seconds":s["tick"]/10,"supplies":sum(d["supplies"].values()),"party":d["party"]}
+    return {"size":list(sc.dimensions(s)),"field":d.get("field",[0,0,96,64]),"world_raid":bool(d.get("world_raid")),"roster":d.get("roster","legacy"),"roles":d.get("roles",{}),"manual_actor":d.get("manual_actor"),"shelters":d.get("shelters",[list(q) for q in SHELTERS]),"work":r["work"],"work_max":r.get("work_max",WORK),"node_work":r["node_work"],"node_max":NODE_WORK,"paused":r["paused"],"shields":d["shield"],"global_casts":d["global_casts"],"global_max":3,"events":dict(d["events"]),"pulses":r["pulses"],"seconds":s["tick"]/10,"supplies":sum(d["supplies"].values()),"party":d["party"]}
