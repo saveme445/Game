@@ -52,7 +52,7 @@ def link_profile(s,cid,spells):
     if not isinstance(spells,list) or len(spells)!=2 or any(not isinstance(x,str) or x not in composition.RECIPES for x in spells) or spells[0]==spells[1]:return None
     if "magic_circle" not in init(s)["known"].get(cid,[]) or not all(knows(s,cid,x) for x in spells):return None
     specs=[SPELLS[x] for x in spells]
-    return {"mana":sum(cost(s,cid,x) for x in spells)+2,"ticks":max(x["ticks"] for x in specs)+4,
+    return {"mana":sum(cost(s,cid,x) for x in spells)+2,"ticks":(max(x["ticks"] for x in specs)+4)*(3 if s.get("long_magic") else 1),
             "focus":sum(x["focus"] for x in specs)+5,"hands":any(x["hands"] for x in specs)}
 def link_submit(w,s,cid,spells):
     # A shared control circuit with two output modules. Not a new physical reaction.
@@ -65,6 +65,7 @@ def link_submit(w,s,cid,spells):
     return True
 def fusion_submit(w,s,cid,key):
     spec=fusion.profile(s,cid,key);m=init(s);c=w.characters[cid]
+    if spec and s.get("long_magic"):spec=dict(spec,ticks=spec["ticks"]*3)
     if not spec or cid not in s["positions"] or c.hp<=0 or w.current_activity(cid)!="awake" or m["queue"].get(cid) or cid in m["casting"]:return False
     if c.mana<spec["mana"] or spec["focus"]+physical_focus(s,cid)>effective_capacity(w,s,cid) or (spec["hands"] and physical_focus(s,cid)>0):return False
     if not pay_cast(s,c,spec,spec["mana"]):return False
@@ -76,6 +77,7 @@ def research_submit(w,s,cid,nodes,signature):
     review=research.compile_nodes(nodes,init(s)["known"].get(cid,[]))
     spec=next((x for x in review["candidates"] if x["id"]==signature),None)
     if not spec:return False
+    if s.get("long_magic"):spec=dict(spec,ticks=spec["ticks"]*3)
     m=init(s);c=w.characters[cid]
     if cid not in s["positions"] or c.hp<=0 or w.current_activity(cid)!="awake" or m["queue"].get(cid) or cid in m["casting"]:return False
     if c.mana<spec["mana"] or spec["focus"]+physical_focus(s,cid)>effective_capacity(w,s,cid) or (spec["hands"] and physical_focus(s,cid)>0):return False
