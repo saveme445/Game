@@ -12,7 +12,7 @@ def creature_hp(species):
 def configure(lab,seed=42,auto=False,role="spellblade",attrs=None):
     mixed.configure(lab,seed)
     w=lab.w;s=sc.state(w);rng=Random(seed)
-    s["survival"]={"auto":auto,"home":[1120,1000],"territory":{},"memory":{},"retreat":False,"safe_ticks":0,"escaped":False,"encounters":0,"in_danger":False,"travel":0,"last":None}
+    s["survival"]={"auto":auto,"home":[1120,1000],"territory":{},"memory":{},"retreat":False,"safe_ticks":0,"escaped":False,"encounters":0,"in_danger":False,"travel":0,"last":None,"rations":3,"rest":None,"rests":0}
     s["long_magic"]=True;s["range_v2"]=True;s["duel_field"]=True;s["lab_custom_stats"]=True
     active={"a","beast1","beast2","beast3","beast4","beast5","beast6"}
     for cid in list(s["positions"]):
@@ -86,6 +86,27 @@ def hero(lab,v):
         return mixed.plan(lab,"a",v)
     return move(v,p,[1190,1000]),"探索"
 
+def rest(lab):
+    w=lab.w;s=sc.state(w);r=s["survival"];c=w.characters["a"];p=s["positions"].get("a")
+    if not p or c.hp<=0 or r["in_danger"] or grid.distance(p,r["home"])>2 or r["rations"]<=0 or r["rest"] or "a" in magic.init(s)["casting"] or sc.busy(s,"a"):return False
+    r["rations"]-=1;r["rest"]={"due":s["tick"]+100,"hp":c.hp,"tile":p[:]}
+    return True
+
+def update_rest(lab):
+    w=lab.w;s=sc.state(w);r=s["survival"];c=w.characters["a"];p=s["positions"]["a"];t=s["tick"]
+    if t%200==0:c.hunger=min(100,c.hunger+1)
+    if c.hunger>=100 and t%100==0:c.hp=max(0,c.hp-1)
+    attempt=r["rest"]
+    if attempt:
+        if r["in_danger"] or c.hp<attempt["hp"] or p!=attempt["tile"] or "a" in magic.init(s)["casting"] or sc.busy(s,"a"):
+            r["rest"]=None
+        elif t>=attempt["due"]:
+            c.hp=min(c.max_hp,c.hp+round(c.max_hp*.1));c.stamina=min(c.max_stamina,c.stamina+35)
+            c.mana=min(c.attributes["MANA_CAP"],c.mana+12);c.hunger=max(0,c.hunger-20)
+            r["rest"]=None;r["rests"]+=1
+    elif r["auto"] and r["escaped"] and r["retreat"] and (c.hp<.9*c.max_hp or c.stamina<.6*c.max_stamina or c.hunger>=20):
+        rest(lab)
+
 def step(lab):
     w=lab.w;s=sc.state(w);r=s["survival"];t=s["tick"];plans={}
     if w.characters["a"].hp<=0:return
@@ -111,8 +132,9 @@ def step(lab):
     if r["encounters"] and r["safe_ticks"]>=30:r["escaped"]=True
     if r["last"] is not None:r["travel"]+=grid.distance(p,r["last"])
     r["last"]=p[:]
+    update_rest(lab)
     lab.observer_note=("脫離追擊" if r["escaped"] else "危險" if near else "探索")+"｜營地距離 "+str(grid.distance(p,r["home"]))
 
 def view(s):
     r=s["survival"]
-    return {k:r[k] for k in ("home","retreat","escaped","in_danger","encounters","travel","safe_ticks")}
+    return {k:r[k] for k in ("home","retreat","escaped","in_danger","encounters","travel","safe_ticks","rations","rest","rests")}
