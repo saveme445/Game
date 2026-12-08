@@ -16,13 +16,13 @@ PULSE_GAP=80
 def configure(lab):
     w=lab.w;s=sc.state(w);d=s["twenty"];r=s["raid_ritual"]
     d["prepared"]=True;d["wards"]={cid:1200 if cid in r["participants"] else 600 for cid in d["party"]}
-    d["ward_spent"]=0;d["charge_spent"]=0;d["pulse_damage"]=[];d["preparation"]={"charged_crystals":36,"energy_per_crystal":CHARGE,"ward_capacity":sum(d["wards"].values()),"materials":72}
+    d["ward_pool_members"]=r["participants"][:];d["ward_spent"]=0;d["charge_spent"]=0;d["pulse_damage"]=[];d["preparation"]={"charged_crystals":36,"energy_per_crystal":CHARGE,"ward_capacity":sum(d["wards"].values()),"materials":72}
     # The ancient dragon exceeds the human reference in strength, durability and magic,
     # but is less agile and dexterous than a human specialist.
     b=w.characters[eclipse.BOSS]
     species.apply(b,"eclipse_dragon",dict(STR=185,END=170,CON=150,AGI=65,DEX=55,BAL=120,REF=125,SPD=110,VIS=140,PER=160,HEA=115,MANA_CAP=230,MANA_OUT=180,MANA_CTL=160,MANA_REC=160,MANA_SEN=170))
     # Advance setup deliberately prepared a real finite apparatus before the encounter.
-    r["prepared"]=True;r["radius"]=22;r["pulses"]=0;r["crystals"]={cid:PULSES for cid in r["participants"]}
+    r["prepared"]=True;r["radius"]=22;r["pulses"]=0;r["focus"]=None;r["crystals"]={cid:PULSES for cid in r["participants"]}
     r["nodes"]=[[raid.CENTER[0]+round(22*sin(2*pi*i/12)),raid.CENTER[1]-round(22*cos(2*pi*i/12))] for i in range(12)]
     for i,cid in enumerate(r["participants"]):
         p=r["nodes"][i];s["positions"][cid]=[p[0]+(1 if p[0]>=raid.CENTER[0] else -1),p[1]]
@@ -39,10 +39,18 @@ def configure(lab):
 def absorb(s,cid,damage):
     d=s.get("twenty",{})
     if not d.get("prepared"):return damage
-    wards=d["wards"];amount=min(damage,wards.get(cid,0))
-    if amount:
-        wards[cid]-=amount;d["ward_spent"]+=amount
-        d["events"]["ward_absorbed"]+=amount
+    wards=d["wards"]
+    # Connected anchors conduct protective energy from the other charged nodes.
+    # Each donor's finite capacity is depleted; no free reset or immunity.
+    donors=[cid]
+    if cid in d["ward_pool_members"]:
+        donors += sorted((x for x in d["ward_pool_members"] if x!=cid),key=lambda x:wards.get(x,0),reverse=True)
+    amount=0
+    for donor in donors:
+        use=min(damage-amount,wards.get(donor,0))
+        if use:wards[donor]-=use;amount+=use
+        if amount>=damage:break
+    if amount:d["ward_spent"]+=amount;d["events"]["ward_absorbed"]+=amount
     return damage-amount
 def ward_blocks_status(s,cid,before,after):
     return bool(s.get("twenty",{}).get("prepared") and before==after and s["twenty"]["wards"].get(cid,0)>=0)
@@ -71,9 +79,16 @@ def tick(w,s):
     if t>=g["anchors_due"] and not r["completed"]:
         r["completed"]={i:t for i in range(12)}
         for ch in r["channels"].values():ch.update(start=g["anchors_due"],due=g["due"],phase="core")
+    # The circuit actively focuses on a visible target within its conduction range.
+    # Track until the last 0.5 seconds; then freeze the footprint as a real warning.
+    boss_pos=s["positions"].get(eclipse.BOSS)
+    if t<=g["due"]-5 and t>=g["due"]-20:
+        if boss_pos and grid.distance(boss_pos,r["center"])<=35 and sum(bt.actor_visible(w,s,cid,boss_pos) for cid in r["participants"] if cid in s["positions"])>=2:
+            r["focus"]=boss_pos[:]
+        else:r["focus"]=None
     if t<g["due"]:return
-    # Concentrated central field. All non-channelers in the footprint can be hit.
-    cells=raid.disk(s,r["center"],14)-sc.terrain(w)
+    cells=raid.disk(s,r["focus"],7)-sc.terrain(w) if r["focus"] is not None else set()
+    r["focus"]=None
     raw=round(CHARGE*ENERGY_DAMAGE*sum(r["energy"].values()))
     for cid in r["participants"]:r["crystals"][cid]-=1
     d["charge_spent"]+=CHARGE*len(r["participants"])
@@ -99,8 +114,15 @@ def plan(lab,cid,v):
     # Protectors do not enter the concentrated release footprint. They hold a
     # spread formation, use ranged attacks if safe, and evacuate when wards fail.
     if cid not in r["participants"] and not r["finished"]:
+        focus=r.get("focus")
+        if focus and grid.distance(p,focus)<10:
+            opts=[(p[0]+dx,p[1]+dy) for dx,dy in grid.DIRS if grid.legal((p[0]+dx,p[1]+dy),sc.terrain(lab.w)|{tuple(q) for k,q in s["positions"].items() if k!=cid},sc.dimensions(s))]
+            if opts:return raid.lanes([raid.walk(v,p,max(opts,key=lambda q:grid.distance(q,focus)),True)]),"撤出破界聚焦區"
         if grid.distance(p,r["center"])<16:
             opts=[(p[0]+dx,p[1]+dy) for dx,dy in grid.DIRS if grid.legal((p[0]+dx,p[1]+dy),sc.terrain(lab.w)|{tuple(q) for k,q in s["positions"].items() if k!=cid},sc.dimensions(s))]
             if opts:return raid.lanes([raid.walk(v,p,max(opts,key=lambda q:grid.distance(q,r["center"])),True)]),"守住爆發區外緣"
+        # Take a guard action where possible; ranged defenders keep their distance.
+        if lab.duel["builds"].get(cid)=="vanguard" and v["stage"].startswith("可行動") and any(q["hostile"] and q["hp"]>0 and grid.distance(p,q["tile"])<=5 for q in v["people"]):
+            return raid.lanes(combat=[{"action":"guard"}]),"重裝警戒"
         return raid.lanes(),"分散守護陣式"
     return None
