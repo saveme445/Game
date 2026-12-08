@@ -384,13 +384,13 @@ def execute(w,cid,verb,direction=None):
     options=[]
     for dx,dy in DIRS:
         n=(p[0]+dx,p[1]+dy);m=(n[0]+dx,n[1]+dy)
-        if legal(n,blocked,dimensions(s)):options.append((dx,dy,m if legal(m,blocked,dimensions(s)) else n))
+        if legal(n,blocked,dimensions(s)):options.append((dx,dy,m if legal(m,blocked,dimensions(s)) and (c.combat_hp_cap is None or c.effective("AGI")>=45) else n))
     if not options:return False
     choice=next((o for o in options if direction and o[:2]==tuple(direction)),None)
     if direction and choice is None:return False
     if choice is None:choice=max(options,key=lambda o:distance(o[2],b)) if b is not None and beast_present(w) else options[0]
     c.stamina-=4;clear_rotation(s,cid);s["positions"][cid]=list(choice[2]);s["move_ready"][cid]=t+6
-    s["dodge"][cid]=t+3;s["ready"][cid]=t+6;s["last_action"][cid]=t
+    s["dodge"][cid]=t+(max(1,min(4,round(c.effective("REF")/25))) if c.combat_hp_cap is not None else 3);s["ready"][cid]=t+6;s["last_action"][cid]=t
     s["trail"][cid]={"from":list(p),"until":t+4}
     s["pending"].pop(cid,None);s["chain"].pop(cid,None)
     presentation.emit(s,"dodge",cid,origin=list(p),destination=list(choice[2]))
@@ -448,9 +448,9 @@ def human_hit(w,s,attacker,victim,style,power,direct_damage=None,pierce=False,tr
     s["pending"].pop(victim,None);s["buffer"].pop(victim,None);s["chain"].pop(victim,None)
     magic.interrupted(s,victim);clear_rotation(s,victim);flash(s,victim,f"-{damage:g}")
     if guarded and damage:
-        presentation.emit(s,"perfect_guard" if 0<=t-s.get("guard_started",{}).get(victim,-99)<=2 else "block",victim,origin=list(s["positions"][victim]))
+        presentation.emit(s,"perfect_guard" if 0<=t-s.get("guard_started",{}).get(victim,-99)<=(__import__("combat_stats").perfect_window(c) if c.combat_hp_cap is not None else 2) else "block",victim,origin=list(s["positions"][victim]))
         technique_practice(w,s,victim,"guard")
-        if s.get("lab_flow") and 0<=t-s.get("guard_started",{}).get(victim,-99)<=2:
+        if s.get("lab_flow") and 0<=t-s.get("guard_started",{}).get(victim,-99)<=(__import__("combat_stats").perfect_window(c) if c.combat_hp_cap is not None else 2):
             tech.recover(c,8);s.setdefault("riposte_until",{})[victim]=t+14
     if carry.impact(w,s,victim,s["positions"][attacker],damage):flash(s,victim,f"-{damage:g} 道具掉落")
     from daily_life import interrupt
@@ -598,8 +598,8 @@ def tick(w,player_id):
             dmg=combat_core.hit(w,h,cid,magic.ward(s,cid)*rotation_risk(s,cid)*gear.protection(w,s,cid)*swing.get("damage",1.0))
             if dmg and s.get("range_v2"):__import__("shadow_ultimate").break_on_hit(w,s,cid,"beast",dmg)
             if guarded and dmg:
-                presentation.emit(s,"perfect_guard" if 0<=t-s.get("guard_started",{}).get(cid,-99)<=2 else "block",cid,origin=list(p))
-            if s.get("lab_training") and guarded and 0<=t-s.get("guard_started",{}).get(cid,-99)<=2:
+                presentation.emit(s,"perfect_guard" if 0<=t-s.get("guard_started",{}).get(cid,-99)<=(__import__("combat_stats").perfect_window(c) if c.combat_hp_cap is not None else 2) else "block",cid,origin=list(p))
+            if s.get("lab_training") and guarded and 0<=t-s.get("guard_started",{}).get(cid,-99)<=(__import__("combat_stats").perfect_window(c) if c.combat_hp_cap is not None else 2):
                 s["beast_open"]=t+12;s["ready"]["beast"]=max(s["ready"].get("beast",0),t+12)
                 if s.get("lab_flow"):
                     tech.recover(c,8);s.setdefault("riposte_until",{})[cid]=t+14
@@ -657,7 +657,7 @@ def tick(w,player_id):
     sense=arena_monsters.profile(s).get("sense",12) if s.get("lab_training") else 12
     pursuit=s.get("beast_laser_pursuit",{})
     tracked=pursuit.get("source") if pursuit.get("until",0)>t else None
-    candidates=[cid for cid,p in s["positions"].items() if distance(p,s["beast"])<=sense or cid==tracked]
+    candidates=[cid for cid,p in s["positions"].items() if cid==tracked or (distance(p,s["beast"])<=sense and not __import__("scout_combat").beast_hidden(w,s,cid,sense))]
     if not candidates and s.get("arena_terrain") is not None and not s["swing"] and t>=s["move_ready"].get("beast",0):
         cx,cy=dimensions(s)[0]//2,dimensions(s)[1]//2
         route=tuple((cx+dx,cy+dy) for dx,dy in ((0,0),(20,0),(20,-20),(-20,-20),(-20,20),(20,20))) if dimensions(s)!=grid.SMALL else ((13,9),(23,9),(23,4),(6,4),(6,14),(23,14))

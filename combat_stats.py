@@ -17,3 +17,6 @@ def detection_radius(subject,observer):
     return clamp(round(10+(perception(observer)-conceal(subject))*.65),3,70)
 def shadow_steps(c):return 1+int(c.effective("AGI")>=45)+int(c.effective("AGI")>=60 and c.effective("SPD")>=75)
 def summary(c):return {"max_hp":c.max_hp,"attack":round(attack(c),2),"defense":round(defense(c),2),"guard_multiplier":round(guard(c),3),"conceal":round(conceal(c),1),"perception":round(perception(c),1)}
+
+def perfect_window(c):return clamp(round(1+(c.effective("REF")+c.effective("BAL")-100)/50),1,3)
+def ranged_attack(c):return 3+.055*c.effective("STR")+.14*c.effective("DEX")+.065*c.skills.get("archery",0)

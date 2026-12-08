@@ -36,3 +36,10 @@ def plan(v,lanes,note):
     if 4<=grid.distance(hero["tile"],q)<=limit-1:
         return {"operation":[{"action":"move_intent","direction":[0,0]}],"magic":[],"combat":[{"action":"scout_blink","target":target}]},"斥侯：瞬影切入"
     return lanes,note
+
+def beast_hidden(w,s,cid,sense):
+    import shadow_ultimate as su,combat_stats as stats,arena_monsters
+    if not su.active(s,cid):return False
+    p=arena_monsters.profile(s)
+    detect=stats.clamp(round(10+(p.get("perception",50)-stats.conceal(w.characters[cid]))*.65),3,70)
+    return grid.distance(s["positions"][cid],s["beast"])>min(sense,detect)

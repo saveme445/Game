@@ -33,8 +33,8 @@ def controlled(out):
             sc.tick(w,None);sp.tick(w,s)
             elapsed=s["tick"]-start
             if elapsed%6==0 and 6<=elapsed<=len(pattern)*6:assert sp.press(w,s,"a",pattern[elapsed//6-1])
-    result={"mode":"controlled","breaks":5,"charge_ticks":300,"hp_before":100,"hp_after":w.characters["b"].hp,"destroyed":2-len(s["terrain_objects"]),"scorched_cells":sum(k=="scorched" for k in s["terrain_debris"].values()),"victim_tracking":su.marked(s,"b","a")}
-    assert result["hp_after"]==40 and result["destroyed"]==2 and result["victim_tracking"]
+    result={"mode":"controlled","breaks":5,"charge_ticks":300,"hp_before":w.characters["b"].max_hp,"hp_after":w.characters["b"].hp,"destroyed":2-len(s["terrain_objects"]),"scorched_cells":sum(k=="scorched" for k in s["terrain_debris"].values()),"victim_tracking":su.marked(s,"b","a")}
+    assert result["hp_after"]==result["hp_before"]-round(result["hp_before"]*.60) and result["destroyed"]==2 and result["victim_tracking"]
     print("SHADOW_CONTROL "+json.dumps(result),flush=True)
     return result
 def autonomous(out):

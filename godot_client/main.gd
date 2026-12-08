@@ -940,6 +940,7 @@ func _unhandled_key_input(event):
 	if code==KEY_TAB:send_command({"action":"lock"});return
 	if code==KEY_F6 and not snapshot.get("chapter",false):send_command({"action":"conceal"});return
 	if code==KEY_F7 and not snapshot.get("chapter",false):send_command({"action":"place_snare"});return
+	if code==KEY_F8 and not snapshot.get("chapter",false) and snapshot.get("scout",false):send_command({"action":"scout_blink"});return
 	var action=bindings.action_for(code)
 	if action in ["sequence","rhythm"]:send_command({"action":"special","mode":action})
 	elif action in ["enchant","ward","disrupt","ember","frost","mend","vigor","stride","focus","fire_source","gas_flow","energy_transfer","magic_circle","amplify","compress","reshape","heat_extract","water_control","phase_change","material_bind","energy_store","trigger","force_field","impulse","dissipate","sense","phase_mod","counter_field","bio_sense","tissue_repair","metabolic","bio_energy","pressure","feedback","attention"]:send_command({"action":"magic","spell":action})

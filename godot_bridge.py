@@ -260,7 +260,14 @@ class Lab:
             face=None if s["locks"].get(self.actor) else s["facing"].get(self.actor)
             if v=="hunt_evade" and isinstance(a.get("direction"),list) and tuple(a["direction"]) in sc.DIRS:face=a["direction"]
             return sc.submit(self.w,self.actor,v,face)
-        if v=="scout_blink":return __import__("scout_combat").blink(self.w,s,self.actor,a.get("target"))
+        if v=="scout_blink":
+            target=a.get("target")
+            if target is None:
+                visible=self.snapshot(render=True);p=s["positions"][self.actor]
+                targets=[(r["id"],r["tile"]) for r in visible["people"] if r.get("hostile") and r["hp"]>0]
+                if visible.get("beast") is not None and visible["beast_hp"]>0:targets.append(("beast",visible["beast"]))
+                if targets:target=min(targets,key=lambda r:sc.distance(p,r[1]))[0]
+            return __import__("scout_combat").blink(self.w,s,self.actor,target)
         if v=="shadow_step":
             ok=sc.shadow_step(self.w,s,self.actor)
             if ok:self.move_intent=(0,0)

@@ -107,6 +107,7 @@ def step(lab):
     plans={};outgoing=[]
     for cid in living:
         v=duel.view(lab,cid)
+        v["hp"]=100*v["hp"]/v.get("max_hp",100)
         plans[cid],lab.duel["notes"][cid]=plan(lab,cid,v)
         # Message contains last sighting only. No modification of recipient vision.
         if cid not in s["multi_species"] and t%20==0:

@@ -1,0 +1,29 @@
+name: Attribute scout balance
+on:
+  push:
+    branches: ['dev/alpha11-attribute-scout']
+permissions:
+  contents: read
+jobs:
+  trials:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [pve,pvp,scout]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest -v test_attribute_scout test_shadow_ultimate test_role_commitment test_perception_commit test_mixed_arena
+      - if: matrix.mode != 'scout'
+        run: python showcase_trials.py --mode ${{ matrix.mode }} --out scout --candidate tuned:advanced
+      - if: matrix.mode == 'scout'
+        run: python scout_trials.py
+      - uses: actions/upload-artifact@v4
+        if: matrix.mode != 'scout'
+        with:
+          name: attribute-${{ matrix.mode }}
+          path: scout/

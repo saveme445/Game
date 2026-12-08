@@ -55,6 +55,7 @@ def release(w,s,cid,p):
     s.get("conceal_until",{}).pop(cid,None)
     s.setdefault("revealed_until",{})[cid]=s["tick"]+30
     power=max(1,round((.16*c.effective("DEX")+.035*c.effective("STR")+.04*c.skills.get("archery",0))*p["power"]*magic.on_hit(s,cid)))
+    if c.combat_hp_cap is not None:power=max(1,round(__import__("combat_stats").ranged_attack(c)*p["power"]*magic.on_hit(s,cid)))
     if p.get("concealed_opening"):power=round(power*1.6)
     profile=p.get("shot_profile") if s.get("terrain_v2") else None
     row={"id":oid,"actor":cid,"tile":list(s["positions"][cid]),"facing":list(p["facing"]),"left":profile["length"] if profile else p["reach"],"profile":profile,"progress":0,"damage":power,"verb":p["verb"],"concealed_opening":bool(p.get("concealed_opening")),"commit_mode":p.get("commit_mode"),"commit_name":p.get("commit_name"),"targeted":bool(profile and profile.get("targeted"))}
