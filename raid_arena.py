@@ -42,7 +42,8 @@ def configure(lab,seed=42):
     s["arena_terrain"]=[p for p in s["arena_terrain"] if grid.distance(p,CENTER)>35]
     bt.setup(s);s["terrain_features"]=[]
     bt.invalidate(s)
-    for cid,p in zip(HEROES+(BOSS,),((1246,1000),(1250,985),(1250,1015),(1255,1000))):
+    openings={42:((1246,1000),(1250,985),(1250,1015),(1255,1000)),71:((1240,998),(1242,985),(1258,1015),(1256,1004)),103:((1260,1002),(1258,985),(1242,1015),(1244,996))}
+    for cid,p in zip(HEROES+(BOSS,),openings.get(seed,openings[42])):
         s["positions"][cid]=list(p);s["facing"][cid]=[1,0]
     lab.actor="a";lab.combat_role="vanguard";lab.kit=duel.BUILDS["vanguard"];lab.observer="duel"
     w.sync()
@@ -75,9 +76,9 @@ def boss_plan(v,s):
     if free:
         if not raid["summoned"] and (v["hp"]<=80 or t>=120) and ready("summon"):
             return lanes(combat=[{"action":"raid_summon","tile":list(p)}]),"召喚兩隻獵獸"
-        if v["hp"]<55 and ready("ward"):
+        if v["hp"]<75 and ready("ward"):
             return lanes(combat=[{"action":"raid_ward"}]),"甲殼屏障"
-        if sum(grid.distance(p,x["tile"])<=5 for x in targets)>=2 and ready("nova"):
+        if (sum(grid.distance(p,x["tile"])<=5 for x in targets)>=2 or (d<=4 and (target["id"] in casters or v["hp"]<50))) and ready("nova"):
             return lanes(combat=[{"action":"raid_nova","tile":list(p)}]),"近身震波"
         if 9<=d<=24 and ready("pounce"):
             return lanes(combat=[{"action":"raid_pounce","tile":list(q)}]),"躍擊封鎖退路"
