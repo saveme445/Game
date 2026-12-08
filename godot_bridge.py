@@ -69,6 +69,9 @@ class Lab:
             __import__("open_survival").configure(self,self.seed,scenario.endswith("_ai"),role,attrs)
             if "species" in scenario:__import__("species_stats").wilderness(self);self.scenario=scenario
             return True
+        if scenario=="raid_endurance":
+            if not self.enter("raid_twenty"):return False
+            __import__("endurance_raid").configure(self);self.scenario=scenario;return True
         if scenario=="raid_breakthrough":
             if not self.enter("raid_twenty"):return False
             __import__("breakthrough_raid").configure(self);self.scenario=scenario;return True
@@ -318,7 +321,8 @@ class Lab:
             s=sc.state(self.w)
             if self.duel:
                 import pvp_duel
-                if s.get("twenty"):__import__("eclipse_raid").step(self)
+                if s.get("twenty",{}).get("endurance"):__import__("endurance_raid").step(self)
+                elif s.get("twenty"):__import__("eclipse_raid").step(self)
                 elif s.get("survival"):__import__("open_survival").step(self)
                 elif s.get("raid"):__import__("raid_arena").step(self)
                 elif s.get("mixed"):__import__("mixed_arena").step(self)
@@ -410,6 +414,8 @@ class Lab:
         if s.get("twenty"):
             import eclipse_raid
             result["twenty"]=eclipse_raid.view(w,s);result["attack_preview"]+=eclipse_raid.previews(s)
+        if s.get("twenty",{}).get("endurance"):
+            result["endurance"]=__import__("endurance_raid").view(w,s)
         if s.get("beast_magic_enabled"):
             import beast_magic
             result["attack_preview"]+=beast_magic.previews(s)
@@ -424,7 +430,7 @@ class Lab:
                 import duel_field
                 if s.get("duel_field"):result=duel_field.percept(w,s,self.actor,result)
                 result=battle_terrain.perceive(w,s,self.actor,result)
-            if render or self.observer=="off":
+            if (render or self.observer=="off") and not s.get("twenty",{}).get("endurance"):
                 p=s["positions"][self.actor];data=battle_terrain.view(s,p)
                 data["fog"]=[[x,y] for x,y,z,k in data["cells"] if not battle_terrain.actor_visible(w,s,self.actor,(x,y))] if self.observer=="off" or self.pov else []
                 result["terrain_view"]=data
