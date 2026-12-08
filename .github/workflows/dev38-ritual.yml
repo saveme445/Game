@@ -1,0 +1,99 @@
+name: Dev38 ritual fog and beast magic
+on:
+  push:
+    branches: ['dev/alpha11-ritual-fog-beasts']
+    paths: ['.github/workflows/dev38-ritual.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest -v
+      - run: python test_ritual38.py --out evidence
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dev38-evidence
+          path: evidence/
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python test_ritual38.py --out evidence
+          python prepare_fonts.py
+          python -m pip install imageio-ffmpeg
+          curl -fL --retry 2 https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path godot_client --editor --import --quit
+      - run: |
+          set -euo pipefail
+          mkdir gallery
+          FFMPEG=$(python -c 'import imageio_ffmpeg;print(imageio_ffmpeg.get_ffmpeg_exe())')
+          for name in chorus solo beast fog; do
+            xvfb-run -a python launch_godot_lab.py --godot /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --logs "captures/$name" --replay-file "evidence/$name.gz" --replay-render
+            d=$(find "captures/$name" -type f -name replay-0000.png -printf '%h\n' | head -n1)
+            test -n "$d"
+            "$FFMPEG" -loglevel error -framerate 10 -i "$d/replay-%04d.png" -vf 'pad=ceil(iw/2)*2:ceil(ih/2)*2' -c:v libx264 -pix_fmt yuv420p -movflags +faststart "gallery/$name.mp4"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dev38-render
+          path: |
+            gallery/
+            captures/**/*.log
+  publish-candidate:
+    needs: [regression,render]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+      - uses: actions/download-artifact@v4
+        with:
+          name: dev38-render
+          path: /tmp/render
+      - uses: actions/download-artifact@v4
+        with:
+          name: dev38-evidence
+          path: /tmp/evidence
+      - run: |
+          set -euo pipefail
+          mkdir -p gallery/dev38
+          for name in chorus solo beast fog; do
+            f=$(find /tmp/render -name "$name.mp4" -type f -print -quit)
+            test -n "$f" && test -s "$f"
+            cp "$f" "gallery/dev38/$name.mp4"
+          done
+          python - <<'PY'
+          import json,pathlib,re,os
+          r=json.loads(next(pathlib.Path('/tmp/evidence').rglob('results.json')).read_text())
+          p=pathlib.Path('combat-replay.html');text=p.read_text()
+          items=[('chorus','十二人同步鍊成','19秒；全部站位及共同施法均經引擎驗證。'),('solo','單人逐點儀式','每個節點有獨立詠唱及繪製動畫；受控站位測試。'),('beast','魔獸魔法與特殊狀態','裂域寒潮、封魔及岩甲；真實結算。'),('fog','柔和視野遮罩','轉向時暗化地形，未感知敵人不顯示。')]
+          cards=''.join(f'<article class="card"><h3>{title}</h3><p>{desc}</p><video controls preload="metadata" style="width:100%" src="gallery/dev38/{name}.mp4"></video></article>' for name,title,desc in items)
+          section=f'<section class="wrap" id="dev38-ritual"><h2>dev.38 真實引擎候選展示</h2><p>受控演示，非自主對戰或正式安裝版。同步儀式獸王HP {r["chorus"]["boss_before"]}→{r["chorus"]["boss_after"]}。</p><div class="grid two">{cards}</div><p><a href="https://github.com/saveme445/Game/actions/runs/{os.environ["GITHUB_RUN_ID"]}">完整測試與影片</a></p></section>'
+          text=re.sub(r'<section class="wrap" id="dev38-ritual">.*?</section>','',text,flags=re.S)
+          text=text.replace('<section class="wrap" id="combat-demo">',section+'<section class="wrap" id="combat-demo">',1)
+          p.write_text(text)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add gallery/dev38 combat-replay.html
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish verified dev38 ritual fog and beast candidate videos"
+            git push origin gh-pages
+          fi
