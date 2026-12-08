@@ -26,3 +26,5 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m unittest -v
+
+# Revalidate the finite camp recovery and final lobby changes.
