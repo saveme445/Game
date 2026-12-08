@@ -31,6 +31,12 @@ class SpeciesTests(unittest.TestCase):
         sc.human_hit(w,s,e.BOSS,"b","normal",1,direct_damage=100)
         self.assertEqual(c.hp,hp);self.assertLess(d["wards"]["b"],ward)
         self.assertEqual(r["crystals"]["b"],3)
+    def test_species_wilderness(self):
+        l=Lab(lobby=True,seed=42);assert l.enter("open_survival_species")
+        s=sc.state(l.w);w=l.w
+        self.assertTrue(any(w.characters[c].effective("SPD")>100 for c in s["multi_species"]))
+        self.assertTrue(any(w.characters[c].species=="sentinel" and w.characters[c].effective("AGI")<35 for c in s["multi_species"]))
+        for cid in s["multi_species"]:Character(**asdict(w.characters[cid]))
     def test_pulse_damage(self):
         l=make();w=l.w;s=sc.state(w);d=s["twenty"];r=s["raid_ritual"]
         for cid,p in zip(r["participants"],r["nodes"]):s["positions"][cid]=p[:]
