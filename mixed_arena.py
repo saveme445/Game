@@ -26,7 +26,7 @@ def configure(lab,seed=42):
             pos=(center[0]+i%3*2,center[1]+i%3)
         else:
             species=list(monsters.PROFILES)[(i-9)%len(monsters.PROFILES)]
-            role="monster";team="wild:"+cid
+            role="monster";team="wild:pack:"+species if species in ("stalker","pursuer","ridgeback") else "wild:"+cid
             pos=(1235+(i-9)%5*7,997+(i-9)//5*9)
             s["multi_species"][cid]=species
         c=deepcopy(template);c.id=cid;c.name=lab_builds.LABELS[role]+team if i<9 else monsters.PROFILES[species]["name"]+str(i-8)
@@ -46,6 +46,7 @@ def configure(lab,seed=42):
             profile=monsters.PROFILES[species];c.combat_hp_cap=profile["hp"];c.hp=c.max_hp;c.stamina=c.max_stamina;c.mana=0
             c.attributes["STR"]=min(100,round(50*profile["damage"]));c.attributes["SPD"]=95 if profile["speed"]<=2 else 50
             magic.init(s)["known"][cid]=[];lab_builds.kit(w,s,cid,"unarmed")
+            s["trap_charges"][cid]=2 if species in ("seer","spell_hunter") else 0
         pos=(pos[0]+rng.randint(-2,2),pos[1]+rng.randint(-2,2))
         pos=grid.near(pos,set(map(tuple,s["arena_terrain"]))|occupied,grid.HUGE);occupied.add(tuple(pos))
         s["positions"][cid]=list(pos);s["facing"][cid]=[1,0];s["teams"][cid]=team
@@ -77,6 +78,13 @@ def plan(lab,cid,v):
     if cid in s["multi_species"]:
         species=s["multi_species"][cid];d=sc.distance(p,q);f=sc.direction_to(p,q)
         prof=monsters.PROFILES[species]
+        # Pack members coordinate by visible allies; different species remain hostile.
+        allies=[x for x in v["people"] if x["id"]!=cid and not x.get("hostile") and x["hp"]>0]
+        if species in ("stalker","pursuer","ridgeback") and allies and d>2:
+            target=min(targets,key=lambda x:sc.distance(p,x["tile"])+min(sc.distance(a["tile"],x["tile"]) for a in allies))
+            q=target["tile"];d=sc.distance(p,q);f=sc.direction_to(p,q)
+        if v["stage"].startswith("可行動") and v.get("trap_charges",0)>0 and 3<=d<=6 and species in ("seer","spell_hunter"):
+            return {"operation":[],"magic":[],"combat":[{"action":"place_snare"}]},"佈置束縛陷阱"
         if d<=prof["range"] and (p[0]==q[0] or p[1]==q[1]) and v["stage"].startswith("可行動"):
             lanes["combat"]=[{"action":"species_attack","direction":list(f),"distance":d}]
         elif not sc.busy(s,cid):
