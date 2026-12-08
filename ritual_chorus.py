@@ -77,6 +77,6 @@ def tick(w,s):
     # The cooperative circle does not exempt the defending warrior or other allies.
     for cid,p in list(s["positions"].items()):
         if cid not in r["participants"] and w.characters[cid].hp>0 and tuple(p) in cells:
-            sc.human_hit(w,s,r["participants"][0],cid,"normal",1,direct_damage=round(960*sum(r["energy"].values())/12))
+            sc.human_hit(w,s,r["participants"][0],cid,"normal",1,direct_damage=round((4800 if s.get("twenty") else 960)*sum(r["energy"].values())/12))
     r["channels"].clear();r["group"]=None;s["raid"]["events"]["ritual_release"]+=1
     return True
