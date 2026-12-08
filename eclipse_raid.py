@@ -81,6 +81,7 @@ def start(w,s,kind,target):
     if kind=="summon" and d["summons"]>=3:return False
     if kind=="collapse" and d["phase"]<2 and not s["raid_ritual"]["group"]:return False
     if kind=="storm" and d["phase"]<3:return False
+    if d.get("prepared"):raw*=max(.5,(c.effective("STR") if kind=="crush" else c.effective("MANA_OUT"))/100)
     c.mana-=mana;c.stamina-=stamina
     # Phase 4 shortens warning but preserves a minimum 0.5 s counterplay.
     duration=max(5,round(windup*(.75 if d["phase"]==4 else 1)))
@@ -100,6 +101,9 @@ def spawn(lab):
         s["positions"][cid]=list(grid.near((p[0]+i-1,p[1]+3),sc.terrain(w)|{tuple(q) for q in s["positions"].values()},sc.dimensions(s)))
         s["teams"][cid]=s["teams"][BOSS];s["multi_species"][cid]=kind;s["facing"][cid]=[-1,0];s["trap_charges"][cid]=2
         bm.equip(w,s,cid);magic.init(s)["known"][cid]=[]
+        if d.get("prepared"):
+            import species_stats as species
+            species.apply(c,kind,{k:round(v*.85) for k,v in species.PROFILES[kind].items()});c.hp=c.max_hp
         lab.duel["builds"][cid]="monster";lab.duel["policies"][cid]="species_adapter";lab.duel["actions"][cid]=Counter();lab.duel["rejected"][cid]=Counter()
     w.sync()
 
@@ -117,8 +121,9 @@ def resolve(lab):
             cells=set(map(tuple,z["cells"]))
             for cid,p in list(s["positions"].items()):
                 if cid==BOSS or w.characters[cid].hp<=0 or tuple(p) not in cells or s["dodge"].get(cid,0)>t:continue
+                before=w.characters[cid].hp
                 sc.human_hit(w,s,BOSS,cid,"normal",1,direct_damage=z["damage"])
-                if w.characters[cid].hp>0:
+                if w.characters[cid].hp>0 and (not d.get("prepared") or w.characters[cid].hp<before):
                     if z["kind"] in ("rupture","ring"):bm.apply_status(s,cid,"slow",BOSS)
                     if z["kind"] in ("collapse","storm"):bm.apply_status(s,cid,"silence",BOSS)
                     if z["kind"]=="lance":bm.apply_status(s,cid,"venom",BOSS)
@@ -171,6 +176,9 @@ def hero_plan(lab,cid,v):
     if d["retreat"] or v["hp"]<.18*v["max_hp"]:
         if cid in magic.init(s)["casting"]:magic.interrupted(s,cid)
         return raid.lanes([raid.walk(v,p,d["home"],True)]),"撤離保命"
+    if d.get("prepared"):
+        planned=__import__("breakthrough_raid").plan(lab,cid,v)
+        if planned:return planned
     if cid in r["participants"] and r["group"]:return raid.lanes(),"維持同步術式"
     danger={tuple(q) for row in v.get("attack_preview",[]) if row["actor"] not in d["party"] for q in row["cells"]}
     if tuple(p) in danger:
@@ -221,11 +229,15 @@ def step(lab):
                 k=a["action"]
                 ok=(start(w,s,a["skill"],a["tile"]) if k=="eclipse_cast" else heal(w,s,cid,a["target"]) if k=="raid_heal" else bm.start(w,s,cid,a["skill"],a["tile"]) if k=="beast_magic" else mixed.species_attack(w,s,cid,a) if k=="species_attack" else duel.dispatch(lab,cid,a))
                 (lab.duel["actions"] if ok else lab.duel["rejected"])[cid][k]+=1
-    if not d["retreat"]:chorus.start_group(w,s)
+    if not d["retreat"]:
+        if d.get("prepared"):__import__("breakthrough_raid").start_group(w,s)
+        else:chorus.start_group(w,s)
     sc.tick(w,None);__import__("duel_field").tick(w,s);__import__("special_commitment").tick(w,s)
-    resolve(lab);raid.resolve_ritual(w,s)
+    resolve(lab)
+    if d.get("prepared"):__import__("breakthrough_raid").tick(w,s)
+    else:raid.resolve_ritual(w,s)
     # Reuse the circle only after an actual release and finite cooling period.
-    if r["finished"] and s["tick"]>=r["release_until"]+100 and all(r["materials"][cid]>=2 for cid in r["participants"]):
+    if not d.get("prepared") and r["finished"] and s["tick"]>=r["release_until"]+100 and all(r["materials"][cid]>=2 for cid in r["participants"]):
         r.update(finished=False,completed={},energy={},group=None,channels={},released_cells=[])
     for cid in living:
         if w.characters[cid].hp>0 and cid in s["positions"] and grid.distance(s["positions"][cid],d["home"])<=2:
@@ -244,4 +256,4 @@ def damage_factor(s,victim):
 
 def view(w,s):
     d=s["twenty"];b=w.characters[BOSS]
-    return {"name":b.name,"phase":d["phase"],"phase_name":PHASES[d["phase"]-1],"boss_hp":b.hp,"boss_max":b.max_hp,"alive":sum(w.characters[x].hp>0 for x in d["party"]),"escaped":len(d["escaped"]),"total":20,"summons":d["summons"],"exposed":d["exposure_until"]>s["tick"],"retreat":d["retreat"],"outcome":d["outcome"],"cast":d["zones"][0] if d["zones"] else None}
+    return {"name":b.name,"phase":d["phase"],"phase_name":PHASES[d["phase"]-1],"boss_hp":b.hp,"boss_max":b.max_hp,"alive":sum(w.characters[x].hp>0 for x in d["party"]),"escaped":len(d["escaped"]),"total":20,"summons":d["summons"],"exposed":d["exposure_until"]>s["tick"],"retreat":d["retreat"],"outcome":d["outcome"],"cast":d["zones"][0] if d["zones"] else None,"prepared":bool(d.get("prepared")),"wards":d.get("wards",{}),"pulse_damage":d.get("pulse_damage",[]),"charge_spent":d.get("charge_spent",0)}
