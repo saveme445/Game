@@ -97,7 +97,9 @@ def tick(w,s):
                         import physical_techniques as tech
                         tech.recover(w.characters[target],8)
                     continue
-                sc.human_hit(w,s,cid,target,"normal",1,direct_damage=row["damage"])
+                damage=row["damage"]
+                if s.get("twenty",{}).get("world_raid"):damage=__import__("damage_falloff").damage(damage,row["progress"],reach(s,row["verb"]))
+                if damage:sc.human_hit(w,s,cid,target,"normal",1,direct_damage=damage)
                 hit=True
             elif h["beast_hp"]>0 and s.get("beast") is not None and tuple(s["beast"])==q and sc.beast_present(w):
                 dmg=combat_core.beast_damage(w,h,cid,row["damage"],kind="beast_strike")
