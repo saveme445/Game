@@ -35,6 +35,9 @@ def geometry(w,s,origin,target,k):
     spec=SPECS[k]
     if falloff.distance(origin,target)>spec["reach"]:return []
     blocked=sc.terrain(w);centerline=[]
+    if k=="starcore" and s["twenty"]["apex"].get("finisher"):
+        if not bt.actor_visible(w,s,"a",target):return []
+        return [list(p) for p in sorted(en.raid.disk(s,target,7)-blocked-{tuple(origin)})]
     for q in bt.line(origin,target):
         if tuple(q)==tuple(origin):continue
         if tuple(q) in blocked:break
@@ -70,10 +73,13 @@ def resolve(lab):
         elif t>=z["due"]:
             a["cast"]=None;k=z["kind"];sp=SPECS[k];cells=set(map(tuple,z["cells"]));hit=[]
             raw=round(sp["power"]*(.5+.5*c.effective("MANA_OUT")/100))
+            fin=a.get("finisher")
+            if fin and k=="starcore":
+                raw=round(raw*2+fin["charge"]*12);fin["charge"]=0
             for cid,p in list(s["positions"].items()):
                 if cid=="a" or tuple(p) not in cells or w.characters[cid].hp<=0 or s["dodge"].get(cid,0)>t:continue
-                center=z["target"] if k in ("frost","thunder") else z["origin"]
-                reach=sp["radius"]+1 if k in ("frost","thunder") else sp["reach"]+1
+                center=z["target"] if k in ("frost","thunder") or fin and k=="starcore" else z["origin"]
+                reach=8 if fin and k=="starcore" else sp["radius"]+1 if k in ("frost","thunder") else sp["reach"]+1
                 power=falloff.radial(raw,center,p,reach)
                 if power<=0:continue
                 old=w.characters[cid].hp;sc.human_hit(w,s,"a",cid,"normal",1,direct_damage=power,pierce=k=="starcore")
@@ -96,8 +102,9 @@ def resolve(lab):
     if c.hp<=0 or t>=a["limit"] or d["outcome"]!="ongoing":a["status"]="ended"
 def view(w,s):
     a=s["twenty"]["apex"];c=w.characters["a"]
-    return dict(cast=a["cast"],effects=a["effects"],scorch=list(a["scorch"].values()),ready=a["ready"],hits=a["hits"],status=a["status"],limit=a["limit"],hp=c.hp,max_hp=c.max_hp,mana=c.mana,stamina=c.stamina,max_stamina=c.max_stamina,skills={k:dict(name=x["name"],mana=x["mana"]) for k,x in SPECS.items()})
+    return dict(finisher=a.get("finisher"),cast=a["cast"],effects=a["effects"],scorch=list(a["scorch"].values()),ready=a["ready"],hits=a["hits"],status=a["status"],limit=a["limit"],hp=c.hp,max_hp=c.max_hp,mana=c.mana,stamina=c.stamina,max_stamina=c.max_stamina,skills={k:dict(name=x["name"],mana=x["mana"]) for k,x in SPECS.items()})
 def step(lab):
     s=sc.state(lab.w)
     if s["twenty"]["apex"]["status"]!="ongoing":return
     en.step(lab);resolve(lab)
+    if s["twenty"]["apex"].get("finisher"):__import__("apex_finisher").tick(lab)
