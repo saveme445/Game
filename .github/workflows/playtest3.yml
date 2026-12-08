@@ -1,0 +1,147 @@
+name: CLAUSUS Playtest 3 Windows
+on:
+  push:
+    branches: ['dev/alpha12-playtest3']
+    paths: ['.github/workflows/playtest3.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: playtest3-release
+  cancel-in-progress: false
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest -v
+  live-visual:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python prepare_fonts.py
+          curl -fL --retry 2 https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path godot_client --editor --import --quit 2>&1 | tee import.log
+          ! grep -E 'Parse Error|Failed to load script' import.log
+      - run: |
+          python - <<'PY'
+          from test_world_raid import make
+          from combat_replay import Recorder
+          import spatial_combat as sc
+          from pathlib import Path
+          l=make("shield");s=sc.state(l.w);r=s["raid_ritual"];d=s["twenty"]
+          out=Path("visual");out.mkdir(exist_ok=True)
+          with Recorder(out/"live-vfx.gz",Path("VERSION").read_text().strip(),{"mode":"playtest3-live-visual","seed":42}) as tape:
+              tape.add(l.snapshot(render=True))
+              for i in range(18000):
+                  l.step();t=s["tick"]
+                  if t%500==0 or r.get("focus") is not None and t%4==0 or r.get("release_start",-100)<=t<r.get("release_start",-100)+30 and t%2==0 or d["outcome"]!="ongoing":
+                      tape.add(l.snapshot(render=True))
+                  if d["outcome"]!="ongoing":break
+          assert d["outcome"]=="win" and r["pulses"]==3
+          print("PLAYTEST3_ACTUAL_RAID_OK",s["tick"],d["pulse_damage"])
+          PY
+          xvfb-run -a python launch_godot_lab.py --godot /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --logs visual/captures --replay-file visual/live-vfx.gz --replay-render
+          test -n "$(find visual/captures -name replay-0000.png -print -quit)"
+          ! grep -R -E 'SCRIPT ERROR|Parse Error' visual/captures --include=godot.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: playtest3-live-visual
+          path: visual/
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - shell: pwsh
+        run: ./packaging/build_combat_lab.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: playtest3-windows
+          path: release/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playtest3-install-logs
+          path: |
+            package-build/Test Data/Logs/
+            package-build/Portable Test/Data/Logs/
+  release:
+    needs: [regression,live-visual,windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: playtest3-windows
+          path: release
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd release
+          sha256sum -c SHA256SUMS.txt
+          tag=combat-lab-0.12-playtest3
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite verified version."
+            exit 1
+          fi
+          gh release create "$tag" CLAUSUS-CombatLab-Windows-x64-Setup.exe CLAUSUS-CombatLab-Windows-x64-Portable.zip SHA256SUMS.txt --target "$GITHUB_SHA" --title 'CLAUSUS 離線試玩版 3.0' --prerelease --notes '第三版離線戰鬥試玩：異種魔獸荒野、世界討伐、多人續唱儀式、重盾守護、距離衰減、可切換 AI 操控與新版即時魔法陣。Windows x64；開發中，非正式故事完成版。'
+          python - <<'PY'
+          import hashlib,json,pathlib
+          names={'setup':'CLAUSUS-CombatLab-Windows-x64-Setup.exe','portable':'CLAUSUS-CombatLab-Windows-x64-Portable.zip'}
+          assets={}
+          for k,name in names.items():
+              p=pathlib.Path(name);assets[k]={'name':name,'size':p.stat().st_size,'sha256':hashlib.file_digest(p.open('rb'),'sha256').hexdigest()}
+          pathlib.Path('release-manifest.json').write_text(json.dumps({'schema':1,'version':'0.12.0-alpha-playtest3','tag':'combat-lab-0.12-playtest3','assets':assets},indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: playtest3-manifest
+          path: release/release-manifest.json
+  website:
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+      - uses: actions/download-artifact@v4
+        with:
+          name: playtest3-manifest
+          path: /tmp/new-release
+      - run: |
+          cp /tmp/new-release/release-manifest.json release-manifest.json
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('playtest.html');s=p.read_text()
+          s=s.replace('combat-lab-0.11-dev.35','combat-lab-0.12-playtest3')
+          s=s.replace('體驗公開試玩版','體驗第三版試玩')
+          s=s.replace('現有公開版本提供角色構築、武器、術式與戰鬥實驗。新版觀戰影片的後期效果尚未整合至即時遊戲，請勿將影片視為目前下載版本的畫質。','第三版帶來世界討伐、異種魔獸荒野、多人續唱儀式與新版即時魔法陣。你可以觀察隊伍，也可以親自接管戰鬥。宣傳影片含後期效果，與即時遊戲畫質有別。')
+          p.write_text(s)
+          p=Path('news.html');s=p.read_text()
+          post='<article class="post"><time>2026.12.08</time><h3>第三版試玩，踏入古龍的領地。</h3><p>十二道術式重新點亮，騎士守護同伴。這次你也可以走進戰場，親手改變隊伍的命運。</p><a class="button gold" href="playtest.html">探索第三版試玩</a></article>'
+          s=s.replace('<article class="post">',post+'<article class="post">',1);p.write_text(s)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add release-manifest.json playtest.html news.html
+          git commit -m "Publish validated CLAUSUS playtest 3"
+          git push origin gh-pages
