@@ -635,7 +635,7 @@ def tick(w,player_id):
                 flash(s,cid,"連段中斷")
         c=w.characters[cid]
         if s.get("lab_flow") and t>=s["stagger"].get(cid,0) and not attack_rotation(s,cid):
-            tech.recover(c,.65 if busy(s,cid) or cid in magic.init(s)["casting"] else 1.25)
+            tech.recover(c,(.12 if busy(s,cid) or cid in magic.init(s)["casting"] else .35) if s.get("survival") else (.65 if busy(s,cid) or cid in magic.init(s)["casting"] else 1.25))
         if stage(w,cid)=="可行動" and t-s["last_action"].get(cid,-100)>=10:
             if not s.get("lab_flow"):c.stamina=min(c.max_stamina,c.stamina+.3)
             if (s.get("chapter_scene") or ((cid=="a" or s.get("duel")) and s.get("lab_custom_stats"))) and cid not in magic.init(s)["casting"] and t%10==0:
