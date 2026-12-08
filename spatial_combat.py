@@ -640,7 +640,7 @@ def tick(w,player_id):
             tech.recover(c,(.12 if busy(s,cid) or cid in magic.init(s)["casting"] else .35) if s.get("survival") else (.65 if busy(s,cid) or cid in magic.init(s)["casting"] else 1.25))
         if stage(w,cid)=="可行動" and t-s["last_action"].get(cid,-100)>=10:
             if not s.get("lab_flow"):c.stamina=min(c.max_stamina,c.stamina+.3)
-            if (s.get("chapter_scene") or ((cid=="a" or s.get("duel")) and s.get("lab_custom_stats"))) and cid not in magic.init(s)["casting"] and t%10==0:
+            if (s.get("chapter_scene") or ((cid=="a" or s.get("duel")) and s.get("lab_custom_stats"))) and cid not in magic.init(s)["casting"] and cid not in s.get("raid_ritual",{}).get("channels",{}) and cid not in s.get("beast_magic",{}).get("casts",{}) and t%10==0:
                 c.mana=min(c.attributes["MANA_CAP"],c.mana+.01*c.effective("MANA_REC"))
     if not s["positions"]:return
     if s.get("responsive") and not s.get("duel"):
