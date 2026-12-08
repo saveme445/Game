@@ -1,0 +1,687 @@
+[
+  {
+    "tick": 8191,
+    "seconds": 819.1,
+    "outcome": "win",
+    "boss_hp": 0,
+    "alive": 19,
+    "escaped": 2,
+    "phase": 4,
+    "work": 0,
+    "nodes": 12,
+    "pulses": [
+      5511,
+      8174,
+      6219
+    ],
+    "global_casts": 2,
+    "summons": 1,
+    "events": {
+      "rupture_start": 48,
+      "rupture_release": 47,
+      "core_starts": 38,
+      "lance_start": 12,
+      "lance_release": 12,
+      "shield_intercept": 22,
+      "shield_wear": 892,
+      "shield_self": 22,
+      "rupture_hit": 30,
+      "lance_hit": 11,
+      "healed": 2495,
+      "medical_kits": 42,
+      "phase_2": 1,
+      "cast_interrupted": 1,
+      "cataclysm_start": 2,
+      "ritual_interruptions": 58,
+      "core_pauses": 35,
+      "cataclysm_hit": 21,
+      "cataclysm_release": 2,
+      "ritual_resumes": 58,
+      "collapse_start": 1,
+      "collapse_hit": 1,
+      "collapse_release": 1,
+      "summon_start": 1,
+      "summon_release": 1,
+      "phase_3": 1,
+      "phase_4": 1
+    },
+    "friendly_hits": 317,
+    "shields": 9000,
+    "supplies": 118,
+    "casters": [
+      [
+        "b",
+        207,
+        17.6,
+        [
+          1250,
+          978
+        ]
+      ],
+      [
+        "c",
+        248,
+        27.10000000000003,
+        [
+          1261,
+          981
+        ]
+      ],
+      [
+        "ritual_2",
+        246,
+        22.35000000000001,
+        [
+          1269,
+          989
+        ]
+      ],
+      [
+        "ritual_3",
+        248,
+        10.95,
+        [
+          1272,
+          1000
+        ]
+      ],
+      [
+        "ritual_4",
+        246,
+        22.35000000000001,
+        [
+          1269,
+          1011
+        ]
+      ],
+      [
+        "ritual_5",
+        248,
+        26.150000000000027,
+        [
+          1261,
+          1019
+        ]
+      ],
+      [
+        "ritual_6",
+        207,
+        15.7,
+        [
+          1250,
+          1022
+        ]
+      ],
+      [
+        "ritual_7",
+        218,
+        21.400000000000006,
+        [
+          1239,
+          1019
+        ]
+      ],
+      [
+        "ritual_8",
+        248,
+        18.549999999999997,
+        [
+          1231,
+          1011
+        ]
+      ],
+      [
+        "ritual_9",
+        208,
+        14.749999999999996,
+        [
+          1228,
+          1000
+        ]
+      ],
+      [
+        "ritual_10",
+        248,
+        26.15000000000002,
+        [
+          1231,
+          989
+        ]
+      ],
+      [
+        "ritual_11",
+        218,
+        22.350000000000005,
+        [
+          1239,
+          981
+        ]
+      ]
+    ],
+    "roster": "shield",
+    "roles": {
+      "arcanist": 12,
+      "vanguard": 6,
+      "archer": 1,
+      "priest": 1
+    },
+    "in_target_window": true
+  },
+  {
+    "tick": 9177,
+    "seconds": 917.7,
+    "outcome": "win",
+    "boss_hp": 0,
+    "alive": 17,
+    "escaped": 2,
+    "phase": 4,
+    "work": 0,
+    "nodes": 12,
+    "pulses": [
+      5620,
+      8174,
+      5774
+    ],
+    "global_casts": 2,
+    "summons": 1,
+    "events": {
+      "rupture_start": 45,
+      "rupture_hit": 11,
+      "rupture_release": 44,
+      "core_starts": 48,
+      "medical_kits": 39,
+      "lance_start": 10,
+      "lance_hit": 13,
+      "lance_release": 10,
+      "healed": 1478,
+      "claw_start": 9,
+      "claw_hit": 11,
+      "claw_release": 9,
+      "phase_2": 1,
+      "cast_interrupted": 1,
+      "cataclysm_start": 2,
+      "ritual_interruptions": 68,
+      "core_pauses": 45,
+      "cataclysm_hit": 18,
+      "cataclysm_release": 2,
+      "ritual_resumes": 68,
+      "collapse_start": 8,
+      "collapse_release": 8,
+      "shield_intercept": 2,
+      "shield_wear": 28,
+      "shield_self": 2,
+      "summon_start": 1,
+      "summon_release": 1,
+      "collapse_hit": 9,
+      "phase_3": 1,
+      "phase_4": 1
+    },
+    "friendly_hits": 186,
+    "shields": 3518,
+    "supplies": 121,
+    "casters": [
+      [
+        "b",
+        205,
+        14.7,
+        [
+          1250,
+          978
+        ]
+      ],
+      [
+        "c",
+        248,
+        26.10000000000003,
+        [
+          1261,
+          981
+        ]
+      ],
+      [
+        "ritual_2",
+        238,
+        20.400000000000006,
+        [
+          1269,
+          989
+        ]
+      ],
+      [
+        "ritual_3",
+        248,
+        9.95,
+        [
+          1272,
+          1000
+        ]
+      ],
+      [
+        "ritual_4",
+        238,
+        20.400000000000006,
+        [
+          1269,
+          1011
+        ]
+      ],
+      [
+        "ritual_5",
+        248,
+        23.250000000000014,
+        [
+          1261,
+          1019
+        ]
+      ],
+      [
+        "ritual_6",
+        204,
+        14.7,
+        [
+          1250,
+          1022
+        ]
+      ],
+      [
+        "ritual_7",
+        220,
+        20.400000000000006,
+        [
+          1239,
+          1019
+        ]
+      ],
+      [
+        "ritual_8",
+        209,
+        20.400000000000006,
+        [
+          1231,
+          1011
+        ]
+      ],
+      [
+        "ritual_9",
+        201,
+        20.400000000000016,
+        [
+          1228,
+          1000
+        ]
+      ],
+      [
+        "ritual_10",
+        209,
+        20.400000000000006,
+        [
+          1231,
+          989
+        ]
+      ],
+      [
+        "ritual_11",
+        220,
+        22.30000000000001,
+        [
+          1239,
+          981
+        ]
+      ]
+    ],
+    "roster": "mixed",
+    "roles": {
+      "arcanist": 12,
+      "vanguard": 2,
+      "lancer": 1,
+      "spellblade": 1,
+      "scout": 1,
+      "sniper": 1,
+      "archer": 1,
+      "bishop": 1
+    },
+    "in_target_window": true
+  },
+  {
+    "tick": 8047,
+    "seconds": 804.7,
+    "outcome": "win",
+    "boss_hp": 0,
+    "alive": 17,
+    "escaped": 0,
+    "phase": 4,
+    "work": 0,
+    "nodes": 12,
+    "pulses": [
+      5620,
+      8174,
+      6015
+    ],
+    "global_casts": 2,
+    "summons": 1,
+    "events": {
+      "rupture_start": 38,
+      "rupture_release": 37,
+      "core_starts": 33,
+      "lance_start": 11,
+      "lance_hit": 11,
+      "lance_release": 11,
+      "claw_start": 7,
+      "claw_release": 7,
+      "medical_kits": 29,
+      "phase_2": 1,
+      "cast_interrupted": 1,
+      "cataclysm_start": 2,
+      "ritual_interruptions": 54,
+      "core_pauses": 30,
+      "cataclysm_hit": 22,
+      "cataclysm_release": 2,
+      "ritual_resumes": 54,
+      "healed": 4164,
+      "collapse_start": 7,
+      "collapse_release": 7,
+      "shield_intercept": 11,
+      "shield_wear": 664,
+      "shield_self": 11,
+      "summon_start": 1,
+      "summon_release": 1,
+      "collapse_hit": 6,
+      "phase_3": 1,
+      "rupture_hit": 11,
+      "phase_4": 1
+    },
+    "friendly_hits": 399,
+    "shields": 2302,
+    "supplies": 131,
+    "casters": [
+      [
+        "b",
+        205,
+        15.7,
+        [
+          1250,
+          978
+        ]
+      ],
+      [
+        "c",
+        248,
+        27.10000000000003,
+        [
+          1261,
+          981
+        ]
+      ],
+      [
+        "ritual_2",
+        240,
+        21.400000000000006,
+        [
+          1269,
+          989
+        ]
+      ],
+      [
+        "ritual_3",
+        248,
+        11.899999999999999,
+        [
+          1272,
+          1000
+        ]
+      ],
+      [
+        "ritual_4",
+        240,
+        21.400000000000006,
+        [
+          1269,
+          1011
+        ]
+      ],
+      [
+        "ritual_5",
+        248,
+        24.250000000000014,
+        [
+          1261,
+          1019
+        ]
+      ],
+      [
+        "ritual_6",
+        204,
+        15.7,
+        [
+          1250,
+          1022
+        ]
+      ],
+      [
+        "ritual_7",
+        219,
+        21.400000000000006,
+        [
+          1239,
+          1019
+        ]
+      ],
+      [
+        "ritual_8",
+        210,
+        21.400000000000006,
+        [
+          1231,
+          1011
+        ]
+      ],
+      [
+        "ritual_9",
+        248,
+        18.549999999999994,
+        [
+          1228,
+          1000
+        ]
+      ],
+      [
+        "ritual_10",
+        208,
+        21.400000000000006,
+        [
+          1231,
+          989
+        ]
+      ],
+      [
+        "ritual_11",
+        219,
+        23.30000000000001,
+        [
+          1239,
+          981
+        ]
+      ]
+    ],
+    "roster": "ranged",
+    "roles": {
+      "arcanist": 12,
+      "vanguard": 2,
+      "archer": 2,
+      "sniper": 1,
+      "lancer": 1,
+      "priest": 1,
+      "bishop": 1
+    },
+    "in_target_window": true
+  },
+  {
+    "tick": 18000,
+    "seconds": 1800.0,
+    "outcome": "timeout",
+    "boss_hp": 13486,
+    "alive": 17,
+    "escaped": 2,
+    "phase": 2,
+    "work": 715,
+    "nodes": 12,
+    "pulses": [
+      5620
+    ],
+    "global_casts": 1,
+    "summons": 1,
+    "events": {
+      "rupture_start": 117,
+      "rupture_hit": 81,
+      "rupture_release": 116,
+      "core_starts": 4,
+      "medical_kits": 42,
+      "lance_start": 10,
+      "healed": 3130,
+      "lance_release": 10,
+      "claw_start": 8,
+      "claw_hit": 9,
+      "claw_release": 8,
+      "lance_hit": 8,
+      "phase_2": 1,
+      "cast_interrupted": 1,
+      "cataclysm_start": 1,
+      "ritual_interruptions": 125,
+      "core_pauses": 3,
+      "cataclysm_hit": 12,
+      "cataclysm_release": 1,
+      "ritual_resumes": 124,
+      "collapse_start": 5,
+      "collapse_hit": 9,
+      "collapse_release": 5,
+      "summon_start": 1,
+      "summon_release": 1,
+      "shield_self": 33
+    },
+    "friendly_hits": 171,
+    "shields": 0,
+    "supplies": 118,
+    "casters": [
+      [
+        "b",
+        230,
+        29.85,
+        [
+          1250,
+          978
+        ]
+      ],
+      [
+        "c",
+        248,
+        35.55000000000002,
+        [
+          1261,
+          981
+        ]
+      ],
+      [
+        "ritual_2",
+        238,
+        32.70000000000001,
+        [
+          1269,
+          989
+        ]
+      ],
+      [
+        "ritual_3",
+        248,
+        27,
+        [
+          1272,
+          1000
+        ]
+      ],
+      [
+        "ritual_4",
+        238,
+        32.70000000000001,
+        [
+          1269,
+          1011
+        ]
+      ],
+      [
+        "ritual_5",
+        248,
+        33.65000000000001,
+        [
+          1261,
+          1019
+        ]
+      ],
+      [
+        "ritual_6",
+        194,
+        30.800000000000004,
+        [
+          2499,
+          1996
+        ]
+      ],
+      [
+        "ritual_7",
+        218,
+        41.250000000000036,
+        [
+          1239,
+          1019
+        ]
+      ],
+      [
+        "ritual_8",
+        237,
+        32.70000000000001,
+        [
+          1231,
+          1011
+        ]
+      ],
+      [
+        "ritual_9",
+        248,
+        92.55000000000018,
+        [
+          1228,
+          1000
+        ]
+      ],
+      [
+        "ritual_10",
+        237,
+        32.70000000000001,
+        [
+          1231,
+          989
+        ]
+      ],
+      [
+        "ritual_11",
+        241,
+        33.65000000000001,
+        [
+          1239,
+          981
+        ]
+      ]
+    ],
+    "roster": "mobile",
+    "roles": {
+      "arcanist": 12,
+      "vanguard": 1,
+      "lancer": 1,
+      "skirmisher": 1,
+      "scout": 1,
+      "spellblade": 2,
+      "sniper": 1,
+      "priest": 1
+    },
+    "in_target_window": false
+  }
+]
