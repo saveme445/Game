@@ -6,7 +6,7 @@ HUGE=(2500,2000)
 DIRS=((1,0),(-1,0),(0,1),(0,-1))
 def dimensions(s):
     size=tuple(s.get("arena_size",SMALL)) if s and s.get("lab_training") else SMALL
-    return size if size in (SMALL,LARGE,HUGE) else SMALL
+    return size if size in (SMALL,LARGE,HUGE,(96,64)) else SMALL
 def legal(p,blocked,size=SMALL):return 0<=p[0]<size[0] and 0<=p[1]<size[1] and tuple(p) not in blocked
 def distance(a,b):return abs(a[0]-b[0])+abs(a[1]-b[1])
 def step(start,target,blocked,size,limit=4096):
