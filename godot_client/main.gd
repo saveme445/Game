@@ -264,7 +264,7 @@ func build_lobby():
 		observer_entries.add_child(button)
 	var survival_entries=HBoxContainer.new()
 	column.add_child(survival_entries)
-	for entry in [["raid_long","雙人逐點儀式"],["raid_chorus","十二人同步儀式"],["raid_twenty","20人・蝕界古龍"],["raid_solo","單人鍊成"],["open_survival","荒野求生・手動"],["open_survival_ai","荒野求生・AI"]]:
+	for entry in [["raid_long","雙人逐點儀式"],["raid_chorus","十二人同步儀式"],["raid_twenty","20人・蝕界古龍"],["raid_breakthrough","20人・預備破界儀式"],["raid_solo","單人鍊成"],["open_survival","荒野求生・手動"],["open_survival_ai","荒野求生・AI"]]:
 		var button=Button.new()
 		button.text=entry[1]
 		button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -1282,7 +1282,7 @@ func ritual_draw(r:Dictionary,center:Vector2,scale:float,world:bool):
 	var pale=Color("#a2a4d449")
 	var glow=Color("#bba4ff")
 	var light=Color("#e9d9ff")
-	var radius:float=15.0*scale
+	var radius:float=float(r.get("radius",15))*scale
 	for i in range(nodes.size()):
 		var point:Vector2=center+Vector2(float(nodes[i][0]-r["center"][0]),float(nodes[i][1]-r["center"][1]))*scale
 		var next:Vector2=center+Vector2(float(nodes[(i+1)%nodes.size()][0]-r["center"][0]),float(nodes[(i+1)%nodes.size()][1]-r["center"][1]))*scale
@@ -1641,7 +1641,7 @@ func _draw():
 	if not ritual.is_empty():
 		draw_rect(Rect2(754,347,186,169),Color("#1b2434"))
 		text_at(Vector2(765,368),"同步大陣" if ritual.get("mode")=="chorus" else "逐點鍊成",16,Color("#e3cdfb"))
-		ritual_draw(ritual,Vector2(847,437),3.75,false)
+		ritual_draw(ritual,Vector2(847,437),56.25/float(ritual.get("radius",15)),false)
 		text_at(Vector2(764,511),"%d / 12 節點" % ritual.get("completed",[]).size(),15,Color("#e3cdfb"))
 	if snapshot.has("twenty"):
 		var raid_data:Dictionary=snapshot["twenty"]
@@ -1653,6 +1653,7 @@ func _draw():
 			var cast_data:Dictionary=raid_data["cast"]
 			text_at(Vector2(764,344),str(cast_data["label"]),16,Color("#ffad75"))
 		if raid_data.get("exposed"):text_at(Vector2(764,197),"破甲窗口",16,Color("#d2b1fa"))
+		if raid_data.get("prepared"):text_at(Vector2(764,540),"破界脈衝 %d/3" % raid_data.get("pulse_damage",[]).size(),16,Color("#e3cdfb"))
 	var spin=absi(int(snapshot.get("rotation",0)))
 	if spin>0:
 		text_at(Vector2(764,399),"本次重擊 %d°" % (spin*90),17,Color("#ffc57c"))
