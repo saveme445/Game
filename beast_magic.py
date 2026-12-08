@@ -80,8 +80,9 @@ def tick(w,s):
             cells=set(map(tuple,cast["cells"]))
             for other,p in list(s["positions"].items()):
                 if other==cid or w.characters[other].hp<=0 or tuple(p) not in cells or t<s["dodge"].get(other,0):continue
+                before=w.characters[other].hp
                 sc.human_hit(w,s,cid,other,"normal",1,direct_damage=spec["damage"])
-                if w.characters[other].hp>0:apply_status(s,other,spec["status"],cid)
+                if w.characters[other].hp>0 and (not s.get("twenty",{}).get("prepared") or w.characters[other].hp<before):apply_status(s,other,spec["status"],cid)
                 st["events"][cast["skill"]+"_hit"]+=1
         sc.presentation.emit(s,"monster_magic",cid,origin=cast["origin"],cells=cast["cells"],spell=cast["skill"],name=spec["label"])
         st["events"][cast["skill"]+"_release"]+=1
