@@ -1,0 +1,30 @@
+name: Apex gameplay and film
+on:
+  push:
+    branches: ['dev/alpha12-apex-film']
+    paths: ['.github/workflows/apex-film.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest -v test_apex_showcase
+      - run: python -m unittest -v
+  capture:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python test_apex_showcase.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apex-capture
+          path: apex-evidence/
