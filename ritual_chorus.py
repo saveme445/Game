@@ -9,6 +9,7 @@ from game import WILD,HOME
 def configure(lab,solo=False):
     raid.enable_long(lab);w=lab.w;s=sc.state(w);r=s["raid_ritual"]
     s["beast_magic_enabled"]=True
+    __import__("beast_magic").equip(w,s,raid.BOSS)
     r["mode"]="solo" if solo else "chorus"
     r["participants"]=["b"] if solo else ["b","c"]+["ritual_"+str(i) for i in range(2,12)]
     r["group"]=None;r["failed_at"]=-1000
@@ -27,7 +28,7 @@ def configure(lab,solo=False):
             lab.duel["actions"][cid]=Counter();lab.duel["rejected"][cid]=Counter()
             p=r["nodes"][i];s["positions"][cid]=grid.near((p[0]+(2 if p[0]>=r["center"][0] else -2),p[1]),sc.terrain(w)|{tuple(q) for k,q in s["positions"].items() if k!=cid},sc.dimensions(s))
             s["positions"][cid]=list(s["positions"][cid]);s["facing"][cid]=[1,0]
-            r["materials"][cid]=3
+            r["materials"][cid]=6
     w.sync();sc.ensure(w)
     return lab
 
@@ -60,7 +61,9 @@ def tick(w,s):
     r=s["raid_ritual"];t=s["tick"]
     if r.get("mode")!="chorus":return False
     group=r["group"]
-    if not group:return True
+    if not group:
+        if t>=r["release_until"]:r["released_cells"]=[]
+        return True
     if any(w.characters[cid].hp<=0 or w.characters[cid].hp<ch["hp"] or s["positions"].get(cid)!=ch["tile"] or tuple(ch["tile"]) in sc.terrain(w) or cid in magic.init(s)["casting"] for cid,ch in r["channels"].items()):
         r["channels"].clear();r["completed"].clear();r["energy"].clear();r["group"]=None;r["failed_at"]=t
         s["raid"]["events"]["chorus_interrupted"]+=1
