@@ -20,7 +20,11 @@ def run(record=None,limit=1200):
         hit_kinds={x["kind"] for x in a["events"] if x["type"]=="release" and any(h["id"]=="beast1" and h["damage"]>0 for h in x["hit"])}
         z=d["zones"][0] if d["zones"] else None
         danger=z and tuple(p) in set(map(tuple,z["cells"]))
-        if not a["cast"] and not sc.busy(s,"a"):
+        if not a["cast"] and len(hit_kinds)==4 and (dist<17 or danger or (r.get("focus") and grid.distance(p,r["focus"])<10)):
+            blocked=en.blocked(w,s,"a");choices=[(dx,dy) for dx,dy in grid.DIRS if grid.legal((p[0]+dx,p[1]+dy),blocked,sc.dimensions(s))]
+            if choices:
+                dx,dy=max(choices,key=lambda v:grid.distance((p[0]+v[0],p[1]+v[1]),q));cmd({"action":"move_intent","direction":[dx,dy],"sprint":True})
+        elif not a["cast"] and not sc.busy(s,"a"):
             if danger and z["due"]-t<20:
                 cmd({"action":"hunt_evade","direction":list(sc.direction_to(z["center"],p))}) or cmd({"action":"guard"})
             elif not blink and t<100:
