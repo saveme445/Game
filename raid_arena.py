@@ -53,7 +53,8 @@ def enable_long(lab):
     w=lab.w;s=sc.state(w);s["long_magic"]=True;s["raid"]["long"]=True
     boss=w.characters[BOSS];boss.combat_hp_cap=5000;boss.hp=boss.max_hp
     # Finite materials and longer construction; retain old raid as a regression fixture.
-    s["raid_ritual"]["materials"]={"b":12,"c":12}
+    s["raid_ritual"]["materials"]={"b":18,"c":18}
+    s["raid_ritual"]["energy"]={}
     return lab
 
 def disk(s,center,radius):
@@ -147,6 +148,8 @@ def channel(w,s,cid,slot):
     if s["positions"][cid]!=p or tuple(p) in sc.terrain(w) or sc.busy(s,cid) or cid in magic.init(s)["casting"]:return False
     if not magic.knows(s,cid,"magic_circle"):return False
     mana,stamina,material=(12,8,2) if final else (4,3,1)
+    if s["raid"].get("long"):
+        mana,stamina,material=(24,16,4) if final else (8,7,2)
     if c.mana<mana or c.stamina<stamina or r["materials"][cid]<material:return False
     c.mana-=mana;c.stamina-=stamina;r["materials"][cid]-=material
     r["channels"][cid]={"slot":slot,"tile":list(p),"due":t+((150 if final else 40) if s["raid"].get("long") else (15 if final else 6)),"hp":c.hp}
@@ -160,14 +163,17 @@ def resolve_ritual(w,s):
             del r["channels"][cid];s["raid"]["events"]["ritual_interrupted"]+=1;continue
         if t<ch["due"]:continue
         del r["channels"][cid]
-        if slot<12:r["completed"][slot]=t;continue
+        if slot<12:
+            r["completed"][slot]=t
+            if s["raid"].get("long"):r["energy"][slot]=(.5+.5*c.effective("MANA_OUT")/100)*(.5+.5*c.effective("MANA_CTL")/100)
+            continue
         if len(r["completed"])!=12:continue
         cells=disk(s,r["center"],RADIUS)-sc.terrain(w)
         r["finished"]=True;r["released_cells"]=[list(p) for p in sorted(cells)];r["release_until"]=t+20
         # All occupied affected tiles, including allies; the caster is the only exemption.
         for target,p in list(s["positions"].items()):
             if target!=cid and w.characters[target].hp>0 and tuple(p) in cells:
-                sc.human_hit(w,s,cid,target,"normal",1,direct_damage=870 if s["raid"].get("long") else 145)
+                sc.human_hit(w,s,cid,target,"normal",1,direct_damage=round(960*sum(r["energy"].values())/12) if s["raid"].get("long") else 145)
         s["raid"]["events"]["ritual_release"]+=1
         w.life_events.append({"type":"raid_ritual_release","actor":cid,"minute":w.minute,"cells":len(cells)})
     if t>=r["release_until"]:r["released_cells"]=[]
