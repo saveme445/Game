@@ -1,0 +1,43 @@
+{
+  "engine": "eb60dbd2075ff499e7c1a014d9aeed469b6f079a",
+  "run": 47956222025,
+  "data": {
+    "pairs": 24,
+    "results": {
+      "same": 19,
+      "old_wins": 17,
+      "new_wins": 17,
+      "worse": 3,
+      "better": 2
+    },
+    "events": {
+      "scout_blink": 3,
+      "monster_windup": 154,
+      "dodge": 33,
+      "strike": 178,
+      "backstab": 2,
+      "hit": 186,
+      "magic": 57,
+      "enchanted_hit": 20,
+      "defeat": 14,
+      "guard": 11,
+      "block": 10,
+      "silent_cast": 4,
+      "armor_break": 1,
+      "interrupt": 1,
+      "arrow_release": 61,
+      "arrow_hit": 20,
+      "commit_start": 3,
+      "commit_start:sequence": 3,
+      "commit_beat": 8,
+      "commit_beat:sequence": 8,
+      "commit_release": 2,
+      "commit_release:sequence": 2,
+      "commit_hit": 2,
+      "commit_hit:sequence": 2,
+      "commit_fail": 1
+    }
+  },
+  "promoted": false,
+  "reflection": "Equal win counts do not demonstrate stronger AI. Compare across HP-normalized scoring."
+}

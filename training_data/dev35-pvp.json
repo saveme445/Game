@@ -1,0 +1,37 @@
+{
+  "engine": "eb60dbd2075ff499e7c1a014d9aeed469b6f079a",
+  "run": 47956222025,
+  "data": {
+    "pairs": 24,
+    "results": {
+      "same": 18,
+      "old_wins": 6,
+      "new_wins": 6,
+      "worse": 3,
+      "better": 3
+    },
+    "events": {
+      "scout_blink": 6,
+      "strike": 243,
+      "magic": 148,
+      "hit": 157,
+      "enchanted_hit": 12,
+      "defeat": 14,
+      "interrupt": 28,
+      "arrow_release": 90,
+      "arrow_hit": 35,
+      "commit_start": 2,
+      "commit_start:sequence": 2,
+      "commit_beat": 8,
+      "commit_beat:sequence": 8,
+      "commit_fail": 2,
+      "dodge": 16,
+      "concealed_hit": 1,
+      "guard": 3,
+      "block": 2,
+      "perfect_guard": 1
+    }
+  },
+  "promoted": false,
+  "reflection": "Equal win counts do not demonstrate stronger AI. Compare across HP-normalized scoring."
+}

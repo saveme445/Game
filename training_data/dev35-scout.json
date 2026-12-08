@@ -1,0 +1,268 @@
+{
+  "engine": "eb60dbd2075ff499e7c1a014d9aeed469b6f079a",
+  "run": 47956222025,
+  "data": [
+    {
+      "mode": "pvp",
+      "role": "scout",
+      "opponent": "sniper",
+      "policy": "utility",
+      "result": "timeout",
+      "hp": 100,
+      "enemy_hp": 88,
+      "events": {
+        "magic": 9,
+        "arrow_release": 2,
+        "scout_blink": 1,
+        "dodge": 1,
+        "strike": 248
+      },
+      "actions": {
+        "move_intent": 1157,
+        "aim": 866,
+        "magic:stride": 3,
+        "magic:ward": 4,
+        "scout_blink": 1,
+        "magic:enchant": 1,
+        "place_snare": 2,
+        "magic:ember": 1,
+        "dagger_flurry": 248
+      }
+    },
+    {
+      "mode": "pvp",
+      "role": "scout",
+      "opponent": "sniper",
+      "policy": "tuned:advanced",
+      "result": "timeout",
+      "hp": 100,
+      "enemy_hp": 88,
+      "events": {
+        "magic": 9,
+        "arrow_release": 2,
+        "scout_blink": 1,
+        "dodge": 1,
+        "strike": 248
+      },
+      "actions": {
+        "move_intent": 1157,
+        "aim": 866,
+        "magic:stride": 3,
+        "magic:ward": 4,
+        "scout_blink": 1,
+        "magic:enchant": 1,
+        "place_snare": 2,
+        "magic:ember": 1,
+        "dagger_flurry": 248
+      }
+    },
+    {
+      "mode": "pvp",
+      "role": "sniper",
+      "opponent": "scout",
+      "policy": "utility",
+      "result": "loss",
+      "hp": 0,
+      "enemy_hp": 100,
+      "events": {
+        "magic": 9,
+        "arrow_release": 1,
+        "scout_blink": 1,
+        "strike": 15,
+        "hit": 11,
+        "defeat": 1
+      },
+      "actions": {
+        "aim": 329,
+        "move_intent": 352,
+        "conceal": 1,
+        "sniper_shot": 1,
+        "place_snare": 2,
+        "binding_sigil": 1
+      }
+    },
+    {
+      "mode": "pvp",
+      "role": "sniper",
+      "opponent": "scout",
+      "policy": "tuned:advanced",
+      "result": "loss",
+      "hp": 0,
+      "enemy_hp": 100,
+      "events": {
+        "magic": 9,
+        "arrow_release": 1,
+        "scout_blink": 1,
+        "strike": 15,
+        "hit": 11,
+        "defeat": 1
+      },
+      "actions": {
+        "aim": 329,
+        "move_intent": 352,
+        "conceal": 1,
+        "sniper_shot": 1,
+        "place_snare": 2,
+        "binding_sigil": 1
+      }
+    },
+    {
+      "mode": "pvp",
+      "role": "skirmisher",
+      "opponent": "sniper",
+      "policy": "utility",
+      "result": "win",
+      "hp": 100,
+      "enemy_hp": 0,
+      "events": {
+        "magic": 6,
+        "arrow_release": 1,
+        "strike": 11,
+        "hit": 10,
+        "defeat": 1
+      },
+      "actions": {
+        "move_intent": 153,
+        "aim": 99,
+        "magic:focus": 2,
+        "magic:stride": 2,
+        "magic:ward": 2,
+        "place_snare": 2,
+        "dagger_flurry": 11
+      }
+    },
+    {
+      "mode": "pvp",
+      "role": "skirmisher",
+      "opponent": "sniper",
+      "policy": "tuned:advanced",
+      "result": "win",
+      "hp": 100,
+      "enemy_hp": 0,
+      "events": {
+        "magic": 6,
+        "arrow_release": 1,
+        "strike": 11,
+        "hit": 10,
+        "defeat": 1
+      },
+      "actions": {
+        "move_intent": 153,
+        "aim": 99,
+        "magic:focus": 2,
+        "magic:stride": 2,
+        "magic:ward": 2,
+        "place_snare": 2,
+        "dagger_flurry": 11
+      }
+    },
+    {
+      "mode": "pve",
+      "role": "sniper",
+      "opponent": "seer",
+      "policy": "utility",
+      "result": "win",
+      "hp": 88,
+      "enemy_hp": 0,
+      "events": {
+        "arrow_release": 15,
+        "monster_windup": 1,
+        "hit": 3,
+        "arrow_hit": 3
+      },
+      "actions": {
+        "aim": 759,
+        "move_intent": 859,
+        "conceal": 6,
+        "sniper_shot": 4,
+        "bow_shot": 9,
+        "binding_sigil": 3,
+        "bow_power": 2
+      }
+    },
+    {
+      "mode": "pve",
+      "role": "sniper",
+      "opponent": "seer",
+      "policy": "tuned:advanced",
+      "result": "win",
+      "hp": 88,
+      "enemy_hp": 0,
+      "events": {
+        "arrow_release": 15,
+        "monster_windup": 1,
+        "hit": 3,
+        "arrow_hit": 3
+      },
+      "actions": {
+        "aim": 759,
+        "move_intent": 859,
+        "conceal": 6,
+        "sniper_shot": 4,
+        "bow_shot": 9,
+        "binding_sigil": 3,
+        "bow_power": 2
+      }
+    },
+    {
+      "mode": "pve",
+      "role": "scout",
+      "opponent": "seer",
+      "policy": "utility",
+      "result": "win",
+      "hp": 100,
+      "enemy_hp": 0,
+      "events": {
+        "scout_blink": 1,
+        "monster_windup": 2,
+        "dodge": 1,
+        "strike": 9,
+        "backstab": 1,
+        "hit": 9,
+        "magic": 1,
+        "enchanted_hit": 1,
+        "defeat": 1
+      },
+      "actions": {
+        "move_intent": 27,
+        "scout_blink": 1,
+        "aim": 25,
+        "shadow_step": 1,
+        "magic": 2,
+        "dagger_backcut": 1,
+        "dagger_flurry": 8
+      }
+    },
+    {
+      "mode": "pve",
+      "role": "scout",
+      "opponent": "seer",
+      "policy": "tuned:advanced",
+      "result": "win",
+      "hp": 100,
+      "enemy_hp": 0,
+      "events": {
+        "scout_blink": 1,
+        "monster_windup": 2,
+        "dodge": 1,
+        "strike": 9,
+        "backstab": 1,
+        "hit": 9,
+        "magic": 1,
+        "enchanted_hit": 1,
+        "defeat": 1
+      },
+      "actions": {
+        "move_intent": 27,
+        "scout_blink": 1,
+        "aim": 25,
+        "shadow_step": 1,
+        "magic": 2,
+        "dagger_backcut": 1,
+        "dagger_flurry": 8
+      }
+    }
+  ],
+  "promoted": false,
+  "reflection": "Scout can defeat sniper in one starting orientation, reverse matchup unresolved. Seer dies without damaging sniper. Need pursuit conversion and more seeds; never grant global detection."
+}
