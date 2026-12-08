@@ -57,6 +57,7 @@ class Character:
     inventory: dict = field(default_factory=lambda: {'food': 1})
     hp: float = 100
     combat_hp_cap: int | None = None
+    species: str = "human"
     stamina: float = 100
     hunger: float = 0
     mana: float = 50
@@ -71,7 +72,7 @@ class Character:
             raise ValueError('Invalid character identity')
         if type(self.luck) is not int or not 0 <= self.luck <= 100 or self.location not in (HOME, WILD, *ROOMS, LODGE):
             raise ValueError('Invalid luck or location')
-        check_scores(self.attributes, ATTRIBUTES)
+        __import__("species_stats").validate(self.species,self.attributes,ATTRIBUTES)
         check_scores(self.conditioning, ATTRIBUTES, 1)
         check_scores(self.personality, PERSONALITY)
         check_scores(self.skills, self.skills.keys())
