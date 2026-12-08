@@ -1,0 +1,28 @@
+name: Dev37 survival candidate
+on:
+  push:
+    branches: ['dev/alpha11-open-survival']
+    paths: ['.github/workflows/dev37-survival.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  survival:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m compileall -q open_survival.py raid_arena.py cast_modes.py parallel_magic.py godot_bridge.py
+      - run: python -m unittest -v test_open_survival
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest -v
