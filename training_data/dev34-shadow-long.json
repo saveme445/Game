@@ -1,0 +1,134 @@
+{
+  "engine": "75dd6f98ee11e6b23a18867e1d77d26c5523273e",
+  "run": 47954064324,
+  "data": [
+    {
+      "role": "sniper",
+      "opponent": "pursuer",
+      "policy": "utility",
+      "result": "timeout",
+      "hp": 100,
+      "enemy_hp": 15,
+      "events": {
+        "arrow_release": 11,
+        "hit": 2,
+        "arrow_hit": 2,
+        "monster_windup": 87,
+        "dodge": 86
+      },
+      "mode": "pve"
+    },
+    {
+      "role": "sniper",
+      "opponent": "pursuer",
+      "policy": "tuned:advanced",
+      "result": "timeout",
+      "hp": 100,
+      "enemy_hp": 15,
+      "events": {
+        "arrow_release": 11,
+        "hit": 2,
+        "arrow_hit": 2,
+        "monster_windup": 87,
+        "dodge": 86
+      },
+      "mode": "pve"
+    },
+    {
+      "role": "sniper",
+      "opponent": "spell_hunter",
+      "policy": "utility",
+      "result": "win",
+      "hp": 100,
+      "enemy_hp": 0,
+      "events": {
+        "arrow_release": 6,
+        "hit": 2,
+        "arrow_hit": 2
+      },
+      "mode": "pve"
+    },
+    {
+      "role": "sniper",
+      "opponent": "spell_hunter",
+      "policy": "tuned:advanced",
+      "result": "win",
+      "hp": 100,
+      "enemy_hp": 0,
+      "events": {
+        "arrow_release": 6,
+        "hit": 2,
+        "arrow_hit": 2
+      },
+      "mode": "pve"
+    },
+    {
+      "role": "sniper",
+      "opponent": "lancer",
+      "policy": "utility",
+      "result": "timeout",
+      "hp": 93,
+      "enemy_hp": 87,
+      "events": {
+        "arrow_release": 16,
+        "dodge": 12,
+        "strike": 18,
+        "hit": 2,
+        "arrow_hit": 1,
+        "guard": 1,
+        "block": 1
+      },
+      "mode": "pvp"
+    },
+    {
+      "role": "sniper",
+      "opponent": "lancer",
+      "policy": "tuned:advanced",
+      "result": "timeout",
+      "hp": 93,
+      "enemy_hp": 87,
+      "events": {
+        "arrow_release": 16,
+        "dodge": 12,
+        "strike": 18,
+        "hit": 2,
+        "arrow_hit": 1,
+        "guard": 1,
+        "block": 1
+      },
+      "mode": "pvp"
+    },
+    {
+      "role": "sniper",
+      "opponent": "archer",
+      "policy": "utility",
+      "result": "timeout",
+      "hp": 100,
+      "enemy_hp": 31,
+      "events": {
+        "arrow_release": 48,
+        "dodge": 6,
+        "hit": 3,
+        "arrow_hit": 3
+      },
+      "mode": "pvp"
+    },
+    {
+      "role": "sniper",
+      "opponent": "archer",
+      "policy": "tuned:advanced",
+      "result": "timeout",
+      "hp": 100,
+      "enemy_hp": 31,
+      "events": {
+        "arrow_release": 48,
+        "dodge": 6,
+        "hit": 3,
+        "arrow_hit": 3
+      },
+      "mode": "pvp"
+    }
+  ],
+  "promoted": false,
+  "reflection": "No naturally earned shadow ultimate. Long encounters often unresolved; learn spacing, effective sight-to-shot conversion and concealment activation; no intentional damage farming."
+}

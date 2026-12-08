@@ -1,0 +1,44 @@
+{
+  "engine": "75dd6f98ee11e6b23a18867e1d77d26c5523273e",
+  "run": 47954064137,
+  "data": {
+    "pairs": 21,
+    "results": {
+      "same": 16,
+      "old_wins": 16,
+      "new_wins": 15,
+      "worse": 4,
+      "better": 1
+    },
+    "events": {
+      "monster_windup": 149,
+      "strike": 177,
+      "hit": 190,
+      "defeat": 10,
+      "guard": 14,
+      "block": 13,
+      "armor_break": 1,
+      "magic": 53,
+      "enchanted_hit": 19,
+      "interrupt": 1,
+      "dodge": 25,
+      "silent_cast": 3,
+      "commit_start": 4,
+      "commit_start:rhythm": 1,
+      "commit_beat": 14,
+      "commit_beat:rhythm": 2,
+      "commit_fail": 1,
+      "arrow_release": 58,
+      "arrow_hit": 23,
+      "commit_start:sequence": 3,
+      "commit_beat:sequence": 12,
+      "commit_release": 3,
+      "commit_release:sequence": 3,
+      "commit_hit": 3,
+      "commit_hit:sequence": 3,
+      "interrupt_hit": 3
+    }
+  },
+  "promoted": false,
+  "reflection": "No naturally earned shadow ultimate. Long encounters often unresolved; learn spacing, effective sight-to-shot conversion and concealment activation; no intentional damage farming."
+}
