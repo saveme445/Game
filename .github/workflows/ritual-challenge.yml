@@ -63,3 +63,5 @@ jobs:
         with:
           name: challenge-windows
           path: release/
+
+# Revision 2: actual recording and gameplay-first promo.
