@@ -154,8 +154,8 @@ def pay(w,s,cid):
 
 def ritual(w,s):
     d=s["twenty"];r=s["raid_ritual"];t=s["tick"]
-    if r["finished"]:return
     if t>=r["release_until"]:r["released_cells"]=[]
+    if r["finished"]:return
     old=set(r["channels"]);active={}
     for i,cid in enumerate(r["participants"]):
         c=w.characters[cid]
@@ -198,7 +198,7 @@ def ritual(w,s):
             if damage:sc.human_hit(w,s,r["participants"][0],cid,"normal",1,direct_damage=damage)
     d["pulse_damage"].append(before-w.characters[e.BOSS].hp);d["charge_spent"]+=3000
     for cid in active:r["crystals"][cid]-=1
-    r["pulses"]+=1;r["work"]=0;r["group"]=None;r["focus"]=None;r["released_cells"]=[list(q) for q in sorted(footprint)];r["release_until"]=t+30
+    r["release_start"]=t;r["release_center"]=r["focus"][:];r["pulses"]+=1;r["work"]=0;r["group"]=None;r["focus"]=None;r["released_cells"]=[list(q) for q in sorted(footprint)];r["release_until"]=t+30
     d["exposure_until"]=t+200;s["raid"]["events"]["ritual_release"]+=1
     if r["pulses"]>=3 or w.characters[e.BOSS].hp<=0:r["finished"]=True;r["channels"]={}
 
@@ -404,9 +404,13 @@ def step(lab):
     boss_ai(lab)
     z=d["zones"][0] if d["zones"] else None;danger=set(map(tuple,z["cells"])) if z else set()
     if t%2==0:
-        for cid in sorted(living,key=lambda x:x not in d.get("guards",GUARDS)):hero_ai(lab,cid,danger,z)
+        for cid in sorted(living,key=lambda x:x not in d.get("guards",GUARDS)):
+            if cid!=d.get("manual_actor"):hero_ai(lab,cid,danger,z)
         for cid in list(s["positions"]):
             if cid not in d["party"] and cid!=e.BOSS and w.characters[cid].hp>0:add_ai(lab,cid)
+    manual=d.get("manual_actor")
+    if manual in living and lab.move_intent!=(0,0) and t<lab.move_deadline:
+        sc.move(w,manual,*lab.move_intent,sprint=lab.move_sprint)
     sc.tick(w,None);resolve(lab);ritual(w,s)
     for cid in living:
         if cid in s["positions"] and w.characters[cid].hp>0 and grid.distance(s["positions"][cid],d["home"])<=2 and (d["retreat"] or w.characters[cid].hp<.14*w.characters[cid].max_hp):
@@ -416,4 +420,4 @@ def step(lab):
 
 def view(w,s):
     d=s["twenty"];r=s["raid_ritual"]
-    return {"size":list(sc.dimensions(s)),"field":d.get("field",[0,0,96,64]),"world_raid":bool(d.get("world_raid")),"roster":d.get("roster","legacy"),"roles":d.get("roles",{}),"shelters":d.get("shelters",[list(q) for q in SHELTERS]),"work":r["work"],"work_max":WORK,"node_work":r["node_work"],"node_max":NODE_WORK,"paused":r["paused"],"shields":d["shield"],"global_casts":d["global_casts"],"global_max":3,"events":dict(d["events"]),"pulses":r["pulses"],"seconds":s["tick"]/10,"supplies":sum(d["supplies"].values()),"party":d["party"]}
+    return {"size":list(sc.dimensions(s)),"field":d.get("field",[0,0,96,64]),"world_raid":bool(d.get("world_raid")),"roster":d.get("roster","legacy"),"roles":d.get("roles",{}),"manual_actor":d.get("manual_actor"),"shelters":d.get("shelters",[list(q) for q in SHELTERS]),"work":r["work"],"work_max":WORK,"node_work":r["node_work"],"node_max":NODE_WORK,"paused":r["paused"],"shields":d["shield"],"global_casts":d["global_casts"],"global_max":3,"events":dict(d["events"]),"pulses":r["pulses"],"seconds":s["tick"]/10,"supplies":sum(d["supplies"].values()),"party":d["party"]}
