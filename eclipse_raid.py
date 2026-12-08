@@ -179,6 +179,10 @@ def hero_plan(lab,cid,v):
         if opts:
             q=max(opts,key=lambda x:(x not in danger,min((grid.distance(x,y) for y in danger),default=0),-grid.distance(x,d["home"])))
             return raid.lanes([raid.walk(v,p,q,True)]),"離開魔法預告"
+    if any(x["actor"]==cid for x in d["heals"]):return raid.lanes(),"維持治療術式"
+    if cid not in r["participants"] and r["group"] and r["group"]["due"]-v["tick"]<=45 and grid.distance(p,r["center"])<19:
+        q=max((tuple(p[i]+delta[i] for i in range(2)) for delta in grid.DIRS),key=lambda q:grid.distance(q,r["center"]))
+        return raid.lanes([raid.walk(v,p,q,True)]),"撤出己方儀式爆發區"
     if cid=="medic" and not any(x["actor"]==cid for x in d["heals"]):
         injured=[x for x in v["people"] if x["id"] in d["party"] and x["hp"]>0 and x["hp"]<.65*x["max_hp"] and grid.distance(p,x["tile"])<=7]
         if injured and v["mana"]>=15 and v["stage"].startswith("可行動"):
