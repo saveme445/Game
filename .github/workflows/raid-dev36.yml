@@ -69,3 +69,49 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m unittest -v
+
+  publish-candidate-videos:
+    needs: [trials, render, regression]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+      - uses: actions/download-artifact@v4
+        with:
+          name: raid-render-candidate
+          path: /tmp/raid-render
+      - uses: actions/download-artifact@v4
+        with:
+          name: raid-evidence
+          path: /tmp/raid-evidence
+      - run: |
+          set -euo pipefail
+          mkdir -p gallery/dev36
+          for name in ritual party; do
+            f=$(find /tmp/raid-render -name "$name.mp4" -type f -print -quit)
+            test -n "$f" && test -s "$f"
+            cp "$f" "gallery/dev36/$name.mp4"
+          done
+          python - <<'PY'
+          import json, pathlib, os, re
+          p=pathlib.Path('combat-replay.html')
+          text=p.read_text()
+          rows=json.loads(next(pathlib.Path('/tmp/raid-evidence').rglob('autonomous.json')).read_text())
+          n=len(rows); wins=sum(r['outcome']=='win' for r in rows); losses=sum(r['outcome']=='loss' for r in rows)
+          control=json.loads(next(pathlib.Path('/tmp/raid-evidence').rglob('controlled.json')).read_text())
+          run=os.environ['GITHUB_RUN_ID']
+          section=f'''<section class="wrap" id="dev36-verified-videos"><h2>dev.36 修正版實際引擎影片</h2><p>回歸測試通過；{n}場自主對戰：玩家方{wins}勝、{losses}敗、{n-wins-losses}未決。候選展示，非正式安裝版發布。</p><div class="grid two"><article class="card"><h3>3V1 自主對戰</h3><video controls preload="metadata" style="width:100%" src="gallery/dev36/party.mp4"></video></article><article class="card"><h3>十二節點受控儀式</h3><p>固定施法站位，真實引擎傷害；獸王HP {control['boss_before']}→{control['boss_after']}。</p><video controls preload="metadata" style="width:100%" src="gallery/dev36/ritual.mp4"></video></article></div><p><a href="https://github.com/saveme445/Game/actions/runs/{run}">完整驗證紀錄</a></p></section>'''
+          text=re.sub(r'<section class="wrap" id="dev36-verified-videos">.*?</section>', '', text, flags=re.S)
+          text=text.replace('<section class="wrap" id="combat-demo">',section+'<section class="wrap" id="combat-demo">',1)
+          p.write_text(text)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add gallery/dev36 combat-replay.html
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish verified dev36 candidate raid videos"
+            git push origin gh-pages
+          fi
