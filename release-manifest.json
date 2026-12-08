@@ -1,1 +1,18 @@
-{"schema":1,"version":"0.11.0-alpha-dawn-dev.26b-playtest2","tag":"combat-lab-playtest-2.0","source":"66334f7c5b2445aa3e6bbac2cf45cc15ea8bc444","assets":{"portable":{"name":"CLAUSUS-CombatLab-Windows-x64-Portable.zip","size":46392071,"sha256":"090330cf660f745125f35b53ed1941a60d66efc2fe3eae2442fc7c534a05fd5d"},"setup":{"name":"CLAUSUS-CombatLab-Windows-x64-Setup.exe","size":34053655,"sha256":"021d02daedf8df3c70ee773693065c3d5beee58f156df101fb19262488d7f55d"}}}
+{
+  "schema": 1,
+  "tag": "combat-lab-0.11-dev.35",
+  "version": "0.11.0-alpha-dawn-dev.35-attribute-scout",
+  "source": "eb60dbd2075ff499e7c1a014d9aeed469b6f079a",
+  "assets": {
+    "portable": {
+      "name": "CLAUSUS-CombatLab-Windows-x64-Portable.zip",
+      "size": 60911043,
+      "sha256": "5266ad8e580036e49c3e8ec0e916934c3355b6261ea31c50a8ed45f2761e6fc6"
+    },
+    "setup": {
+      "name": "CLAUSUS-CombatLab-Windows-x64-Setup.exe",
+      "size": 48535313,
+      "sha256": "757c40c748c033331e86c9438c1fad637ae36903dcfa8aab74d8e1381b8a6b66"
+    }
+  }
+}
