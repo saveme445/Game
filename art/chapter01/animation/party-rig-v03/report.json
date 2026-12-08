@@ -1,0 +1,26 @@
+{
+  "source_sha256": "53ba757ac2ff6532dc7f74850b0f80acc2bca1844f28c9a0ad61404d38769e29",
+  "source_size": [
+    1432,
+    1074
+  ],
+  "actors": [
+    "apex",
+    "vanguard",
+    "priest",
+    "ranger",
+    "shadowblade",
+    "arcanist"
+  ],
+  "frames": 168,
+  "fps": 30,
+  "duration_seconds": 5.6,
+  "dimensions": [
+    1440,
+    1000
+  ],
+  "method": "FK with separate upper/lower arm textures and rigid weapon proxies",
+  "full_decode_passed": true,
+  "status": "rough; not gameplay or final animation",
+  "binary_archive": "pending"
+}
