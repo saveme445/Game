@@ -1,0 +1,127 @@
+name: Dev44 showcase and trailer
+on:
+  push:
+    branches: ['dev/alpha11-trailer-showcase']
+    paths: ['.github/workflows/dev44-showcase.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest -v
+      - run: python -m py_compile publish_showcase.py trailer_render.py
+  site:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: source
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: site
+      - run: |
+          python source/publish_showcase.py site
+          cd site
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Rebuild CLAUSUS as a curated player-facing showcase"
+            git push origin gh-pages
+          fi
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python cinematic_capture.py --out evidence --roster shield --seed 42
+      - run: |
+          python - <<'PY'
+          from cinematic_capture import load
+          from pathlib import Path
+          h,f,z=load(Path('evidence/combat-10hz.jsonl.gz'))
+          assert f[-1]['outcome']=='win' and f[-1]['boss_hp']==0
+          assert len(f)==f[-1]['tick']+1 and h['tick_hz']==10
+          print('SOURCE_OK',len(f),f[-1]['tick'])
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dev44-source
+          path: evidence/
+  render:
+    needs: capture
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: dev44-source
+          path: evidence
+      - run: |
+          python prepare_fonts.py
+          python -m pip install pillow numpy imageio-ffmpeg
+      - run: python trailer_render.py --source evidence/combat-10hz.jsonl.gz --out film
+      - run: |
+          python - <<'PY'
+          import json,pathlib,re,subprocess,imageio_ffmpeg
+          ff=imageio_ffmpeg.get_ffmpeg_exe()
+          p=subprocess.run([ff,'-hide_banner','-i','film/trailer.mp4','-t','0.3','-f','null','-'],capture_output=True,text=True,check=True)
+          s=p.stderr
+          v=next(l for l in s.splitlines() if 'Stream #' in l and 'Video:' in l)
+          a=next(l for l in s.splitlines() if 'Stream #' in l and 'Audio:' in l)
+          assert '1920x1080' in v and re.search(r'\b60(?:\.0+)? fps\b',v),v
+          info=json.loads(pathlib.Path('film/trailer.json').read_text())
+          assert 20<info['duration']<120 and info['outcome']=='win'
+          assert sum(sh['kind']=='ritual' for sh in info['shots'])==3
+          assert sum(sh['kind']=='cataclysm' for sh in info['shots'])==2
+          print('TRAILER_PROBE_OK',v,a,info['duration'])
+          pathlib.Path('film/probe.json').write_text(json.dumps(dict(video=v.strip(),audio=a.strip(),duration=info['duration']),indent=2))
+          PY
+          rm film/score.wav
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dev44-trailer
+          path: film/
+  publish:
+    needs: [regression,site,render]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: source
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          path: site
+      - uses: actions/download-artifact@v4
+        with:
+          name: dev44-trailer
+          path: film
+      - run: |
+          mkdir -p site/gallery/dev44
+          cp film/{trailer.mp4,poster.jpg} site/gallery/dev44/
+          python source/publish_showcase.py site
+          cd site
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Publish CLAUSUS featured cinematic trailer"
+          git push origin gh-pages
