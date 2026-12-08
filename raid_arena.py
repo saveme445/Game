@@ -49,6 +49,13 @@ def configure(lab,seed=42):
     w.sync()
     return lab
 
+def enable_long(lab):
+    w=lab.w;s=sc.state(w);s["long_magic"]=True;s["raid"]["long"]=True
+    boss=w.characters[BOSS];boss.combat_hp_cap=5000;boss.hp=boss.max_hp
+    # Finite materials and longer construction; retain old raid as a regression fixture.
+    s["raid_ritual"]["materials"]={"b":12,"c":12}
+    return lab
+
 def disk(s,center,radius):
     x,y=center;size=sc.dimensions(s)
     return {(x+i,y+j) for i in range(-radius,radius+1) for j in range(-radius,radius+1)
@@ -142,7 +149,7 @@ def channel(w,s,cid,slot):
     mana,stamina,material=(12,8,2) if final else (4,3,1)
     if c.mana<mana or c.stamina<stamina or r["materials"][cid]<material:return False
     c.mana-=mana;c.stamina-=stamina;r["materials"][cid]-=material
-    r["channels"][cid]={"slot":slot,"tile":list(p),"due":t+(15 if final else 6),"hp":c.hp}
+    r["channels"][cid]={"slot":slot,"tile":list(p),"due":t+((150 if final else 40) if s["raid"].get("long") else (15 if final else 6)),"hp":c.hp}
     return True
 
 def resolve_ritual(w,s):
@@ -160,7 +167,7 @@ def resolve_ritual(w,s):
         # All occupied affected tiles, including allies; the caster is the only exemption.
         for target,p in list(s["positions"].items()):
             if target!=cid and w.characters[target].hp>0 and tuple(p) in cells:
-                sc.human_hit(w,s,cid,target,"normal",1,direct_damage=145)
+                sc.human_hit(w,s,cid,target,"normal",1,direct_damage=870 if s["raid"].get("long") else 145)
         s["raid"]["events"]["ritual_release"]+=1
         w.life_events.append({"type":"raid_ritual_release","actor":cid,"minute":w.minute,"cells":len(cells)})
     if t>=r["release_until"]:r["released_cells"]=[]
@@ -172,7 +179,9 @@ def ritual_view(s):
 def spawn(w,s,lab):
     p=s["positions"][BOSS];blocked=sc.terrain(w)|{tuple(q) for q in s["positions"].values()}
     for i,cid in enumerate(RESERVES):
-        c=w.characters[cid];c.location=WILD;c.hp=c.max_hp;c.stamina=c.max_stamina
+        c=w.characters[cid];c.location=WILD
+        if s["raid"].get("long"):c.combat_hp_cap=1000
+        c.hp=c.max_hp;c.stamina=c.max_stamina
         c.name="裂域獵獸 "+str(i+1)
         q=grid.near((p[0]+2,p[1]+(-2 if i==0 else 2)),blocked,sc.dimensions(s));blocked.add(tuple(q))
         s["positions"][cid]=list(q);s["facing"][cid]=[1,0];s["teams"][cid]=s["teams"][BOSS];s["multi_species"][cid]="stalker"
@@ -244,5 +253,5 @@ def step(lab):
                 (lab.duel["actions"] if ok else lab.duel["rejected"])[cid][action]+=1
     sc.tick(w,None);__import__("duel_field").tick(w,s);__import__("special_commitment").tick(w,s)
     resolve_zones(w,s);resolve_ritual(w,s)
-    lab.observer_note="裂域獸王｜儀式 "+str(len(s["raid_ritual"]["completed"]))+"/12｜"+str(w.characters[BOSS].hp)+"/500"
+    lab.observer_note="裂域獸王｜儀式 "+str(len(s["raid_ritual"]["completed"]))+"/12｜"+str(w.characters[BOSS].hp)+"/"+str(w.characters[BOSS].max_hp)
     lab.observer_actions=sum(sum(x.values()) for x in lab.duel["actions"].values())
