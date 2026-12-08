@@ -45,7 +45,8 @@ jobs:
             xvfb-run -a python launch_godot_lab.py --godot /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --logs "captures/$name" --replay-file "evidence/$name.gz" --replay-render
             d=$(find "captures/$name" -type f -name replay-0000.png -printf '%h\n' | head -n1)
             test -n "$d"
-            "$FFMPEG" -loglevel error -framerate 10 -i "$d/replay-%04d.png" -vf 'pad=ceil(iw/2)*2:ceil(ih/2)*2' -c:v libx264 -pix_fmt yuv420p -movflags +faststart "gallery/$name.mp4"
+            fps=10; if [ "$name" = solo ]; then fps=5; fi
+            "$FFMPEG" -loglevel error -framerate "$fps" -i "$d/replay-%04d.png" -vf 'pad=ceil(iw/2)*2:ceil(ih/2)*2' -c:v libx264 -pix_fmt yuv420p -movflags +faststart "gallery/$name.mp4"
           done
       - uses: actions/upload-artifact@v4
         if: always()
@@ -83,7 +84,7 @@ jobs:
           import json,pathlib,re,os
           r=json.loads(next(pathlib.Path('/tmp/evidence').rglob('results.json')).read_text())
           p=pathlib.Path('combat-replay.html');text=p.read_text()
-          items=[('chorus','十二人同步鍊成','19秒；全部站位及共同施法均經引擎驗證。'),('solo','單人逐點儀式','每個節點有獨立詠唱及繪製動畫；受控站位測試。'),('beast','魔獸魔法與特殊狀態','裂域寒潮、封魔及岩甲；真實結算。'),('fog','柔和視野遮罩','轉向時暗化地形，未感知敵人不顯示。')]
+          items=[('chorus','十二人同步鍊成','19秒；全部站位及共同施法均經引擎驗證。'),('solo','單人逐點儀式','術士實際步行至每個節點並獨立詠唱；受控引擎演示。'),('beast','魔獸魔法與特殊狀態','裂域寒潮、封魔及岩甲；真實結算。'),('fog','柔和視野遮罩','轉向時暗化地形，未感知敵人不顯示。')]
           cards=''.join(f'<article class="card"><h3>{title}</h3><p>{desc}</p><video controls preload="metadata" style="width:100%" src="gallery/dev38/{name}.mp4"></video></article>' for name,title,desc in items)
           section=f'<section class="wrap" id="dev38-ritual"><h2>dev.38 真實引擎候選展示</h2><p>受控演示，非自主對戰或正式安裝版。同步儀式獸王HP {r["chorus"]["boss_before"]}→{r["chorus"]["boss_after"]}。</p><div class="grid two">{cards}</div><p><a href="https://github.com/saveme445/Game/actions/runs/{os.environ["GITHUB_RUN_ID"]}">完整測試與影片</a></p></section>'
           text=re.sub(r'<section class="wrap" id="dev38-ritual">.*?</section>','',text,flags=re.S)
@@ -97,3 +98,5 @@ jobs:
             git commit -m "Publish verified dev38 ritual fog and beast candidate videos"
             git push origin gh-pages
           fi
+
+# Revalidate ritual regeneration and actual solo traversal.
