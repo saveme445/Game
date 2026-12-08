@@ -75,13 +75,19 @@ def augment(v,lanes,note):
     targets=[x for x in v["people"] if x["hostile"] and x["hp"]>0]
     if v.get("beast") is not None and v.get("beast_hp",0)>0:targets.append({"tile":v["beast"],"id":"beast"})
     if v.get("special"):return lanes,note
-    if v.get("sniper") and v.get("range_v2") and v.get("shadow_active") and targets:
+    if v.get("sniper") and v.get("range_v2") and targets and (v.get("shadow_active") or v.get("commit_status",{}).get("count",0)>=5):
         p=hero["tile"];q=min(targets,key=lambda x:grid.distance(p,x["tile"]))["tile"]
-        if grid.distance(p,q)<60 or v.get("commit_status",{}).get("count",0)>=5:
+        if grid.distance(p,q)<70:
             opts=[(p[0]+dx,p[1]+dy) for dx,dy in grid.DIRS if grid.legal((p[0]+dx,p[1]+dy),set(map(tuple,v["terrain"])),tuple(v["arena_size"]))]
             if opts:
                 n=max(opts,key=lambda x:grid.distance(x,q))
                 return {"operation":[{"action":"aim","direction":list(__import__("lab_observer").direction(p,q))},{"action":"move_intent","direction":[n[0]-p[0],n[1]-p[1]],"sprint":True}],"magic":[],"combat":[]},"伏影高速拉距"
+    if v.get("sniper") and v.get("commit_status",{}).get("count",0)>=5 and v.get("commit_status",{}).get("charge",0)<300:
+        # Avoid walking blindly toward old sightings while charging. No live position lookup.
+        op=[{"action":"move_intent","direction":[0,0]}]
+        if targets:op.insert(0,{"action":"aim","direction":list(__import__("lab_observer").direction(hero["tile"],min(targets,key=lambda x:grid.distance(hero["tile"],x["tile"]))["tile"]))})
+        else:op.insert(0,{"action":"aim","direction":list(grid.DIRS[(v["tick"]//15)%4])})
+        return {"operation":op,"magic":[],"combat":[]},"斷界極光：遠距蓄勢"
     if not targets and v.get("range_v2"):return search(v)
     if not targets:return lanes,note
     p=hero["tile"];q=min(targets,key=lambda x:grid.distance(p,x["tile"]))["tile"];d=grid.distance(p,q)
@@ -89,7 +95,7 @@ def augment(v,lanes,note):
         # Lure: set a temporary game snare, then resume the ranged retreat policy.
         if v.get("build",{}).get("kit")=="bow" or v["tick"]>=80:
             return {"operation":[{"action":"move_intent","direction":[0,0]}],"magic":[],"combat":[{"action":"place_snare"}]},"布置束縛陷阱"
-    if v.get("sniper") and v.get("conceal_ready") and d>=24 and not v.get("hidden") and v["stage"].startswith("可行動") and v["stamina"]>=12:
+    if v.get("sniper") and v.get("conceal_ready") and d>=11 and not v.get("hidden") and v["stage"].startswith("可行動") and v["stamina"]>=12:
         return {"operation":[{"action":"move_intent","direction":[0,0]}],"magic":[],"combat":[{"action":"conceal"}]},"伏影準備"
     if v.get("sniper") and v.get("range_v2") and not hero.get("pending") and d>15 and not v.get("hidden") and not lanes["combat"]:
         cover=set(map(tuple,v["terrain"]));width,height=v["arena_size"]

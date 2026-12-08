@@ -58,6 +58,12 @@ def release(w,s,cid,p):
     if p.get("concealed_opening"):power=round(power*1.6)
     profile=p.get("shot_profile") if s.get("terrain_v2") else None
     row={"id":oid,"actor":cid,"tile":list(s["positions"][cid]),"facing":list(p["facing"]),"left":profile["length"] if profile else p["reach"],"profile":profile,"progress":0,"damage":power,"verb":p["verb"],"concealed_opening":bool(p.get("concealed_opening")),"commit_mode":p.get("commit_mode"),"commit_name":p.get("commit_name"),"targeted":bool(profile and profile.get("targeted"))}
+    if p.get("pierce_arrow"):
+        row["penetration"]=2
+        if profile:
+            # Continue the same flight beyond first aim point, with a shallow post-impact segment.
+            row["left"]=p["reach"]
+            row["profile"]=dict(profile,extended=True)
     s.setdefault("projectiles",[]).append(row)
     stats=s.setdefault("shot_stats",{}).setdefault(cid,{"shots":0,"hits":0,"miss_streak":0});stats["shots"]+=1
     fx.emit(s,"arrow_release",cid,origin=row["tile"][:],facing=row["facing"],verb=p["verb"])
@@ -77,6 +83,7 @@ def tick(w,s):
             if not sc.legal(q,set(),sc.dimensions(s)):row["left"]=0;break
             row["progress"]+=1
             profile=row.get("profile");height=bt.arc_height(profile,row["progress"]) if profile else None
+            if profile and profile.get("extended") and row["progress"]>profile["length"]:height=profile["end_z"]
             if (profile and bt.top(s,q)>=height) or (not profile and q in blocked):row["left"]=0;break
             row["tile"]=list(q);row["left"]-=1
             if height is not None:
@@ -105,7 +112,7 @@ def tick(w,s):
                         if oid in w.objects:w.objects[oid]["tile"]=list(q)
                 hit=True
             if hit:
-                stats=s.setdefault("shot_stats",{}).setdefault(cid,{"shots":0,"hits":0,"miss_streak":0});stats["hits"]+=1;stats["miss_streak"]=0
+                stats=s.setdefault("shot_stats",{}).setdefault(cid,{"shots":0,"hits":0,"miss_streak":0});stats["hits"]+=int(not row.get("hit_any"));stats["miss_streak"]=0;row["hit_any"]=True
                 sc.technique_practice(w,s,cid,row["verb"]);c=w.characters[cid]
                 c.skills["archery"]=min(100,c.skills.get("archery",0)+practice_gain(c,"archery",1))
                 fx.emit(s,"hit",target or "beast",origin=list(q))
@@ -113,8 +120,11 @@ def tick(w,s):
                 if row.get("concealed_opening"):fx.emit(s,"concealed_hit",cid,origin=list(q))
                 if row.get("commit_name"):fx.emit(s,"commit_hit",cid,origin=list(q),mode=row.get("commit_mode"),name=row["commit_name"])
                 w.life_events.append({"type":"arrow_hit","actor":cid,"target":target or "beast","minute":w.minute})
+                if row.get("penetration",0)>0 and row["left"]>0:
+                    row["penetration"]-=1;row["damage"]=max(1,round(row["damage"]*.6));hit=False
+                    continue
                 break
         if not hit and row["left"]>0:remaining.append(row)
-        elif not hit:
+        elif not hit and not row.get("hit_any"):
             stats=s.setdefault("shot_stats",{}).setdefault(cid,{"shots":0,"hits":0,"miss_streak":0});stats["miss_streak"]+=1
     s["projectiles"]=remaining

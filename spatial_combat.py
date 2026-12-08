@@ -533,6 +533,9 @@ def tick(w,player_id):
             if effect=="rear" and rear(s["positions"][other],origin,s["facing"].get(other,[1,0])):
                 local_power*=1.6;presentation.emit(s,"backstab",cid,origin=list(s["positions"][other]))
             if p.get("commit_shape")=="rear" and rear(s["positions"][other],origin,s["facing"].get(other,[1,0])):local_power*=1.5
+            if p.get("commit_name")=="魔刃共鳴":
+                effects=magic.init(s)["effects"].get(other,{})
+                if effects.pop("ward",0)>t:effects.pop("counter_shell",None);presentation.emit(s,"armor_break",other,origin=list(s["positions"][other]))
             human_hit(w,s,cid,other,p["style"],local_power,pierce=p.get("commit_shape")=="cleave")
             if p.get("commit_shape")=="lance" and w.characters[other].hp>0:knockback(w,s,cid,other)
             if effect=="push" and w.characters[other].hp>0:knockback(w,s,cid,other)

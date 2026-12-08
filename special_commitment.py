@@ -10,7 +10,7 @@ PROFILES={
  "spear":("貫星槍勢","interrupt_hit",3,5,2.5,"lance",("J","K","J","L")),
  "short_sword":("魔刃共鳴","enchanted_hit",3,3,2.5,"wide",("J","L","J","K","L")),
  "staff":("星環解放","magic_success",4,0,1.0,"magic",("L","J","K","L","J")),
- "bow":("穿雲決射","arrow_hit",3,0,2.0,"ranged",("J","L","K","J")),
+ "bow":("穿雲決射","arrow_hit",4,0,2.3,"ranged",("J","L","K","J")),
  "sniper":("斷界極光","shadow_break",5,220,.60,"laser",("L","J","L","K","J","K")),
  "unarmed":("絕境反擊","perfect_dodge",3,1,2.0,"line",("J","K","L","J"))}
 PATTERNS={"sequence":("J","K","L"),"rhythm":("J","L","K")} # legacy import compatibility
@@ -31,6 +31,7 @@ def status(w,s,cid):
     return {"name":p[0],"evidence":p[1],"count":n,"required":p[2],"desperate":desperate,"cooldown":max(0,s.get("commit_ready",{}).get(cid,0)-s["tick"]),"earned":(n>=p[2] or desperate) and prepared,"charge":su.charge(s,cid) if p[5]=="laser" else 0,"charge_required":su.CHARGE_TICKS if p[5]=="laser" else 0}
 def eligible(w,s,cid):
     if not s.get("lab_training") or cid not in s["positions"] or sc.busy(s,cid) or cid in s.get("special_attempt",{}) or w.characters[cid].stamina<20:return False
+    if profile(w,s,cid)[5]=="magic" and w.characters[cid].mana<26:return False
     if not allow_physical(w,s,cid,"hunt_heavy"):return False
     if profile(w,s,cid)[5]=="laser" and not s.get("range_v2"):return False
     st=status(w,s,cid);return st["earned"] and st["cooldown"]==0
@@ -74,6 +75,7 @@ def press(w,s,cid,key):
             verb="sniper_shot" if cid in s.get("sniper_actors",[]) else "bow_power"
             if not sc.execute(w,cid,verb,s["facing"].get(cid)):fail(s,cid);return False
             s["pending"][cid].update(power=s["pending"][cid]["power"]*p[4],special=True,commit_mode=a["mode"],commit_name=p[0])
+            if p[0]=="穿雲決射":s["pending"][cid]["pierce_arrow"]=True
         elif p[5]=="magic":
             import cast_modes
             s["ready"][cid]=t

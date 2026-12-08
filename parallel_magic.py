@@ -236,6 +236,7 @@ def tick(w,s):
                     import cast_modes
                     release_cells=cast["circle_cells"];ok=cast_modes.resolve_area(w,s,cid,cast)
                     presentation.emit(s,"area_cast",cid,origin=list(s["positions"][cid]),spell=key,size=cast["circle_size"],cells=release_cells,ok=ok)
+                    if ok and cast.get("commit_name"):presentation.emit(s,"commit_hit",cid,origin=list(s["positions"][cid]),name=cast["commit_name"])
                 elif "research_nodes" in cast:
                     import magic_research as research
                     review=research.compile_nodes(cast["research_nodes"],m["known"].get(cid,[]))
