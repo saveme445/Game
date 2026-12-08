@@ -171,7 +171,7 @@ def ritual(w,s):
     if r["group"] is None:d["events"]["core_starts"]+=1
     r["paused"]=False;r["work"]=min(WORK,r["work"]+1);r["group"]={"start":t-r["work"],"anchors_due":t-r["work"],"due":t+(WORK-r["work"])}
     for ch in active.values():ch["phase"]="core"
-    # Every 5 seconds of active casting consumes additional personal mana.
+    # Every 20 seconds of active casting consumes additional personal mana.
     if r["work"]%200==0 and r["focus"] is None:
         if any(w.characters[cid].mana<1 for cid in active):r["work"]-=1;r["group"]=None;r["paused"]=True;return
         for cid in active:w.characters[cid].mana-=1
@@ -184,7 +184,7 @@ def ritual(w,s):
     if r["focus"] is None:r["focus"]=boss[:];r["focus_due"]=t+20;return
     if t<r["focus_due"]:return
     footprint=raid.disk(s,r["focus"],7)-sc.terrain(w)
-    raw=round(250*18*sum((.5+.5*w.characters[cid].effective("MANA_OUT")/100)*(.5+.5*w.characters[cid].effective("MANA_CTL")/100) for cid in active))
+    raw=round(250*14*sum((.5+.5*w.characters[cid].effective("MANA_OUT")/100)*(.5+.5*w.characters[cid].effective("MANA_CTL")/100) for cid in active))
     before=w.characters[e.BOSS].hp
     for cid,p in list(s["positions"].items()):
         if cid not in active and w.characters[cid].hp>0 and tuple(p) in footprint:
@@ -228,6 +228,9 @@ def resolve(lab):
     d["zones"]=[]
     if z["kind"]=="summon":
         e.spawn(lab)
+        for cid in list(s["positions"]):
+            if cid.startswith("abyss_"+str(d["summons"]-1)+"_"):
+                kind=s["multi_species"][cid];species.apply(w.characters[cid],kind,{k:round(v*.85) for k,v in species.PROFILES[kind].items()})
     else:
         footprint=set(map(tuple,z["cells"]))
         for cid,p in list(s["positions"].items()):
@@ -304,7 +307,7 @@ def step(lab):
     boss_ai(lab)
     z=d["zones"][0] if d["zones"] else None;danger=set(map(tuple,z["cells"])) if z else set()
     if t%2==0:
-        for cid in living:hero_ai(lab,cid,danger,z)
+        for cid in sorted(living,key=lambda x:x not in GUARDS):hero_ai(lab,cid,danger,z)
         for cid in list(s["positions"]):
             if cid not in d["party"] and cid!=e.BOSS and w.characters[cid].hp>0:add_ai(lab,cid)
     sc.tick(w,None);resolve(lab);ritual(w,s)
