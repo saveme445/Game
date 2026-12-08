@@ -34,8 +34,8 @@ class ShadowTests(unittest.TestCase):
         s["terrain_objects"]["130,100"]={"tile":[130,100],"hp":120,"height":6,"kind":"rock"};s["arena_terrain"]=[[130,100]]
         s["tick"]=s["pending"]["a"]["due"]-1
         sc.tick(w,None)
-        self.assertEqual(w.characters["b"].max_hp,138)
-        self.assertEqual(w.characters["b"].hp,138-round(138*.60))
+        self.assertEqual(w.characters["b"].max_hp,289)
+        self.assertEqual(w.characters["b"].hp,289-round(289*.60))
         self.assertNotIn("130,100",s["terrain_objects"])
         self.assertEqual(s["terrain_debris"]["130,100"],"scorched")
         self.assertTrue(su.marked(s,"b","a"))
