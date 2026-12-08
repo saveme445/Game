@@ -1,0 +1,126 @@
+{
+  "schema": 1,
+  "chapter": "01",
+  "assets": [
+    {
+      "id": "party-lineup",
+      "path": "concepts/party-lineup.png",
+      "original": "clausus_六人小隊設定草圖.png",
+      "sha256": "a934a55c5326417ea2c5a7d8ab8ba82a8a02ae5c88f8f5e52a82c531b3ff1ea0",
+      "size": 3452185,
+      "dimensions": [
+        1448,
+        1086
+      ],
+      "status": "AI-assisted concept; unapproved as final production asset"
+    },
+    {
+      "id": "apex",
+      "path": "concepts/apex.png",
+      "original": "clausus破界者角色設定草稿.png",
+      "sha256": "7608506761dd49d71252f4926c237c3e02e83b802fc9d0074ed633f1dd48ff9b",
+      "size": 3491613,
+      "dimensions": [
+        1122,
+        1402
+      ],
+      "status": "AI-assisted concept; unapproved as final production asset"
+    },
+    {
+      "id": "vanguard",
+      "path": "concepts/vanguard.png",
+      "original": "clausus_鐵壁騎士角色設定草圖.png",
+      "sha256": "e23e77750d14352a1cdbc2a100fe4b5256c8141aef13842ad120f9875f2a2157",
+      "size": 3526942,
+      "dimensions": [
+        1122,
+        1402
+      ],
+      "status": "AI-assisted concept; unapproved as final production asset"
+    },
+    {
+      "id": "priest",
+      "path": "concepts/priest.png",
+      "original": "聖環神官角色設定草案.png",
+      "sha256": "a4e793302bc7c7589fa78a652318b738f205af5e2463b89ab11b94ab00142733",
+      "size": 3524532,
+      "dimensions": [
+        1122,
+        1402
+      ],
+      "status": "AI-assisted concept; unapproved as final production asset"
+    },
+    {
+      "id": "ranger",
+      "path": "concepts/ranger.png",
+      "original": "蒼羽遊俠_弓術斥候設定稿.png",
+      "sha256": "24e1e88d415ce19d45273e802fb2c7dba4a5fe408a72889f53e83ed680de5729",
+      "size": 3422838,
+      "dimensions": [
+        1122,
+        1402
+      ],
+      "status": "AI-assisted concept; unapproved as final production asset"
+    },
+    {
+      "id": "shadowblade",
+      "path": "concepts/shadowblade.png",
+      "original": "clausus影刃角色設定概念稿.png",
+      "sha256": "23e83f269f0270c93b43eb351595a47b26db7f45b3e24eedc21990d131735d54",
+      "size": 3471061,
+      "dimensions": [
+        1122,
+        1402
+      ],
+      "status": "AI-assisted concept; unapproved as final production asset"
+    },
+    {
+      "id": "arcanist",
+      "path": "concepts/arcanist.png",
+      "original": "星紋術士_大型術式設定稿.png",
+      "sha256": "13d4110595554c60e1b00cfa7c503e35bf0e8f4740d4da6bbc28bc065d14ddb0",
+      "size": 3476424,
+      "dimensions": [
+        1122,
+        1402
+      ],
+      "status": "AI-assisted concept; unapproved as final production asset"
+    },
+    {
+      "id": "abyss-dragon",
+      "path": "concepts/abyss-dragon.png",
+      "original": "clausus_深淵古龍設定草案.png",
+      "sha256": "79579f86718a8a9f164ea0ebdd116d9833b2e3b3d203a5f199090ba7790b94e0",
+      "size": 3711404,
+      "dimensions": [
+        1448,
+        1086
+      ],
+      "status": "AI-assisted concept; unapproved as final production asset"
+    },
+    {
+      "id": "chapter-poster",
+      "path": "concepts/chapter-poster.png",
+      "original": "clausus_六人小隊討伐深淵古龍.png",
+      "sha256": "e57bcf998d4786147b6cead301306edec5815e7c5a01b2f9d46a6a9bba3fc716",
+      "size": 3695316,
+      "dimensions": [
+        1122,
+        1402
+      ],
+      "status": "AI-assisted concept; unapproved as final production asset"
+    },
+    {
+      "id": "first-encounter",
+      "path": "concepts/first-encounter.png",
+      "original": "clausus深淵古龍首戰設計案.png",
+      "sha256": "564e94644eaacd4508d3045751e01a66d314b174ef536a3b3a844f14021a3fe9",
+      "size": 3860434,
+      "dimensions": [
+        1448,
+        1086
+      ],
+      "status": "AI-assisted concept; unapproved as final production asset"
+    }
+  ]
+}

@@ -1,0 +1,216 @@
+{
+  "schema": 1,
+  "character": "apex",
+  "status": "rough cutout / visible surfaces only",
+  "source": "../../concepts/apex.png",
+  "canvas": [
+    1122,
+    1402
+  ],
+  "root": [
+    346,
+    457
+  ],
+  "draw_order": [
+    "cape_left",
+    "cape_right",
+    "leg_left",
+    "leg_right",
+    "torso",
+    "head",
+    "arm_left",
+    "sword",
+    "arm_right"
+  ],
+  "parts": [
+    {
+      "id": "cape_left",
+      "parent": "torso",
+      "image": "cape_left.png",
+      "origin": [
+        135,
+        224
+      ],
+      "pivot": [
+        290,
+        226
+      ],
+      "local_pivot": [
+        155,
+        2
+      ],
+      "size": [
+        163,
+        477
+      ]
+    },
+    {
+      "id": "cape_right",
+      "parent": "torso",
+      "image": "cape_right.png",
+      "origin": [
+        396,
+        200
+      ],
+      "pivot": [
+        412,
+        221
+      ],
+      "local_pivot": [
+        16,
+        21
+      ],
+      "size": [
+        171,
+        461
+      ]
+    },
+    {
+      "id": "leg_left",
+      "parent": "torso",
+      "image": "leg_left.png",
+      "origin": [
+        215,
+        420
+      ],
+      "pivot": [
+        305,
+        457
+      ],
+      "local_pivot": [
+        90,
+        37
+      ],
+      "size": [
+        129,
+        393
+      ]
+    },
+    {
+      "id": "leg_right",
+      "parent": "torso",
+      "image": "leg_right.png",
+      "origin": [
+        349,
+        423
+      ],
+      "pivot": [
+        370,
+        458
+      ],
+      "local_pivot": [
+        21,
+        35
+      ],
+      "size": [
+        159,
+        418
+      ]
+    },
+    {
+      "id": "torso",
+      "parent": null,
+      "image": "torso.png",
+      "origin": [
+        266,
+        186
+      ],
+      "pivot": [
+        346,
+        457
+      ],
+      "local_pivot": [
+        80,
+        271
+      ],
+      "size": [
+        177,
+        349
+      ]
+    },
+    {
+      "id": "head",
+      "parent": "torso",
+      "image": "head.png",
+      "origin": [
+        297,
+        103
+      ],
+      "pivot": [
+        351,
+        203
+      ],
+      "local_pivot": [
+        54,
+        100
+      ],
+      "size": [
+        110,
+        118
+      ]
+    },
+    {
+      "id": "arm_left",
+      "parent": "torso",
+      "image": "arm_left.png",
+      "origin": [
+        210,
+        242
+      ],
+      "pivot": [
+        277,
+        271
+      ],
+      "local_pivot": [
+        67,
+        29
+      ],
+      "size": [
+        97,
+        240
+      ]
+    },
+    {
+      "id": "sword",
+      "parent": "arm_left",
+      "image": "sword.png",
+      "origin": [
+        101,
+        471
+      ],
+      "pivot": [
+        228,
+        465
+      ],
+      "local_pivot": [
+        127,
+        -6
+      ],
+      "size": [
+        139,
+        355
+      ]
+    },
+    {
+      "id": "arm_right",
+      "parent": "torso",
+      "image": "arm_right.png",
+      "origin": [
+        409,
+        242
+      ],
+      "pivot": [
+        444,
+        276
+      ],
+      "local_pivot": [
+        35,
+        34
+      ],
+      "size": [
+        79,
+        238
+      ]
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "status": "concept art; no new combat balancing",
+  "chapter": "01",
+  "party": [
+    {
+      "id": "apex",
+      "name": "破界者",
+      "role": "魔戰士",
+      "palette": "酒紅、銀灰",
+      "weapon": "長劍",
+      "first_action": "蓄力、轉腰、揮劍、收招",
+      "concept": "concepts/apex.png",
+      "rig_status": "rough parts registered locally"
+    },
+    {
+      "id": "vanguard",
+      "name": "鐵壁騎士",
+      "role": "重盾",
+      "palette": "鋼灰、深藍",
+      "weapon": "巨盾與錘",
+      "first_action": "架盾、承擊、重心回復",
+      "concept": "concepts/vanguard.png",
+      "rig_status": "not separated yet"
+    },
+    {
+      "id": "priest",
+      "name": "聖環神官",
+      "role": "治療與庇護",
+      "palette": "象牙、金色",
+      "weapon": "聖杖",
+      "first_action": "施法、祈禱、治療",
+      "concept": "concepts/priest.png",
+      "rig_status": "not separated yet"
+    },
+    {
+      "id": "ranger",
+      "name": "蒼羽遊俠",
+      "role": "弓術斥候",
+      "palette": "灰綠、皮革",
+      "weapon": "長弓",
+      "first_action": "搭箭、拉弦、放箭",
+      "concept": "concepts/ranger.png",
+      "rig_status": "not separated yet"
+    },
+    {
+      "id": "shadowblade",
+      "name": "影刃",
+      "role": "近戰奇襲",
+      "palette": "墨黑、暗紅",
+      "weapon": "雙刃",
+      "first_action": "蹲伏、瞬步、背刺",
+      "concept": "concepts/shadowblade.png",
+      "rig_status": "not separated yet"
+    },
+    {
+      "id": "arcanist",
+      "name": "星紋術士",
+      "role": "大型術式",
+      "palette": "紫、金",
+      "weapon": "星環杖",
+      "first_action": "構築、蓄力、釋放",
+      "concept": "concepts/arcanist.png",
+      "rig_status": "not separated yet"
+    }
+  ],
+  "boss": {
+    "id": "abyss-dragon",
+    "name": "深淵古龍",
+    "status": "concept; stats and chapter not implemented"
+  }
+}
