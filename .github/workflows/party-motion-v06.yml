@@ -1,0 +1,38 @@
+name: Party motion library v06
+on:
+  push:
+    branches: ['dev/alpha13-party-art']
+    paths: ['.github/workflows/party-motion-v06.yml','art/chapter01/animation/party-rig-v06/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pillow numpy scipy opencv-python-headless numba
+      - run: |
+          echo '53ba757ac2ff6532dc7f74850b0f80acc2bca1844f28c9a0ad61404d38769e29  art/chapter01/animation/party-rig-v06/party-static-reassembled.png' | sha256sum -c -
+          python art/chapter01/animation/party-rig-v03/clean_rig.py --atlas art/chapter01/animation/party-rig-v06/party-static-reassembled.png --out /tmp/parts --frames 1
+          python art/chapter01/animation/party-rig-v06/export_viewer.py /tmp/parts
+          python - <<'PY'
+          from pathlib import Path
+          import json
+          p=Path('art/chapter01/animation/party-rig-v06')
+          report=json.loads((p/'library-report.json').read_text())
+          assert report['tracks']==44 and report['max_displacement']<=6
+          assert report['min_area_ratio']>0
+          (p/'CLAUSUS-motion-lab-v06.html').write_text((p/'viewer-template.html').read_text().replace('__DATA__',(p/'viewer-data.json').read_text()))
+          print('V06_ARCHIVE_REBUILD_OK',report['tracks'],report['total_frames'],report['max_displacement'])
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: party-motion-lab-v06
+          path: |
+            art/chapter01/animation/party-rig-v06/CLAUSUS-motion-lab-v06.html
+            art/chapter01/animation/party-rig-v06/library-report.json

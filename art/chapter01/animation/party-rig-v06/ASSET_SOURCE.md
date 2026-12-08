@@ -1,0 +1,2 @@
+# Static atlas archive
+Exact existing v03 reassembled static model atlas, 1432×1074, 847562 bytes. SHA-256 53ba757ac2ff6532dc7f74850b0f80acc2bca1844f28c9a0ad61404d38769e29. Git blob cfed82063bf73b00e7fd9681dc56da97f3ba4f5c matches local git hash-object. Transfer via reversible base64 text intermediary, no resampling or recompression. This is the palette-quantized static model atlas, not the earlier ten original concept PNGs. The earlier concepts still require transfer. CI reconstructs the interactive motion lab from source; no public site change.
