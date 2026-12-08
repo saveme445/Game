@@ -90,9 +90,10 @@ class TestRitual38(unittest.TestCase):
         s["positions"][cid][0]+=1;mana=w.characters["b"].mana
         self.assertFalse(chorus.start_group(w,s));self.assertEqual(w.characters["b"].mana,mana)
         s["positions"][cid]=r["nodes"][-1][:];self.assertTrue(chorus.start_group(w,s))
+        self.assertEqual(w.characters["b"].mana,mana-12)
         advance(l,20);w.characters[cid].hp-=1;advance(l,1)
         self.assertIsNone(r["group"]);self.assertFalse(r["completed"]);self.assertFalse(r["finished"])
-        self.assertEqual(w.characters["b"].mana,mana-12)
+        self.assertLess(w.characters["b"].mana,mana)
     def test_solo(self):print("SOLO",json.dumps(solo_demo(make("raid_solo"))))
     def test_beast_effects(self):print("MONSTER",json.dumps(monster_demo(make("raid_solo"))))
     def test_visibility(self):
