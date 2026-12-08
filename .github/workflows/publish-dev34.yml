@@ -1,0 +1,51 @@
+name: Publish verified dev34 shadow beam replay
+on:
+  push:
+    branches: ['ops/dev34-shadow-gallery']
+    paths: ['.github/workflows/publish-dev34.yml']
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+      - name: Verify completed source experiment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api "repos/$GITHUB_REPOSITORY/actions/runs/47954064324" | jq -e '.head_sha=="75dd6f98ee11e6b23a18867e1d77d26c5523273e" and .conclusion=="success"'
+      - uses: actions/download-artifact@v4
+        with:
+          name: shadow-beam-gallery
+          run-id: 47954064324
+          github-token: ${{ github.token }}
+          path: gallery/dev34
+      - name: Publish controlled demonstration
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          from pathlib import Path
+          import gzip,json,hashlib
+          for mode in ("a","b"):
+              p=Path(f"gallery/dev34/{mode}.gz")
+              with gzip.open(p,"rb") as f:lines=f.readlines()
+              assert hashlib.sha256(b"".join(lines[1:-1])).hexdigest()==json.loads(lines[-1])["sha256"]
+              assert Path(f"gallery/dev34/{mode}.mp4").stat().st_size>1000
+          p=Path("combat-replay.html")
+          s=p.read_text(encoding="utf-8")
+          block='<section class="wrap" id="dev34-shadow"><h2>dev.34 斷界極光・控制條件實測</h2><p>固定位置注入五次低傷害，實際破隱、300 Tick 遠距蓄勢、六鍵輸入及雷射結算，受擊角色生命100→40，兩個障礙物破壞、660格焦灼。兩段7秒影片是同一場控制測試的個人視角，不是自主AI成功施放。180秒自主對練尚未觸發奧義。</p><div class="grid two">'
+          for mode,name in (("a","狙擊手個人視角"),("b","受擊者個人視角")):
+              block+=f'<article class="card"><h3>{name}</h3><video controls preload="metadata" style="width:100%" poster="gallery/dev34/{mode}.png" src="gallery/dev34/{mode}.mp4"></video><p><a href="gallery/dev34/{mode}.gz" download>回放資料</a> · <a href="gallery/dev34/{mode}.png">截圖</a></p></article>'
+          block+='</div><p><a href="https://github.com/saveme445/Game/actions/runs/47954064324">實測紀錄</a></p></section>'
+          assert 'id="dev34-shadow"' not in s
+          assert "</main>" in s
+          p.write_text(s.replace("</main>",block+"</main>"),encoding="utf-8")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add gallery/dev34 combat-replay.html
+          git commit -m "Publish dev34 controlled full-gate shadow beam evidence"
+          git push origin HEAD:gh-pages
