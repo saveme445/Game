@@ -27,7 +27,7 @@ def action(lab,k):
     if k=="crescent":
         if f["wave"] or sc.busy(s,"a") or c.stamina<14 or c.mana<8:return False
         c.stamina-=14;c.mana-=8;s["ready"]["a"]=t+12
-        facing=s["facing"]["a"][:];f["wave"]={"start":t,"due":t+5,"origin":p[:],"facing":facing,"step":0,"hit":[],"cells":[]}
+        facing=s["facing"]["a"][:];f["wave"]={"start":t,"due":t+5,"origin":p[:],"facing":facing,"step":0,"hit":[],"cells":[],"stopped":[]}
         emit(s,"swing",origin=p[:],facing=facing);return True
     if k=="barrier":
         if f["ward"] or sc.busy(s,"a") or c.mana<18 or c.stamina<8:return False
@@ -91,10 +91,12 @@ def tick(lab):
     cells=[q for q in cells if grid.legal(q,set(),sc.dimensions(s))]
     blocked=sc.terrain(w);live=[]
     for q in cells:
+        lane=(q[0]-x)*(-dy)+(q[1]-y)*dx
+        if lane in row["stopped"]:continue
         if q in blocked:
             result=bt.damage(w,s,"a",q,round(c.effective("STR")*1.8))
             emit(s,"terrain",origin=list(q),result=result)
-            if q in sc.terrain(w):continue
+            if q in sc.terrain(w):row["stopped"].append(lane);continue
         live.append(q)
     row["cells"]=[list(q) for q in live]
     for cid,q in list(s["positions"].items()):
