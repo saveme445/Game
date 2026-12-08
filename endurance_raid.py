@@ -1,0 +1,318 @@
+"""Endurance raid: bounded full battle map, persistent ritual work and physical shields.
+The fixed 100ms engine tick is unchanged. All AI movement and damage are resolved by the engine."""
+from math import sin,cos,pi
+from collections import Counter
+import spatial_combat as sc, arena_grid as grid, battle_terrain as bt
+import eclipse_raid as e, breakthrough_raid as br, raid_arena as raid, beast_magic as bm
+import parallel_magic as magic, species_stats as species
+from game import HOME
+SIZE=(96,64)
+CENTER=(48,32)
+RADIUS=22
+WORK=2000
+NODE_WORK=100
+GUARDS=("a","guard2","guard3","blade1","blade2","ranger2")
+SUPPORT=("ranger1","medic")
+SHELTERS=((12,12),(84,12),(12,52),(84,52))
+# (radius, windup ticks, cooldown ticks, raw damage, mana)
+ATTACKS={"claw":(3,24,95,125,0),"rupture":(4,38,125,155,15),"lance":(1,38,140,175,18),"collapse":(5,48,180,200,22),"cataclysm":(0,100,1800,230,45),"summon":(0,50,700,0,25)}
+NAMES={"claw":"碎骨重爪","rupture":"地脈裂爆","lance":"蝕界光束","collapse":"斷陣坍縮","cataclysm":"全域蝕界天災","summon":"深淵孵化"}
+
+def configure(lab):
+    br.configure(lab);w=lab.w;s=sc.state(w);d=s["twenty"];r=s["raid_ritual"]
+    d.pop("prepared",None);d["wards"]={};d["ward_pool_members"]=[];d["ward_spent"]=0
+    d["endurance"]=True;d["home"]=[4,32];d["shield"]={cid:{"durability":1800,"max":1800,"until":0,"facing":[1,0]} for cid in GUARDS}
+    d["global_casts"]=0;d["next_global"]=0;d["next_attack"]=50;d["next_summon"]=2600
+    d["supplies"]={cid:8 for cid in d["party"]};d["rest_until"]={};d["retreat"]=False
+    d["preparation"]={"charged_crystals":36,"energy_per_crystal":250,"materials":72,"physical_shields":6,"shield_durability":10800,"medical_kits":160}
+    s["arena_size"]=list(SIZE);s["arena_terrain"]=[];s["terrain_features"]=[];s["terrain_objects"]={};s["terrain_delta"]={};s["terrain_debris"]={};bt.invalidate(s)
+    # Grounded shelter rocks; a shelter is terrain cover, never a magic barrier.
+    for x,y in SHELTERS:
+        for dx,dy in ((-3,0),(3,0),(0,-3),(0,3)):
+            s["arena_terrain"].append([x+dx,y+dy])
+    bt.setup(s);s["terrain_features"]=[];bt.invalidate(s)
+    r.update(center=list(CENTER),nodes=[[CENTER[0]+round(RADIUS*sin(2*pi*i/12)),CENTER[1]-round(RADIUS*cos(2*pi*i/12))] for i in range(12)],radius=RADIUS,prepared=False,mode="endurance",group=None,finished=False,completed={},channels={},energy={},pulses=0,focus=None,work=0,node_work=[0]*12,paid=False,charge=0,paused=False,contributors={},crystals={cid:3 for cid in r["participants"]},materials={cid:6 for cid in r["participants"]})
+    b=w.characters[e.BOSS];b.hp=b.max_hp;s["positions"][e.BOSS]=list(CENTER)
+    for i,cid in enumerate(r["participants"]):
+        c=w.characters[cid];c.name="術士 "+str(i+1)
+        c.attributes.update(CON=70,END=75,AGI=80,SPD=85,REF=75,MANA_REC=95,MANA_OUT=95,MANA_CTL=95)
+        __import__("combat_stats").enable(c);c.stamina=c.max_stamina;c.mana=c.attributes["MANA_CAP"]
+        p=r["nodes"][i];s["positions"][cid]=[p[0]+(1 if p[0]>=CENTER[0] else -1),p[1]]
+        magic.init(s)["known"][cid]=[k for k in magic.init(s)["known"][cid] if k not in ("ward","counter_shell")]
+    for i,cid in enumerate(GUARDS):
+        c=w.characters[cid];c.name="重盾騎士 "+str(i+1);__import__("lab_builds").apply(c,__import__("lab_builds").PRESETS["vanguard"])
+        __import__("lab_builds").kit(w,s,cid,"short_sword");lab.duel["builds"][cid]="vanguard"
+        angle=2*pi*i/len(GUARDS);s["positions"][cid]=[CENTER[0]+round(17*sin(angle)),CENTER[1]-round(17*cos(angle))]
+        magic.init(s)["known"][cid]=[]
+    s["positions"]["ranger1"]=[34,31];s["positions"]["medic"]=[30,33]
+    w.sync();sc.ensure(w);lab.pov=False;lab.observer="duel"
+    return lab
+
+def visible(w,s,cid,q):
+    return bt.actor_visible(w,s,cid,q)
+def blocked(w,s,cid):
+    return sc.terrain(w)|{tuple(p) for k,p in s["positions"].items() if k!=cid}
+def go(w,s,cid,q,sprint=False):
+    p=s["positions"][cid];b=blocked(w,s,cid);q=tuple(q)
+    if tuple(p)==q:return False
+    n=q if grid.distance(p,q)==1 and grid.legal(q,b,SIZE) else grid.step(p,q,b,SIZE,limit=512)
+    return tuple(p)!=n and sc.move(w,cid,n[0]-p[0],n[1]-p[1],sprint=sprint)
+def shelter(p):
+    return any(grid.distance(p,q)<=4 for q in SHELTERS)
+def cells(w,s,kind,origin,target):
+    if kind=="cataclysm":
+        return {(x,y) for x in range(SIZE[0]) for y in range(SIZE[1]) if not shelter((x,y))}-sc.terrain(w)
+    if kind=="summon":return set()
+    if kind=="lance":
+        return {q for p in bt.line(origin,target) for q in raid.disk(s,p,1)}-sc.terrain(w)
+    return raid.disk(s,target,ATTACKS[kind][0])-sc.terrain(w)
+
+def cast(w,s,kind,target):
+    d=s["twenty"];b=w.characters[e.BOSS];t=s["tick"];p=s["positions"][e.BOSS]
+    if kind not in ATTACKS or d["zones"] or b.hp<=0 or t<d["ready"].get(kind,0):return False
+    radius,wind,cd,raw,mana=ATTACKS[kind]
+    if b.mana<mana or b.stamina<8:return False
+    if kind=="cataclysm" and (d["global_casts"]>=3 or t<d["next_global"]):return False
+    if kind not in ("cataclysm","summon") and (grid.distance(p,target)>40 or not visible(w,s,e.BOSS,target)):return False
+    if kind=="summon" and d["summons"]>=3:return False
+    b.mana-=mana;b.stamina-=8
+    if kind=="cataclysm":d["global_casts"]+=1;d["next_global"]=t+1800
+    # Telegraph is frozen at start; no homing during the windup.
+    d["zones"]=[{"actor":e.BOSS,"kind":kind,"label":NAMES[kind],"origin":p[:],"center":list(target),"start":t,"due":t+wind,"cells":[list(q) for q in sorted(cells(w,s,kind,p,target))],"damage":round(raw*(1+.10*(d["phase"]-1))),"hp":b.hp}]
+    d["ready"][kind]=t+cd;d["next_attack"]=t+wind+65
+    s["ready"][e.BOSS]=t+wind+4;d["events"][kind+"_start"]+=1
+    return True
+
+def brace(w,s,cid,origin):
+    d=s["twenty"];row=d["shield"].get(cid);c=w.characters[cid];p=s["positions"].get(cid)
+    if not row or not p or c.hp<=0 or row["durability"]<=0 or c.stamina<4 or s["tick"]<s["stagger"].get(cid,0):return False
+    facing=sc.direction_to(p,origin)
+    if tuple(facing) not in grid.DIRS:return False
+    sc.aim(w,cid,facing);row.update(until=s["tick"]+12,facing=list(facing));s["guard"][cid]=s["tick"]+12
+    c.stamina-=2;return True
+
+def protector(w,s,victim,origin):
+    d=s["twenty"];p=s["positions"].get(victim)
+    if not p:return None
+    for cid,row in d["shield"].items():
+        q=s["positions"].get(cid)
+        if cid==victim or not q or w.characters[cid].hp<=0 or row["until"]<=s["tick"] or row["durability"]<=0 or w.characters[cid].stamina<6:continue
+        if grid.distance(p,q)>2 or grid.distance(q,origin)>=grid.distance(p,origin):continue
+        fx,fy=row["facing"];dx,dy=origin[0]-q[0],origin[1]-q[1]
+        if fx*dx+fy*dy<=0:continue
+        # Protected ally must actually be behind the shield, not next to its front.
+        ax,ay=p[0]-q[0],p[1]-q[1]
+        if ax*fx+ay*fy>=0 or abs(ax*fy-ay*fx)>1:continue
+        return cid
+    return None
+
+def hit(w,s,attacker,victim,raw,origin,allow_cover=True):
+    d=s["twenty"];guard=protector(w,s,victim,origin) if allow_cover and victim in s["raid_ritual"]["participants"] else None
+    if guard:
+        row=d["shield"][guard];c=w.characters[guard]
+        # No extra HP layer: the knight receives real damage, stamina expenditure and wear.
+        wear=min(row["durability"],max(1,round(raw*.35)));row["durability"]-=wear;c.stamina-=6
+        sc.human_hit(w,s,attacker,guard,"normal",1,direct_damage=round(raw*.60))
+        d["events"]["shield_intercept"]+=1;d["events"]["shield_wear"]+=wear
+        sc.flash(s,guard,"重盾掩護")
+        return False
+    row=d["shield"].get(victim)
+    if row and row["until"]>s["tick"] and row["durability"]>0 and w.characters[victim].stamina>=6:
+        q=s["positions"][victim];fx,fy=row["facing"]
+        if fx*(origin[0]-q[0])+fy*(origin[1]-q[1])>0:
+            wear=min(row["durability"],max(1,round(raw*.35)));row["durability"]-=wear;w.characters[victim].stamina-=6;raw=round(raw*.6);d["events"]["shield_self"]+=1
+    before=w.characters[victim].hp;sc.human_hit(w,s,attacker,victim,"normal",1,direct_damage=raw)
+    return w.characters[victim].hp<before
+
+def escape(w,s,cid,danger,origin):
+    p=s["positions"][cid];b=blocked(w,s,cid)
+    if tuple(p) not in danger:return False
+    # Local search of legal exit, not nearest arbitrary safe tile in the entire world.
+    from collections import deque
+    queue=deque([(tuple(p),None)]);seen={tuple(p)}
+    while queue and len(seen)<1200:
+        q,first=queue.popleft()
+        if q not in danger and first:
+            return sc.move(w,cid,first[0]-p[0],first[1]-p[1],sprint=True)
+        for dx,dy in grid.DIRS:
+            n=(q[0]+dx,q[1]+dy)
+            if n not in seen and grid.legal(n,b,SIZE):seen.add(n);queue.append((n,first or n))
+    return False
+
+def pay(w,s,cid):
+    r=s["raid_ritual"];c=w.characters[cid]
+    if cid in r["contributors"]:return True
+    if c.mana<60 or c.stamina<30 or r["materials"].get(cid,0)<6:return False
+    c.mana-=60;c.stamina-=30;r["materials"][cid]-=6;r["contributors"][cid]=True
+    return True
+
+def ritual(w,s):
+    d=s["twenty"];r=s["raid_ritual"];t=s["tick"]
+    if r["finished"]:return
+    if t>=r["release_until"]:r["released_cells"]=[]
+    old=set(r["channels"]);active={}
+    for i,cid in enumerate(r["participants"]):
+        c=w.characters[cid]
+        if c.hp<=0 or s["positions"].get(cid)!=r["nodes"][i] or t<s["stagger"].get(cid,0) or bm.active(s,cid,"silence") or cid in magic.init(s)["casting"] or c.stamina<1:continue
+        if not pay(w,s,cid):continue
+        active[cid]={"actor":cid,"slot":i,"tile":r["nodes"][i],"start":t-r["node_work"][i],"due":t-r["node_work"][i]+NODE_WORK,"hp":c.hp}
+        r["node_work"][i]=min(NODE_WORK,r["node_work"][i]+1)
+        if r["node_work"][i]>=NODE_WORK:r["completed"][i]=t
+    departed=old-set(active)
+    if departed:d["events"]["ritual_interruptions"]+=len(departed)
+    if set(active)-old and r["work"]>0:d["events"]["ritual_resumes"]+=len(set(active)-old)
+    r["channels"]=active
+    full=len(active)==12 and len(r["completed"])==12
+    if not full:
+        if r["group"] is not None:d["events"]["core_pauses"]+=1
+        r["group"]=None;r["paused"]=r["work"]>0
+        return
+    if r["group"] is None:d["events"]["core_starts"]+=1
+    r["paused"]=False;r["work"]+=1;r["group"]={"start":t-r["work"],"anchors_due":t-r["work"],"due":t+(WORK-r["work"])}
+    for ch in active.values():ch["phase"]="core"
+    # Every 5 seconds of active casting consumes additional personal mana.
+    if r["work"]%50==0:
+        for cid in active:
+            c=w.characters[cid]
+            if c.mana>=1:c.mana-=1
+            else:r["work"]-=1;r["group"]=None;r["paused"]=True;return
+    if r["work"]<WORK:return
+    boss=s["positions"].get(e.BOSS)
+    if not boss or grid.distance(boss,CENTER)>42 or sum(visible(w,s,cid,boss) for cid in active)<2:
+        r["work"]=WORK-1;r["paused"]=True;return
+    # Three stored 3000-unit pulses, 200s of actual simultaneous construction each.
+    # Each has a real 2-second warning, no forced HP transition.
+    if r["focus"] is None:r["focus"]=boss[:];r["focus_due"]=t+20;return
+    if t<r["focus_due"]:return
+    footprint=raid.disk(s,r["focus"],7)-sc.terrain(w)
+    raw=round(250*18*sum((.5+.5*w.characters[cid].effective("MANA_OUT")/100)*(.5+.5*w.characters[cid].effective("MANA_CTL")/100) for cid in active))
+    before=w.characters[e.BOSS].hp
+    for cid,p in list(s["positions"].items()):
+        if cid not in active and w.characters[cid].hp>0 and tuple(p) in footprint:
+            sc.human_hit(w,s,r["participants"][0],cid,"normal",1,direct_damage=raw)
+    d["pulse_damage"].append(before-w.characters[e.BOSS].hp);d["charge_spent"]+=3000
+    for cid in active:r["crystals"][cid]-=1
+    r["pulses"]+=1;r["work"]=0;r["group"]=None;r["focus"]=None;r["released_cells"]=[list(q) for q in sorted(footprint)];r["release_until"]=t+30
+    d["exposure_until"]=t+200;s["raid"]["events"]["ritual_release"]+=1
+    if r["pulses"]>=3 or w.characters[e.BOSS].hp<=0:r["finished"]=True;r["channels"]={}
+
+def boss_ai(lab):
+    w=lab.w;s=sc.state(w);d=s["twenty"];t=s["tick"];p=s["positions"][e.BOSS];b=w.characters[e.BOSS]
+    if d["zones"]:return
+    enemies=[cid for cid in d["party"] if cid in s["positions"] and w.characters[cid].hp>0 and visible(w,s,e.BOSS,s["positions"][cid])]
+    if not enemies:return
+    if t>=d["next_attack"]:
+        # Prefer visible spellcasters, but not private HP or future actions.
+        target=min(enemies,key=lambda cid:grid.distance(p,s["positions"][cid])-6*(cid in s["raid_ritual"]["channels"]))
+        q=s["positions"][target]
+        if d["global_casts"]<3 and t>=d["next_global"] and d["phase"]>=d["global_casts"]+2 and cast(w,s,"cataclysm",p):return
+        if t>=d["next_summon"] and d["summons"]<2 and cast(w,s,"summon",p):d["next_summon"]=t+2600;return
+        choices=("collapse","lance","rupture","claw") if d["phase"]>=2 else ("rupture","lance","claw")
+        # Rotate attacks by use count; each has a real cooldown.
+        for kind in sorted(choices,key=lambda k:d["events"][k+"_start"]):
+            if kind=="claw" and grid.distance(p,q)>5:continue
+            if cast(w,s,kind,q):return
+    if t%10==0:
+        # Territorial boss paces in central combat area; can close on a visible target.
+        target=min(enemies,key=lambda cid:grid.distance(p,s["positions"][cid]))
+        q=s["positions"][target]
+        if grid.distance(p,q)>7 and grid.distance(p,CENTER)<13:go(w,s,e.BOSS,q)
+        elif grid.distance(p,CENTER)>=13:go(w,s,e.BOSS,CENTER)
+
+def resolve(lab):
+    w=lab.w;s=sc.state(w);d=s["twenty"];t=s["tick"]
+    if not d["zones"]:return
+    z=d["zones"][0]
+    if w.characters[e.BOSS].hp<=0 or z["hp"]-w.characters[e.BOSS].hp>=400:
+        d["zones"]=[];d["events"]["cast_interrupted"]+=1;return
+    if t<z["due"]:return
+    d["zones"]=[]
+    if z["kind"]=="summon":
+        e.spawn(lab)
+    else:
+        footprint=set(map(tuple,z["cells"]))
+        for cid,p in list(s["positions"].items()):
+            if cid==e.BOSS or w.characters[cid].hp<=0 or tuple(p) not in footprint or s["dodge"].get(cid,0)>t:continue
+            if hit(w,s,e.BOSS,cid,z["damage"],z["origin"]):
+                d["events"][z["kind"]+"_hit"]+=1
+                if z["kind"]=="collapse" and w.characters[cid].hp>0:bm.apply_status(s,cid,"silence",e.BOSS)
+        sc.presentation.emit(s,"monster_magic",e.BOSS,origin=z["origin"],cells=z["cells"],name=z["label"],spell=z["kind"])
+    d["events"][z["kind"]+"_release"]+=1
+
+def hero_ai(lab,cid,danger,z):
+    w=lab.w;s=sc.state(w);d=s["twenty"];r=s["raid_ritual"];t=s["tick"];c=w.characters[cid];p=s["positions"][cid];b=s["positions"][e.BOSS]
+    if d["retreat"] or c.hp<.14*c.max_hp:
+        go(w,s,cid,d["home"],True);return
+    if r["focus"] and grid.distance(p,r["focus"])<=8 and cid not in r["participants"]:
+        escape(w,s,cid,raid.disk(s,r["focus"],8),r["focus"]);return
+    if z and tuple(p) in danger:
+        # Shield knights try to physically interpose during localized attacks.
+        if cid in GUARDS and z["kind"]!="cataclysm":
+            threatened=[x for x in r["participants"] if x in s["positions"] and tuple(s["positions"][x]) in danger and grid.distance(p,s["positions"][x])<=6]
+            if threatened:
+                victim=min(threatened,key=lambda x:grid.distance(p,s["positions"][x]));q=s["positions"][victim];f=sc.direction_to(q,z["origin"]);target=(q[0]+f[0],q[1]+f[1])
+                if tuple(p)==target:brace(w,s,cid,z["origin"]);return
+                if z["due"]-t>=8 and grid.legal(target,blocked(w,s,cid),SIZE):go(w,s,cid,target,True);return
+        if cid in r["participants"] and protector(w,s,cid,z["origin"]):return
+        if z["kind"]=="cataclysm":
+            q=min(SHELTERS,key=lambda q:grid.distance(p,q));go(w,s,cid,q,True)
+        else:escape(w,s,cid,danger,z["origin"])
+        return
+    if c.hp<.8*c.max_hp and d["supplies"].get(cid,0)>0:
+        attempt=d["rest_until"].get(cid)
+        if attempt is None:
+            d["rest_until"][cid]={"due":t+30,"hp":c.hp,"p":p[:]};return
+        if p!=attempt["p"] or c.hp<attempt["hp"]:d["rest_until"].pop(cid,None);return
+        if t>=attempt["due"]:
+            d["supplies"][cid]-=1;c.hp=min(c.max_hp,c.hp+round(c.max_hp*.35));d["rest_until"].pop(cid,None);d["events"]["medical_kits"]+=1
+        return
+    if cid in r["participants"] and not r["finished"]:
+        q=r["nodes"][r["participants"].index(cid)]
+        if p!=q:go(w,s,cid,q)
+        return
+    if cid in GUARDS:
+        # Patrol between a nearby mage and boss, with a tangible front-facing shield.
+        assigned=[x for i,x in enumerate(r["participants"]) if GUARDS[i%len(GUARDS)]==cid and x in s["positions"]]
+        if assigned and not r["finished"]:
+            target=min(assigned,key=lambda x:grid.distance(s["positions"][x],b));q=s["positions"][target];f=sc.direction_to(q,b);dest=(q[0]+f[0],q[1]+f[1])
+            if grid.distance(p,dest)>0:go(w,s,cid,dest)
+            elif t%10==0:brace(w,s,cid,b)
+            return
+    # Actual modest physical attack using the ordinary spatial engine.
+    if grid.distance(p,b)<=2 and (p[0]==b[0] or p[1]==b[1]):
+        if not sc.busy(s,cid):sc.aim(w,cid,sc.direction_to(p,b));sc.submit(w,cid,"hunt_strike")
+    elif grid.distance(p,b)>2:go(w,s,cid,b)
+
+def add_ai(lab,cid):
+    w=lab.w;s=sc.state(w);d=s["twenty"];p=s["positions"][cid]
+    enemies=[x for x in d["party"] if x in s["positions"] and w.characters[x].hp>0 and visible(w,s,cid,s["positions"][x])]
+    if not enemies:return
+    target=min(enemies,key=lambda x:grid.distance(p,s["positions"][x]));q=s["positions"][target]
+    if grid.distance(p,q)<=2 and (p[0]==q[0] or p[1]==q[1]) and not sc.busy(s,cid):
+        __import__("mixed_arena").species_attack(w,s,cid,{"direction":list(sc.direction_to(p,q)),"distance":grid.distance(p,q)})
+    elif grid.distance(p,q)>1:go(w,s,cid,q)
+
+def step(lab):
+    w=lab.w;s=sc.state(w);d=s["twenty"];r=s["raid_ritual"];t=s["tick"]
+    if d["outcome"]!="ongoing":return
+    if w.characters[e.BOSS].hp<=0:d["outcome"]="win";return
+    e.phase(w,s)
+    living=[cid for cid in d["party"] if cid in s["positions"] and w.characters[cid].hp>0]
+    if not living:d["outcome"]="retreat" if d["escaped"] else "loss";return
+    if len(living)<=10:d["retreat"]=True
+    boss_ai(lab)
+    z=d["zones"][0] if d["zones"] else None;danger=set(map(tuple,z["cells"])) if z else set()
+    if t%2==0:
+        for cid in living:hero_ai(lab,cid,danger,z)
+        for cid in list(s["positions"]):
+            if cid not in d["party"] and cid!=e.BOSS and w.characters[cid].hp>0:add_ai(lab,cid)
+    sc.tick(w,None);resolve(lab);ritual(w,s)
+    for cid in living:
+        if cid in s["positions"] and w.characters[cid].hp>0 and grid.distance(s["positions"][cid],d["home"])<=2 and (d["retreat"] or w.characters[cid].hp<.14*w.characters[cid].max_hp):
+            d["escaped"].append(cid);w.characters[cid].location=HOME;s["positions"].pop(cid,None)
+    if w.characters[e.BOSS].hp<=0:e.phase(w,s);d["outcome"]="win"
+    lab.observer_note="耐久討伐｜"+str(s["tick"]//10)+"秒｜核心 "+str(round(r["work"]*100/WORK))+"%｜脈衝 "+str(r["pulses"])+"/3"
+
+def view(w,s):
+    d=s["twenty"];r=s["raid_ritual"]
+    return {"size":list(SIZE),"shelters":[list(q) for q in SHELTERS],"work":r["work"],"work_max":WORK,"node_work":r["node_work"],"node_max":NODE_WORK,"paused":r["paused"],"shields":d["shield"],"global_casts":d["global_casts"],"global_max":3,"events":dict(d["events"]),"pulses":r["pulses"],"seconds":s["tick"]/10,"supplies":sum(d["supplies"].values()),"party":d["party"]}
