@@ -1,0 +1,22 @@
+{
+  "fps": 60,
+  "frames": 445,
+  "duration": 7.416666666666667,
+  "max_native_px_per_frame": 5.814961741166611,
+  "limit_native_px": 6,
+  "by_role": {
+    "apex": 5.814961741166611,
+    "vanguard": 5.583429520130997,
+    "priest": 1.9725868299347387,
+    "ranger": 5.813241223463202,
+    "shadowblade": 5.8146519622612685,
+    "arcanist": 2.0615246469911797
+  },
+  "max_bow_string_contact_error_px": 0,
+  "max_ik_target_clamp_px": 7.944109290391274e-15,
+  "method": "shared time retiming, layer corners, body lattice knots, equipment vertices; no discontinuous respawn",
+  "width": 1440,
+  "height": 1000,
+  "full_decode_passed": true,
+  "asset_status": "local static atlas and parts, not fully uploaded"
+}
