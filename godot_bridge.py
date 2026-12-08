@@ -69,6 +69,9 @@ class Lab:
             __import__("open_survival").configure(self,self.seed,scenario.endswith("_ai"),role,attrs)
             if "species" in scenario:__import__("species_stats").wilderness(self);self.scenario=scenario
             return True
+        if scenario.startswith("raid_world_"):
+            if not self.enter("raid_twenty"):return False
+            __import__("world_raid").configure(self,scenario.removeprefix("raid_world_"));self.scenario=scenario;return True
         if scenario=="raid_endurance":
             if not self.enter("raid_twenty"):return False
             __import__("endurance_raid").configure(self);self.scenario=scenario;return True
