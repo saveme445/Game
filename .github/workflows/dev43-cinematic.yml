@@ -1,0 +1,105 @@
+name: Dev43 cinematic raid film
+on:
+  push:
+    branches: ['dev/alpha11-cinematic-replay']
+    paths: ['.github/workflows/dev43-cinematic.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest -v
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python cinematic_capture.py --out evidence --roster shield --seed 42
+      - run: |
+          python - <<'PY'
+          from cinematic_capture import load
+          from pathlib import Path
+          h,f,z=load(Path('evidence/combat-10hz.jsonl.gz'))
+          assert f[-1]['outcome']=='win' and f[-1]['boss_hp']==0
+          assert len(f)==f[-1]['tick']+1 and h['tick_hz']==10
+          assert 600<=f[-1]['tick']/10<=1800
+          print('CONTIGUOUS_10HZ_OK',len(f),len(z),f[-1]['tick'])
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dev43-telemetry
+          path: evidence/
+  render:
+    needs: [capture]
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: dev43-telemetry
+          path: evidence
+      - run: |
+          python prepare_fonts.py
+          python -m pip install pillow numpy imageio-ffmpeg
+      - run: python cinematic_render.py --source evidence/combat-10hz.jsonl.gz --out film
+      - run: |
+          ffprobe -v error -show_streams -show_format -of json film/cinematic.mp4 > film/probe.json
+          python - <<'PY'
+          import json,pathlib
+          p=json.loads(pathlib.Path('film/probe.json').read_text())
+          v=next(s for s in p['streams'] if s['codec_type']=='video')
+          assert (v['width'],v['height'])==(1920,1080)
+          assert v['avg_frame_rate']=='60/1'
+          assert any(s['codec_type']=='audio' for s in p['streams'])
+          assert 20<float(p['format']['duration'])<180
+          print('FILM_PROBE_OK',v['width'],v['height'],v['avg_frame_rate'],p['format']['duration'])
+          PY
+          rm film/sound.wav
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dev43-cinematic
+          path: film/
+  publish:
+    needs: [regression,render]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+      - uses: actions/download-artifact@v4
+        with:
+          name: dev43-cinematic
+          path: /tmp/film
+      - run: |
+          set -euo pipefail
+          mkdir -p gallery/dev43
+          cp /tmp/film/{cinematic.mp4,poster.png,film.json,probe.json} gallery/dev43/
+          python - <<'PY'
+          import pathlib,json,re,os
+          p=pathlib.Path('combat-replay.html');s=p.read_text()
+          r=json.loads(pathlib.Path('gallery/dev43/film.json').read_text())
+          section=f'<section class="wrap" id="dev43-cinematic"><h2>dev.43｜電影化觀戰：蝕界古龍討伐紀實</h2><p>原生1080p・60 FPS・事件音效・真實10 Hz引擎資料。後期位置插值、獨立特效及節奏調整，並非即時遊戲畫質。完整戰場與世界總覽；影片長 {r["duration"]:.1f} 秒，實戰 {r["simulation_seconds"]:.1f} 秒，生還 {r["alive"]}/20。</p><article class="card"><video controls preload="metadata" poster="gallery/dev43/poster.png" style="width:100%" src="gallery/dev43/cinematic.mp4"></video><p><a href="gallery/dev43/film.json">時間線與實際事件</a> · <a href="gallery/dev43/probe.json">影片規格</a> · <a href="https://github.com/saveme445/Game/actions/runs/{os.environ["GITHUB_RUN_ID"]}">完整測試與原始紀錄</a></p></article></section>'
+          s=re.sub(r'<section class="wrap" id="dev43-cinematic">.*?</section>','',s,flags=re.S)
+          s=s.replace('<section class="wrap" id="combat-demo">',section+'<section class="wrap" id="combat-demo">',1)
+          p.write_text(s)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add gallery/dev43 combat-replay.html
+          git commit -m "Publish verified dev43 cinematic raid film"
+          git push origin gh-pages
