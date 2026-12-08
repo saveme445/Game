@@ -182,7 +182,7 @@ def resolve_ritual(w,s):
 
 def ritual_view(s):
     r=s["raid_ritual"]
-    return {"center":r["center"],"nodes":r["nodes"],"completed":sorted(r["completed"]),"finished":r["finished"],"released_cells":r["released_cells"],"channels":list(r["channels"].values()),"mode":r.get("mode","sequential"),"group":r.get("group"),"participants":r.get("participants",["b","c"]),"failed_at":r.get("failed_at",-1000),"radius":r.get("radius",15),"pulses":r.get("pulses",0),"focus":r.get("focus")}
+    return {"center":r["center"],"nodes":r["nodes"],"completed":sorted(r["completed"]),"finished":r["finished"],"released_cells":r["released_cells"],"channels":list(r["channels"].values()),"mode":r.get("mode","sequential"),"group":r.get("group"),"participants":r.get("participants",["b","c"]),"failed_at":r.get("failed_at",-1000),"radius":r.get("radius",15),"pulses":r.get("pulses",0),"focus":r.get("focus"),"work":r.get("work",0),"node_work":r.get("node_work",[]),"paused":r.get("paused",False)}
 
 def spawn(w,s,lab):
     p=s["positions"][BOSS];blocked=sc.terrain(w)|{tuple(q) for q in s["positions"].values()}
