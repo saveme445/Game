@@ -23,7 +23,8 @@ def options(w,s,cid,spell,mode="normal",size=1):
         c=w.characters[cid]
         if c.effective("MANA_CTL")<(70 if size==9 else 50):return None
         spec=dict(base);spec["ticks"]+=18 if size==9 else 8
-        if s.get("long_magic"):spec["ticks"]*=5;spec["focus"]+=14 if size==9 else 8;spec["mana"]+=16 if size==9 else 8
+        if s.get("long_magic"):spec["ticks"]*=5
+        spec["focus"]+=14 if size==9 else 8;spec["mana"]+=16 if size==9 else 8
         return dict(spec,mode=mode,size=size,area=True)
     if spell not in m.composition.RECIPES or size==9:return None
     v=m.variant(s,cid,spell)
