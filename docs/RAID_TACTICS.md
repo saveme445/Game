@@ -1,0 +1,11 @@
+# dev.36 raid candidate (2026-12-08)
+
+Source candidate based on dev.35 attribute-scout (eb60dbd); no release validation claimed.
+
+- 3V1 experimental scene: heavy warrior and two ritual mages vs Rift Warden (500 HP, 5× ordinary 100 HP reference, maxed physical/sensory aptitudes within 0–100; not 5× every stat). Summons two finite adds after 80% HP or 120 ticks; short claw, point blast, nova, traps and ward use resource/cooldown checks.
+- Team membership governs targeting, never collision immunity. Existing 19-body adapter now groups selected pack species; different species can fight each other. Raid area impacts use the authoritative human-body adapter, including allies. Not yet a native multi-beast lifecycle.
+- Twelve-node, 15-cell radius ritual with two separately paid channels, six ticks per node and 15 ticks finalization. HP loss or relocation breaks pending work without refund. Actual affected disk is emitted to the replay and applies damage. Allies can be hurt. Both autonomous and explicitly controlled fixture evidence must be distinguished.
+- Attribute editor accepts 0–100. Base HP = round(25+300*(.75 CON/100+.25 END/100)^2), ordinary 100, endpoints 25/325; heavy warrior CON95 END90 AGI15 SPD20 REF35, ~289 HP. Attack, armor mitigation and mobility use wider curves; first chapter legacy HP unchanged.
+- Existing 1V1 preserved as a mode, but new shared lab stat balance must be regressed. All 43 attributes remain conceptually distinct; social/cognitive/learning dimensions not given fabricated direct combat bonuses.
+- Acceptance: controlled endpoint, summon, monster-friendly-fire, ritual real damage and replay integrity checks; 8 solo roles ×3 seeds plus 3 party encounters; wins/losses/timeouts reported, not merged. No claim that all existing AI cannot win until tested. Current tests use utility role policy, not every historical policy. Record render artifact only after source checks.
+- Known limitations: 10 Hz, fixed boss skill catalog and controlled clearing, no native summon animation, no formal proof of 5× combat power, ritual can fail under pressure, no player-driven raid yet, no verified Windows package or published new video. Preserve public installer/manifest until full gate.
