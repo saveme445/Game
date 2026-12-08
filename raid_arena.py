@@ -152,11 +152,13 @@ def channel(w,s,cid,slot):
         mana,stamina,material=(24,16,4) if final else (8,7,2)
     if c.mana<mana or c.stamina<stamina or r["materials"][cid]<material:return False
     c.mana-=mana;c.stamina-=stamina;r["materials"][cid]-=material
-    r["channels"][cid]={"slot":slot,"tile":list(p),"due":t+((150 if final else 40) if s["raid"].get("long") else (15 if final else 6)),"hp":c.hp}
+    r["channels"][cid]={"actor":cid,"start":t,"slot":slot,"tile":list(p),"due":t+((150 if final else 40) if s["raid"].get("long") else (15 if final else 6)),"hp":c.hp}
     return True
 
 def resolve_ritual(w,s):
     r=s["raid_ritual"];t=s["tick"]
+    if r.get("mode")=="chorus":
+        __import__("ritual_chorus").tick(w,s);return
     for cid,ch in list(r["channels"].items()):
         c=w.characters[cid];slot=ch["slot"]
         if c.hp<=0 or c.hp<ch["hp"] or s["positions"].get(cid)!=ch["tile"] or tuple(ch["tile"]) in sc.terrain(w):
@@ -180,7 +182,7 @@ def resolve_ritual(w,s):
 
 def ritual_view(s):
     r=s["raid_ritual"]
-    return {"center":r["center"],"nodes":r["nodes"],"completed":sorted(r["completed"]),"finished":r["finished"],"released_cells":r["released_cells"],"channels":list(r["channels"].values())}
+    return {"center":r["center"],"nodes":r["nodes"],"completed":sorted(r["completed"]),"finished":r["finished"],"released_cells":r["released_cells"],"channels":list(r["channels"].values()),"mode":r.get("mode","sequential"),"group":r.get("group"),"participants":r.get("participants",["b","c"]),"failed_at":r.get("failed_at",-1000)}
 
 def spawn(w,s,lab):
     p=s["positions"][BOSS];blocked=sc.terrain(w)|{tuple(q) for q in s["positions"].values()}
@@ -189,6 +191,7 @@ def spawn(w,s,lab):
         if s["raid"].get("long"):c.combat_hp_cap=1000
         c.hp=c.max_hp;c.stamina=c.max_stamina
         c.name="裂域獵獸 "+str(i+1)
+        if s.get("beast_magic_enabled"):__import__("beast_magic").equip(w,s,cid)
         q=grid.near((p[0]+2,p[1]+(-2 if i==0 else 2)),blocked,sc.dimensions(s));blocked.add(tuple(q))
         s["positions"][cid]=list(q);s["facing"][cid]=[1,0];s["teams"][cid]=s["teams"][BOSS];s["multi_species"][cid]="stalker"
         lab.duel["builds"][cid]="monster";lab.duel["policies"][cid]="species_adapter"
@@ -245,18 +248,20 @@ def resolve_zones(w,s):
 
 def step(lab):
     w=lab.w;s=sc.state(w);t=s["tick"]
-    if w.characters[BOSS].hp<=0 or not any(w.characters[x].hp>0 for x in HEROES):return
+    ritual=s["raid_ritual"];party=set(HEROES)|set(ritual.get("participants",[]))
+    if w.characters[BOSS].hp<=0 or not any(w.characters[x].hp>0 and x in s["positions"] for x in party):return
     living=[cid for cid in s["positions"] if w.characters[cid].hp>0]
     plans={}
     for cid in living:
         v=duel.view(lab,cid);v["hp"]=100*v["hp"]/v.get("max_hp",100)
-        plans[cid],lab.duel["notes"][cid]=(boss_plan(v,s) if cid==BOSS else ritual_plan(lab,cid,v) if cid in ("b","c") else mixed.plan(lab,cid,v))
+        plans[cid],lab.duel["notes"][cid]=((__import__("beast_magic").plan(w,s,cid,v) or boss_plan(v,s)) if cid==BOSS else __import__("ritual_chorus").plan(lab,cid,v) if cid in ritual.get("participants",[]) else ritual_plan(lab,cid,v) if cid in ("b","c") else mixed.plan(lab,cid,v))
     for cid in sorted(living,reverse=bool(t%2)):
         for lane in ("operation","magic","combat"):
             for a in plans[cid][lane]:
                 action=a["action"]
-                ok=(boss_action(lab,a) if cid==BOSS and action.startswith("raid_") else support(w,s,cid,a["target"]) if action=="raid_support" else channel(w,s,cid,a["slot"]) if action=="ritual_node" else mixed.species_attack(w,s,cid,a) if action=="species_attack" else duel.dispatch(lab,cid,a))
+                ok=(__import__("beast_magic").start(w,s,cid,a["skill"],a["tile"]) if action=="beast_magic" else boss_action(lab,a) if cid==BOSS and action.startswith("raid_") else support(w,s,cid,a["target"]) if action=="raid_support" else channel(w,s,cid,a["slot"]) if action=="ritual_node" else mixed.species_attack(w,s,cid,a) if action=="species_attack" else duel.dispatch(lab,cid,a))
                 (lab.duel["actions"] if ok else lab.duel["rejected"])[cid][action]+=1
+    if ritual.get("mode")=="chorus":__import__("ritual_chorus").start_group(w,s)
     sc.tick(w,None);__import__("duel_field").tick(w,s);__import__("special_commitment").tick(w,s)
     resolve_zones(w,s);resolve_ritual(w,s)
     lab.observer_note="裂域獸王｜儀式 "+str(len(s["raid_ritual"]["completed"]))+"/12｜"+str(w.characters[BOSS].hp)+"/"+str(w.characters[BOSS].max_hp)
