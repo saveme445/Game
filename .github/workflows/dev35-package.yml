@@ -1,0 +1,98 @@
+name: Dev35 offline playtest release
+on:
+  push:
+    branches: ['dev/alpha11-attribute-scout']
+    paths: ['.github/workflows/dev35-package.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Export and test installer and portable edition
+        shell: pwsh
+        run: ./packaging/build_combat_lab.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dev35-playtest-candidate
+          path: release/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dev35-install-logs
+          path: package-build/Test Data/Logs/
+          if-no-files-found: ignore
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: dev35-playtest-candidate
+          path: release
+      - name: Require exact commit tests before publishing
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 120); do
+            runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs?head_sha=$GITHUB_SHA&event=push&per_page=100")
+            result=$(echo "$runs" | jq -r '[.workflow_runs[] | select(.name=="Godot migration smoke" or .name=="Python game tests" or .name=="Attribute scout balance")] | group_by(.name) | map(max_by(.run_attempt)) | if any(.[]; .status=="completed" and .conclusion!="success") then "failed" elif length==3 and all(.[]; .conclusion=="success") then "passed" else "pending" end')
+            case "$result" in failed) exit 1;; passed) exit 0;; esac
+            sleep 15
+          done
+          exit 1
+      - name: Publish verified assets and update manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd release
+          sha256sum -c SHA256SUMS.txt
+          tag=combat-lab-0.11-dev.35
+          version=$(tr -d '\r\n' < ../VERSION)
+          gh release create "$tag" CLAUSUS-CombatLab-Windows-x64-Portable.zip CLAUSUS-CombatLab-Windows-x64-Setup.exe SHA256SUMS.txt --target "$GITHUB_SHA" --title "CLAUSUS Offline Playtest 2.0 dev.35" --notes "Experimental Windows x64 unsigned release. Attribute combat, scout, seer, shadow ultimate, replay and 19-body prototype. Same-source regression and installer/portable smoke passed. Main story legacy HP retained. Source: $GITHUB_SHA" --prerelease --draft
+          gh release edit "$tag" --draft=false
+          export tag version
+          python - <<'PY'
+          import json,hashlib,os
+          from pathlib import Path
+          assets={}
+          for k,name in (("portable","CLAUSUS-CombatLab-Windows-x64-Portable.zip"),("setup","CLAUSUS-CombatLab-Windows-x64-Setup.exe")):
+              p=Path(name);assets[k]={"name":name,"size":p.stat().st_size,"sha256":hashlib.sha256(p.read_bytes()).hexdigest()}
+          Path("/tmp/release-manifest.json").write_text(json.dumps({"schema":1,"tag":os.environ["tag"],"version":os.environ["version"],"source":os.environ["GITHUB_SHA"],"assets":assets},indent=2))
+          PY
+          cd ..
+          git fetch origin gh-pages
+          git worktree add /tmp/site origin/gh-pages
+          cd /tmp/site
+          cp /tmp/release-manifest.json release-manifest.json
+          python - <<'PY'
+          import json,re
+          from pathlib import Path
+          m=json.loads(Path("release-manifest.json").read_text())
+          p=Path("playtest.html");s=p.read_text(encoding="utf-8")
+          s=re.sub(r'<p id="download-status">.*?</p>','<p id="download-status">離線試玩版 2.0 · dev.35 · 完整自動化驗收通過</p>',s)
+          s=s.replace('/combat-lab-playtest-2.0/','/'+m["tag"]+'/').replace('/tag/combat-lab-playtest-2.0','/tag/'+m["tag"])
+          s=re.sub(r'快速獨立版 ZIP · [0-9.]+ MB',f'快速獨立版 ZIP · {m["assets"]["portable"]["size"]/1e6:.1f} MB',s)
+          s=re.sub(r'完整安裝版 · [0-9.]+ MB',f'完整安裝版 · {m["assets"]["setup"]["size"]/1e6:.1f} MB',s)
+          s=s.replace('dev.26b 完整驗收：大型場高度及視野、七職業、六魔獸、雙AI PvP、箭矢飛行與陷阱。','dev.35 完整驗收：屬性戰鬥、八職業、八魔獸、斥侯瞬影、伏影反制、回放與19角色混戰原型。')
+          s=s.replace('目前無自動更新器。2.0 已發布，不必等待網頁動態查詢。','Update-CLAUSUS.cmd 可查詢版本並下載校驗過的安裝包；關閉遊戲、備份後手動安裝。')
+          s=s.replace('dev.35 候選版尚未完成發布驗收，以下仍為已驗收舊版。','dev.35 已通過發布驗收，下載及更新指向新版。')
+          p.write_text(s,encoding="utf-8")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add release-manifest.json playtest.html
+          git commit -m "Publish validated dev35 package and verified update manifest"
+          git push origin HEAD:gh-pages
