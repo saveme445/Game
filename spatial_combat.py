@@ -281,7 +281,7 @@ def _move_one(w,cid,dx,dy,sprint=False):
     if cid=="a" and s.get("lab_training") and s.get("lab_talent")=="footwork":burden_ticks=max(0,burden_ticks-1)
     speed_ticks=0
     if (cid=="a" or s.get("duel")) and s.get("lab_custom_stats"):
-        speed_ticks=-1 if c.effective("SPD")>=75 else 1 if c.effective("SPD")<35 else 0
+        speed_ticks=__import__("combat_stats").movement_ticks(c,sprint)-(1 if sprint else 2)
         if c.effective("BAL")>=75:burden_ticks=max(0,burden_ticks-1)
     extra=terrain_extra+burden_ticks+speed_ticks+(2 if fusion.active(s,n,"ice") else 0)
     s.setdefault("moved_at",{})[cid]=t
