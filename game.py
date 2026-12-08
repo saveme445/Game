@@ -56,6 +56,7 @@ class Character:
     location: str = HOME
     inventory: dict = field(default_factory=lambda: {'food': 1})
     hp: float = 100
+    combat_hp_cap: int | None = None
     stamina: float = 100
     hunger: float = 0
     mana: float = 50
@@ -76,12 +77,17 @@ class Character:
         check_scores(self.skills, self.skills.keys())
         check_inventory(self.inventory)
         self.interests = normalize_interests(self.interests)
-        for v in (self.hp, self.hunger, self.happiness, self.stress, self.boredom, self.satisfaction, self.motivation):
+        if self.combat_hp_cap is not None and (type(self.combat_hp_cap) is not int or not 1<=self.combat_hp_cap<=1000):raise ValueError("Invalid combat HP cap")
+        if type(self.hp) not in (int,float) or not math.isfinite(self.hp) or not 0<=self.hp<=self.max_hp:raise ValueError("Invalid health")
+        for v in (self.hunger, self.happiness, self.stress, self.boredom, self.satisfaction, self.motivation):
             if type(v) not in (int, float) or not math.isfinite(v) or not 0 <= v <= 100:
                 raise ValueError('Invalid condition')
         for v, limit in ((self.stamina, self.max_stamina), (self.mana, self.attributes['MANA_CAP'])):
             if type(v) not in (int, float) or not math.isfinite(v) or not 0 <= v <= limit:
                 raise ValueError('Invalid resource')
+
+    @property
+    def max_hp(self):return self.combat_hp_cap if self.combat_hp_cap is not None else 100
 
     @property
     def max_stamina(self):

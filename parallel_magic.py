@@ -197,7 +197,7 @@ def resolve_one(w,s,cid,spell):
         if not hit:m["notice"][cid]=SPELLS[spell]["name"]+"落空"
     elif spell=="mend":
         # Repair without sensing is less precise; no free full healing.
-        c.hp=min(100,c.hp+values["heal"])
+        c.hp=min(c.max_hp,c.hp+values["heal"])
     elif spell=="vigor":c.stamina=min(c.max_stamina,c.stamina+values["restore"])
     elif spell=="stride":
         # Without directional force, a breeze is a field rather than a speed buff.

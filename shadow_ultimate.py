@@ -57,7 +57,7 @@ def resolve(w,s,cid,p):
     for other,pos in list(s["positions"].items()):
         if other==cid or tuple(pos) not in area or w.characters[other].hp<=0:continue
         before=w.characters[other].hp
-        sc.human_hit(w,s,cid,other,"normal",1,direct_damage=round(100*FRACTION),true_damage=True)
+        sc.human_hit(w,s,cid,other,"normal",1,direct_damage=round(w.characters[other].max_hp*FRACTION),true_damage=True)
         if w.characters[other].hp<before:
             s.setdefault("laser_pursuit",{})[other]={"source":cid,"until":s["tick"]+REVEAL_TICKS};victims.append(other)
             sc.presentation.emit(s,"commit_hit",cid,origin=list(pos),mode=p.get("commit_mode"),name=p.get("commit_name"))

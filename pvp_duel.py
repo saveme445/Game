@@ -4,7 +4,7 @@ from collections import Counter
 import spatial_combat as sc,parallel_magic as magic,lab_builds,lab_observer,lab_tactical,role_tactics
 import equipment_model as gear
 from game import WILD
-BUILDS={"vanguard":"greatsword","skirmisher":"dagger","arcanist":"staff","spellblade":"short_sword","archer":"bow","sniper":"bow","lancer":"spear"}
+BUILDS={"scout":"dagger","vanguard":"greatsword","skirmisher":"dagger","arcanist":"staff","spellblade":"short_sword","archer":"bow","sniper":"bow","lancer":"spear"}
 def configure(lab,build_a="spellblade",build_b="archer",policy_a="baseline",policy_b="utility",opening="near",swap=False):
     w=lab.w;s=sc.state(w);s["duel"]=True;s["lab_custom_stats"]=True;s["lab_talent"]="none"
     # Same initial attributes/conditioning/skills/resources except declared preset.
@@ -13,6 +13,7 @@ def configure(lab,build_a="spellblade",build_b="archer",policy_a="baseline",poli
     for cid,preset in (("a",build_a),("b",build_b)):
         c=w.characters[cid];c.attributes=dict(attrs);c.conditioning={k:1. for k in attrs};c.skills={"blade":30,"archery":30}
         c.location=WILD;c.hp=100;c.stress=0;c.hunger=0
+        if preset=="scout":c.skills.update(tracking=75,stealth=60)
         if preset=="sniper":c.skills["elevation_sense"]=60
         lab_builds.apply(c,lab_builds.PRESETS[preset])
         # Remove asymmetric original story gear and cargo; replace with declared loadout only.
@@ -22,6 +23,7 @@ def configure(lab,build_a="spellblade",build_b="archer",policy_a="baseline",poli
         s.get("equipment",{}).pop(cid,None);gear.slots(s,cid).clear()
         lab_builds.kit(w,s,cid,BUILDS[preset])
         magic.init(s)["known"][cid]=[] if preset in ("archer","sniper") else list(magic.SPELLS)
+    s["scout_actors"]=[cid for cid,preset in (("a",build_a),("b",build_b)) if preset=="scout"]
     s["sniper_actors"]=[cid for cid,preset in (("a",build_a),("b",build_b)) if preset=="sniper"]
     long=opening in ("long","long_offset","huge")
     if long:
@@ -74,6 +76,7 @@ def dispatch(lab,cid,a):
     if verb=="magic_mode":return __import__("cast_modes").submit(w,s,cid,a["spell"],a["mode"],a["size"])
     if verb=="special":return __import__("special_commitment").begin(w,s,cid,a["mode"])
     if verb=="special_press":return __import__("special_commitment").press(w,s,cid,a["key"])
+    if verb=="scout_blink":return __import__("scout_combat").blink(w,s,cid,a.get("target"))
     if verb=="shadow_step":return sc.shadow_step(w,s,cid)
     if verb=="binding_sigil":return __import__("ranged_support").place(w,s,cid)
     if verb=="place_snare":return __import__("duel_field").place(w,s,cid)
@@ -85,7 +88,7 @@ def step(lab):
     if any(w.characters[cid].hp<=0 for cid in ("a","b")):return
     plans={}
     for cid in ("a","b"):
-        v=view(lab,cid);style="blade" if duel["builds"][cid] in ("vanguard","archer","sniper","lancer") else "mixed"
+        v=view(lab,cid);v["hp"]=100*v["hp"]/v.get("max_hp",100);style="blade" if duel["builds"][cid] in ("vanguard","archer","sniper","lancer") else "mixed"
         lanes,note=lab_observer.plan(v,style)
         if duel["policies"][cid]=="bt":
             import combat_bt
@@ -110,6 +113,7 @@ def step(lab):
         if duel["policies"][cid] in ("tuned:advanced","tuned:disciplined") or v.get("special"):
             import advanced_tactics
             lanes,note=advanced_tactics.plan(v,lanes,note,style)
+        if v.get("scout"):lanes,note=__import__("scout_combat").plan(v,lanes,note)
         plans[cid]=lanes;duel["notes"][cid]=note
     order=("a","b") if s["tick"]%2==0 else ("b","a")
     duel["last"]=[]
@@ -131,6 +135,7 @@ def step(lab):
                     import cast_modes
                     ok=cast_modes.submit(w,s,cid,a["spell"],a["mode"],a["size"])
                 elif verb=="magic_fusion":ok=magic.fusion_submit(w,s,cid,a["spell"])
+                elif verb=="scout_blink":ok=__import__("scout_combat").blink(w,s,cid,a.get("target"))
                 elif verb=="shadow_step":ok=sc.shadow_step(w,s,cid)
                 elif verb=="binding_sigil":
                     import ranged_support

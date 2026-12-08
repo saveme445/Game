@@ -1,7 +1,8 @@
 """Sandbox-only character configuration, no story grants."""
 import equipment_model as gear
-EDITABLE=("STR","END","CON","AGI","DEX","BAL","REF","SPD","VIS","FOC","MANA_CAP","MANA_OUT","MANA_CTL","MANA_REC")
+EDITABLE=("STR","END","CON","AGI","DEX","BAL","REF","SPD","VIS","PER","HEA","MANA_SEN","FOC","MANA_CAP","MANA_OUT","MANA_CTL","MANA_REC")
 PRESETS={
+ "scout":{"STR":45,"END":65,"CON":45,"AGI":95,"DEX":85,"BAL":80,"REF":90,"SPD":90,"VIS":95,"PER":100,"HEA":85,"MANA_SEN":90,"FOC":70,"MANA_CAP":65,"MANA_OUT":35,"MANA_CTL":80},
  "vanguard":{"STR":85,"END":85,"CON":80,"DEX":45,"AGI":40,"SPD":40,"FOC":35,"MANA_CAP":35,"MANA_OUT":30,"MANA_CTL":35},
  "skirmisher":{"STR":50,"END":65,"CON":45,"DEX":85,"AGI":85,"SPD":85,"FOC":50,"MANA_CAP":45,"MANA_OUT":45,"MANA_CTL":50},
  "arcanist":{"STR":30,"END":40,"CON":35,"DEX":45,"AGI":55,"SPD":55,"FOC":90,"MANA_CAP":100,"MANA_OUT":90,"MANA_CTL":90},
@@ -9,7 +10,7 @@ PRESETS={
  "sniper":{"STR":30,"END":55,"CON":35,"DEX":95,"AGI":60,"SPD":85,"VIS":100,"FOC":70,"MANA_CAP":20,"MANA_OUT":20,"MANA_CTL":25},
  "archer":{"STR":35,"END":65,"CON":40,"DEX":90,"AGI":75,"SPD":80,"VIS":85,"FOC":45,"MANA_CAP":25,"MANA_OUT":25,"MANA_CTL":30},
  "spellblade":{"STR":65,"END":65,"CON":60,"DEX":65,"AGI":65,"SPD":65,"FOC":75,"MANA_CAP":70,"MANA_OUT":65,"MANA_CTL":75}}
-LABELS={"vanguard":"重裝戰士","skirmisher":"敏捷游擊","arcanist":"純魔術師","spellblade":"魔武均衡","archer":"純遠程弓手","sniper":"狙擊手（精密弓）","lancer":"疾風槍士"}
+LABELS={"scout":"盜賊斥侯","vanguard":"重裝戰士","skirmisher":"敏捷游擊","arcanist":"純魔術師","spellblade":"魔武均衡","archer":"純遠程弓手","sniper":"狙擊手（精密弓）","lancer":"疾風槍士"}
 KITS={"unarmed":"徒手","short_sword":"短劍","spear":"長槍","greatsword":"大劍","dagger":"匕首","staff":"法杖","bow":"弓"}
 TALENTS={"none":"不配置","footwork":"步法：移動負重附加間隔減1","economy":"節制：物理出招體力成本約減15%","concentration":"專注：魔法專注容量+8"}
 def apply(c,values):
@@ -17,9 +18,10 @@ def apply(c,values):
     if any(type(x) not in (int,float) or not 10<=x<=100 or int(x)!=x for x in values.values()):return False
     c.attributes.update({k:int(v) for k,v in values.items()})
     c.stamina=c.max_stamina;c.mana=c.attributes["MANA_CAP"]
+    __import__("combat_stats").enable(c)
     return True
 def view(c,lab):
-    return {"attributes":{k:c.attributes[k] for k in EDITABLE},"presets":[{"id":k,"name":v} for k,v in LABELS.items()],
+    return {"derived":__import__("combat_stats").summary(c),"attributes":{k:c.attributes[k] for k in EDITABLE},"presets":[{"id":k,"name":v} for k,v in LABELS.items()],
             "kits":[{"id":k,"name":v} for k,v in KITS.items()],"kit":lab.kit,
             "talents":[{"id":k,"name":v} for k,v in TALENTS.items()],"talent":lab.talent}
 def kit(w,s,cid,kind):

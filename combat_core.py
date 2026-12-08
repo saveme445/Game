@@ -10,6 +10,10 @@ def hit(w,s,cid,multiplier=1.0):
     if c.hp<=0 or c.location!=WILD: return 0
     evade=s["evade_until"].get(cid,0)>w.minute
     guard=w.settlement["guard_until"].get(cid,0)>w.minute
+    if c.combat_hp_cap is not None:
+        import combat_stats as stats
+        multiplier*=stats.mitigate(c)/(max(.01,(10-.055*c.effective("CON"))/10))
+        if guard:multiplier*=stats.guard(c)/.5
     damage=0 if evade else max(1,round((10-.055*c.effective("CON"))*(.5 if guard else 1)*multiplier))
     c.hp=max(0,c.hp-damage)
     c.stress=min(100,c.stress+3)
@@ -24,6 +28,7 @@ def hit(w,s,cid,multiplier=1.0):
     return damage
 
 def attack_damage(c,style="normal",multiplier=1.0):
+    if c.combat_hp_cap is not None:return max(1,round(multiplier*ATTACKS[style]["power"]*__import__("combat_stats").attack(c)))
     return max(1,round(multiplier*ATTACKS[style]["power"]*(.08*c.effective("STR")+.04*c.effective("DEX")+.18*c.skills.get("blade",0))))
 
 def beast_damage(w,s,cid,damage,kind="beast_strike"):

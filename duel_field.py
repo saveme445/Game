@@ -8,7 +8,7 @@ def hidden(w,s,cid,observer,ignore_pending=False):
     p=s["positions"][cid];q=s["positions"][observer];t=s["tick"]
     import shadow_ultimate as su
     if su.marked(s,observer,cid):return False
-    if sc.distance(p,q)<=10 or t<s.get("revealed_until",{}).get(cid,0) or (cid in s["pending"] and not ignore_pending):return False
+    if sc.distance(p,q)<=__import__("combat_stats").detection_radius(w.characters[cid],w.characters[observer]) or t<s.get("revealed_until",{}).get(cid,0) or (cid in s["pending"] and not ignore_pending):return False
     # Cover is a game mechanic, not a real-world visibility simulation.
     cover=any(sc.distance(p,b)<=2 for b in sc.terrain(w))
     return su.active(s,cid) or (cover and t-s.get("moved_at",{}).get(cid,-100)>=3)
@@ -111,6 +111,7 @@ def conceal(w,s,cid):
     if cid not in s.get("sniper_actors",[]) or cid not in s["positions"] or not s.get("range_v2") or sc.busy(s,cid):return False
     t=s["tick"];c=w.characters[cid]
     if t<s.get("conceal_ready",{}).get(cid,0) or t<s.get("revealed_until",{}).get(cid,0) or c.stamina<12:return False
+    if c.effective("AGI")<40 or c.effective("DEX")<40:return False
     c.stamina-=12;s["ready"][cid]=t+6
     s.setdefault("conceal_until",{})[cid]=t+70;s.setdefault("conceal_ready",{})[cid]=t+160
     # No invisibility during movement, nearby detection, pending attack or reveal interval.

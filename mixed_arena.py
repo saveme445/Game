@@ -9,12 +9,12 @@ import random
 import spatial_combat as sc, pvp_duel as duel, arena_monsters as monsters
 import lab_builds,parallel_magic as magic,battle_terrain as bt,duel_field,arena_grid as grid
 from game import WILD,HOME
-ROSTERS=(("vanguard","arcanist","sniper"),("lancer","spellblade","archer"),("skirmisher","vanguard","arcanist"))
+ROSTERS=(("vanguard","arcanist","sniper"),("lancer","spellblade","archer"),("scout","vanguard","arcanist"))
 def configure(lab,seed=42):
     w=lab.w;s=sc.state(w);rng=random.Random(seed)
     s["mixed"]=True;s["teams"]={};s["multi_species"]={};s["radio"]=[];s["radio_count"]=0;s["friendly_hits"]=0;s["friendly_damage"]=0
     s["arena_size"]=list(grid.HUGE);s["arena_terrain"]=grid.obstacles(grid.HUGE);bt.setup(s)
-    s["positions"]={};s["hostile"]={};s["sniper_actors"]=[];s["trap_charges"]={};s["traps"]=[]
+    s["positions"]={};s["hostile"]={};s["sniper_actors"]=[];s["scout_actors"]=[];s["trap_charges"]={};s["traps"]=[]
     template=deepcopy(w.characters["a"])
     for c in w.characters.values():c.location=HOME
     builds={};policies={};occupied=set()
@@ -39,10 +39,11 @@ def configure(lab,seed=42):
         if i<9:
             lab_builds.apply(c,lab_builds.PRESETS[role]);lab_builds.kit(w,s,cid,duel.BUILDS[role])
             magic.init(s)["known"][cid]=[] if role in ("archer","sniper") else list(magic.SPELLS)
+            if role=="scout":s["scout_actors"].append(cid);c.skills.update(tracking=75,stealth=60)
             if role=="sniper":s["sniper_actors"].append(cid);c.skills["elevation_sense"]=60
             s["trap_charges"][cid]=3;__import__("ranged_support").init(s,cid)
         else:
-            profile=monsters.PROFILES[species];c.hp=min(100,profile["hp"]);c.stamina=c.max_stamina;c.mana=0
+            profile=monsters.PROFILES[species];c.combat_hp_cap=profile["hp"];c.hp=c.max_hp;c.stamina=c.max_stamina;c.mana=0
             c.attributes["STR"]=min(100,round(50*profile["damage"]));c.attributes["SPD"]=95 if profile["speed"]<=2 else 50
             magic.init(s)["known"][cid]=[];lab_builds.kit(w,s,cid,"unarmed")
         pos=(pos[0]+rng.randint(-2,2),pos[1]+rng.randint(-2,2))
@@ -89,6 +90,7 @@ def plan(lab,cid,v):
     lanes,note=duel_field.augment(v,lanes,note)
     lanes,note=__import__("ranged_support").augment(v,lanes,note)
     lanes,note=__import__("advanced_tactics").plan(v,lanes,note,style)
+    if v.get("scout"):lanes,note=__import__("scout_combat").plan(v,lanes,note)
     return lanes,note
 def species_attack(w,s,cid,a):
     if sc.busy(s,cid):return False

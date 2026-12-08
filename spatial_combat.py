@@ -231,7 +231,7 @@ def move(w,cid,dx,dy,sprint=False):
     mark=s.get("laser_pursuit",{}).get(cid,{})
     target=s["positions"].get(mark.get("source"))
     pursue=target is not None and mark.get("until",0)>s["tick"] and distance(n,target)<distance(p,target)
-    steps=3 if su.active(s,cid) else 2 if pursue else 1
+    steps=__import__("combat_stats").shadow_steps(w.characters[cid]) if su.active(s,cid) else 2 if pursue else 1
     moved=False;t=s["tick"]
     for i in range(steps):
         old_ready=s["move_ready"].get(cid,0)
@@ -433,6 +433,10 @@ def human_hit(w,s,attacker,victim,style,power,direct_damage=None,pierce=False,tr
     armor=gear.protection(w,s,victim)
     if pierce:armor=(1+armor)/2
     damage=max(1,round((combat_core.attack_damage(w.characters[attacker],style,power) if direct_damage is None else direct_damage)*(1-.004*c.effective("CON"))*(.8 if guarded and pierce else .5 if guarded else 1)*magic.ward(s,victim)*rotation_risk(s,victim)*armor))
+    if c.combat_hp_cap is not None:
+        import combat_stats as stats
+        raw=combat_core.attack_damage(w.characters[attacker],style,power) if direct_damage is None else direct_damage
+        damage=max(1,round(raw*stats.mitigate(c)*(max(.8,stats.guard(c)) if guarded and pierce else stats.guard(c) if guarded else 1)*magic.ward(s,victim)*rotation_risk(s,victim)*armor))
     if true_damage:damage=max(0,direct_damage)
     if reactive:s["ready"][attacker]=max(s["ready"].get(attacker,0),t+8)
     damage=min(c.hp,damage);c.hp=max(0,c.hp-damage);c.stress=min(100,c.stress+3)

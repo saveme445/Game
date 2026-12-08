@@ -25,7 +25,7 @@ def credit(s,cid,kind):
     rows[kind]=min(10,rows.get(kind,0)+1)
 def status(w,s,cid):
     p=profile(w,s,cid);c=w.characters[cid];n=s.get("commit_credit",{}).get(cid,{}).get(p[1],0)
-    desperate=p[5]!="laser" and 0<c.hp<=25 and cid not in s.get("commit_desperate",[])
+    desperate=p[5]!="laser" and 0<c.hp<=.25*c.max_hp and cid not in s.get("commit_desperate",[])
     import shadow_ultimate as su
     prepared=p[5]!="laser" or (su.charge(s,cid)>=su.CHARGE_TICKS and su.distant(w,s,cid))
     return {"name":p[0],"evidence":p[1],"count":n,"required":p[2],"desperate":desperate,"cooldown":max(0,s.get("commit_ready",{}).get(cid,0)-s["tick"]),"earned":(n>=p[2] or desperate) and prepared,"charge":su.charge(s,cid) if p[5]=="laser" else 0,"charge_required":su.CHARGE_TICKS if p[5]=="laser" else 0}

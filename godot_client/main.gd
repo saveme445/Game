@@ -241,7 +241,7 @@ func build_lobby():
 	var policy_ids=["baseline","classic","bt","utility","tuned:advanced","tuned:disciplined"]
 	var policy_names=["基準","經典","行為樹","職業","進階實驗","節制實驗"]
 	var descriptions=["固定規則：舊版對照，不含新戰術評分","經典：反應優先序與武器專技","行為樹：狀態黑板、搜索、防禦及位置查詢","職業：職業專技與術式效用評分，尚非正式學習模型","進階實驗：承諾戰技與速攻施法候選，非高手認證","節制實驗：只在破綻時承諾，嘗試區域陣"]
-	for setting in [["lab_policy","PvE",policy_ids,policy_names],["duel_policy_a","PvP A",policy_ids,policy_names],["duel_policy_b","PvP B",policy_ids,policy_names],["duel_self","A 職業",["vanguard","skirmisher","arcanist","spellblade","archer","sniper","lancer"],["重裝","游擊","魔術","魔劍","弓手","狙擊","槍士"]],["duel_opponent","B 職業",["vanguard","skirmisher","arcanist","spellblade","archer","sniper","lancer"],["重裝","游擊","魔術","魔劍","弓手","狙擊","槍士"]]]:
+	for setting in [["lab_policy","PvE",policy_ids,policy_names],["duel_policy_a","PvP A",policy_ids,policy_names],["duel_policy_b","PvP B",policy_ids,policy_names],["duel_self","A 職業",["vanguard","skirmisher","arcanist","spellblade","archer","sniper","lancer","scout"],["重裝","游擊","魔術","魔劍","弓手","狙擊","槍士","斥侯"]],["duel_opponent","B 職業",["vanguard","skirmisher","arcanist","spellblade","archer","sniper","lancer","scout"],["重裝","游擊","魔術","魔劍","弓手","狙擊","槍士","斥侯"]]]:
 		var label=Label.new();label.text=setting[1];ai_row.add_child(label)
 		var picker=OptionButton.new();picker.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		var key:String=setting[0];var ids:Array=setting[2]
@@ -608,7 +608,7 @@ func build_character():
 		detail_list.add_child(apply)
 	var row=HBoxContainer.new()
 	detail_list.add_child(row)
-	for meter in [["生命",snapshot.get("hp",0),100,"#d77b69"],["體力",snapshot.get("stamina",0),snapshot.get("max_stamina",100),"#a2c58c"],["魔力",snapshot.get("mana",0),snapshot.get("max_mana",1),"#a7a5e7"]]:
+	for meter in [["生命",snapshot.get("hp",0),snapshot.get("max_hp",100),"#d77b69"],["體力",snapshot.get("stamina",0),snapshot.get("max_stamina",100),"#a2c58c"],["魔力",snapshot.get("mana",0),snapshot.get("max_mana",1),"#a7a5e7"]]:
 		var card=PanelContainer.new()
 		card.add_theme_stylebox_override("panel",panel_style("#293640","#53646b"))
 		card.size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -1002,7 +1002,7 @@ func _process(delta):
 					chapter_reply.text=str(snapshot.get("dialogue_reply",""))
 				if snapshot.get("lobby",false):
 					profile_title.text=str(snapshot.get("profile",{}).get("name","Alden"))+"  /  戰鬥測試人物"
-					profile_summary.text="生命 %.0f / 100    體力 %.0f / %.0f    魔力 %.0f / %.0f" % [snapshot["hp"],snapshot["stamina"],snapshot["max_stamina"],snapshot["mana"],snapshot["max_mana"]]
+					profile_summary.text="生命 %.0f / %.0f    體力 %.0f / %.0f    魔力 %.0f / %.0f" % [snapshot["hp"],snapshot.get("max_hp",100),snapshot["stamina"],snapshot["max_stamina"],snapshot["mana"],snapshot["max_mana"]]
 				lobby_panel.visible=bool(snapshot.get("lobby",false))
 				if lobby_panel.visible and not lobby_loaded:
 					select_tab(current_tab);lobby_loaded=true
@@ -1387,8 +1387,8 @@ func _draw():
 				var sign_dir=1 if quarters>0 else -1
 				draw_arc(p,25,display_facing-sign_dir*1.9,display_facing,18,Color("#f6cd82"),3,true)
 				draw_line(p+face*13,p+face*27,Color("#fff0bc"),3,true)
-		elif hostile or person["hp"]<100:
-			bar(p+Vector2(-12,-29),24,person["hp"],100,Color("#df8978") if hostile else Color("#bfc98b"))
+		elif hostile or person["hp"]<person.get("max_hp",100):
+			bar(p+Vector2(-12,-29),24,person["hp"],person.get("max_hp",100),Color("#df8978") if hostile else Color("#bfc98b"))
 		if is_hero or hostile:
 			text_at(p+Vector2(-12,-32),"你" if is_hero else str(person["name"]),16,Color("#f6dc9d") if is_hero else Color("#ffae9a"))
 		elif not is_hero:
@@ -1529,10 +1529,10 @@ func _draw():
 		text_at(Vector2(764,449),"受傷 ×%.2f" % snapshot.get("rotation_risk",1),17)
 	# Persistent bottom HUD: exact values and large, high-contrast bars.
 	draw_rect(Rect2(24,526,918,110),Color("#18232b"))
-	resource_meter(30,531,294,"hp","生命",100,Color(RESOURCE_COLORS[0]))
+	resource_meter(30,531,294,"hp","生命",snapshot.get("max_hp",100),Color(RESOURCE_COLORS[0]))
 	resource_meter(333,531,294,"stamina","體力",snapshot["max_stamina"],Color(RESOURCE_COLORS[1]))
 	resource_meter(636,531,300,"mana","魔力",snapshot["max_mana"],Color(RESOURCE_COLORS[2]))
-	if snapshot["hp"]>0 and snapshot["hp"]<=25:
+	if snapshot["hp"]>0 and snapshot["hp"]<=.25*snapshot.get("max_hp",100):
 		draw_rect(Rect2(ORIGIN,Vector2(720,432)),Color("#e57e78a0"),false,3)
 	var attempt=snapshot.get("special")
 	if attempt!=null:

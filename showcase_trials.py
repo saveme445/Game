@@ -28,9 +28,9 @@ def fight(mode,role,other,policy,seed,opening,keep=False,limit=350):
         enemy=w.characters["b"].hp if mode=="pvp" else w.settlement["hunt"]["beast_hp"]
         if w.characters["a"].hp<=0 or enemy<=0:break
     if mode=="pvp":actions=Counter(l.duel["actions"]["a"]);rejected=Counter(l.duel["rejected"]["a"])
-    hp=w.characters["a"].hp;cap=100 if mode=="pvp" else arena_monsters.PROFILES[other]["hp"]
+    hp=w.characters["a"].hp;cap=w.characters["b"].max_hp if mode=="pvp" else arena_monsters.PROFILES[other]["hp"]
     result="win" if enemy<=0 and hp>0 else "loss" if hp<=0 else "timeout"
-    return dict(role=role,opponent=other,opening=opening,policy=policy,result=result,hp=hp,enemy_hp=enemy,score=(1 if result=="win" else 0 if result=="loss" else .25)+.25*(hp/100-enemy/cap),events=dict(events),actions=dict(actions),rejected=dict(rejected)),tape
+    return dict(role=role,opponent=other,opening=opening,policy=policy,result=result,hp=hp,enemy_hp=enemy,score=(1 if result=="win" else 0 if result=="loss" else .25)+.25*(hp/w.characters["a"].max_hp-enemy/cap),events=dict(events),actions=dict(actions),rejected=dict(rejected)),tape
 def main():
     p=argparse.ArgumentParser();p.add_argument("--mode",choices=["pve","pvp"],required=True);p.add_argument("--out",type=Path,required=True);p.add_argument("--candidate",default="tuned:advanced");a=p.parse_args();a.out.mkdir(parents=True)
     roles=list(pvp_duel.BUILDS);others=list(arena_monsters.PROFILES) if a.mode=="pve" else roles
