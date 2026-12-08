@@ -428,6 +428,9 @@ def knockback(w,s,cid,target):
     return True
 def human_hit(w,s,attacker,victim,style,power,direct_damage=None,pierce=False,true_damage=False):
     c=w.characters[victim];t=s["tick"]
+    if s.get("twenty",{}).get("endurance") and attacker!="beast1" and attacker in s.get("multi_species",{}) and not true_damage:
+        raw=combat_core.attack_damage(w.characters[attacker],style,power) if direct_damage is None else direct_damage
+        if __import__("endurance_raid").intercept(w,s,attacker,victim,raw,s["positions"][attacker]):return
     guarded=s["guard"].get(victim,0)>t and forward(s["positions"][victim],s["positions"][attacker],s["facing"].get(victim,(1,0)))
     reactive=direct_damage is None and magic.active_effect(s,victim,"counter_shell") and magic.active_effect(s,victim,"ward")
     armor=gear.protection(w,s,victim)
