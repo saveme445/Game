@@ -219,6 +219,11 @@ func build_lobby():
 	detail_list.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	detail_list.add_theme_constant_override("separation",14)
 	scroll.add_child(detail_list)
+	var finisher_button=Button.new()
+	finisher_button.text="破界者｜反界與星核終結"
+	finisher_button.custom_minimum_size=Vector2(0,48)
+	finisher_button.pressed.connect(enter_arena.bind("apex_finisher"))
+	column.add_child(finisher_button)
 	var apex_button=Button.new()
 	apex_button.text="破界者｜全能角色體驗"
 	apex_button.custom_minimum_size=Vector2(0,48)
@@ -905,6 +910,8 @@ func _unhandled_key_input(event):
 		elif code==KEY_4:send_command({"action":"replay_speed","speed":4})
 		elif code==KEY_ESCAPE:get_tree().quit()
 		return
+	if snapshot.get("apex",{}).get("finisher")!=null and code in [KEY_1,KEY_2,KEY_3]:
+		send_command({"action":"finisher","skill":["crescent","decoy","barrier"][[KEY_1,KEY_2,KEY_3].find(code)]});return
 	if snapshot.has("apex") and code in [KEY_1,KEY_2,KEY_3,KEY_4]:
 		send_command({"action":"apex_spell","spell":["flame","frost","thunder","starcore"][[KEY_1,KEY_2,KEY_3,KEY_4].find(code)]});return
 	if snapshot.has("apex") and code==KEY_F8:
@@ -1541,7 +1548,9 @@ func draw_endurance():
 		draw_arc(endurance_point(ritual["focus"]),47.25,0,TAU,64,Color("#e6bbff"),2,true)
 	for cell in ritual.get("released_cells",[]):
 		draw_rect(Rect2(endurance_point(cell)-Vector2(3.375,3.375),Vector2(6.75,6.75)),Color("#e3b2ff77"))
-	if snapshot.has("apex"):draw_apex_fx(rect)
+	if snapshot.has("apex"):
+		draw_apex_fx(rect)
+		draw_finisher_fx(rect)
 	for cid in snapshot.get("corpses",{}):
 		var p:Vector2=endurance_point(snapshot["corpses"][cid])
 		draw_line(p-Vector2(3,3),p+Vector2(3,3),Color("#9b8a88"),1.5)
@@ -1646,7 +1655,14 @@ func draw_apex_fx(rect:Rect2):
 		var origin:Vector2=endurance_point(row["origin"])
 		var target:Vector2=endurance_point(row["target"])
 		var col:Color=colors.get(row["kind"],Color.WHITE)
-		if row["kind"] in ["flame","starcore"]:
+		if row["kind"]=="starcore" and a.get("finisher")!=null:
+			var orb:Vector2=target-Vector2(0,90.0*(1.0-minf(1.0,age*4.0)))
+			if age<.25:
+				draw_circle(orb,12.0*(1.0-age),Color("#eab3ff"))
+				draw_circle(orb,5.0,Color("#fff0b6"))
+			else:
+				for j in range(4):ritual_fx_arc(target,maxf(3.0,age*70.0-j*6.0),0,1.0,rect,Color(col,1.0-age),3)
+		elif row["kind"] in ["flame","starcore"]:
 			ritual_fx_line(origin,target,rect,Color(col,(1-age)*.8),9 if row["kind"]=="starcore" else 3)
 			ritual_fx_line(origin,target,rect,Color(1,.95,.8,(1-age)*.85),3)
 		elif row["kind"]=="thunder":
@@ -1661,12 +1677,52 @@ func draw_apex_fx(rect:Rect2):
 				var q:Vector2=target+Vector2.from_angle(i*TAU/8)*18*age
 				ritual_fx_line(target,q,rect,Color(col,1-age),3)
 		for j in range(3):ritual_fx_arc(target,maxf(2.0,age*45-j*6),0,1.0,rect,Color(col,(1-age)*.7),2)
-		if row["kind"]=="starcore" and age<.07:draw_rect(rect,Color(1,.95,.8,(.07-age)*4))
+
+func draw_finisher_fx(rect:Rect2):
+	var f=snapshot.get("apex",{}).get("finisher")
+	if f==null:return
+	var wave=f.get("wave")
+	if wave!=null:
+		var p:Vector2=endurance_point(wave["origin"])
+		var facing:Vector2=Vector2(wave["facing"][0],wave["facing"][1])
+		var angle:float=facing.angle()
+		var progress:float=clampf(float(snapshot["tick"]-wave["start"])/5.0,0,1)
+		var pos:Vector2=p+facing*float(wave["step"])*7.3
+		ritual_fx_arc(pos,14.0+float(wave["step"])*1.3,angle-1.0+progress*.7,.32,rect,Color("#88dcff"),3)
+		for cell in wave.get("cells",[]):
+			var q:Vector2=endurance_point(cell)
+			if rect.has_point(q):draw_circle(q,2,Color("#d0edff"))
+	var decoy=f.get("decoy")
+	if decoy!=null:
+		var p:Vector2=endurance_point(decoy["tile"])
+		if rect.has_point(p):
+			draw_circle(p,6,Color("#8da2d260"))
+			draw_arc(p,8,0,TAU,24,Color("#a0d3ed"),1,true)
+	var ward=f.get("ward")
+	if ward!=null:
+		var p:Vector2=endurance_point(ward["origin"])
+		var v:Vector2=Vector2(ward["facing"][0],ward["facing"][1])
+		for j in range(3):
+			ritual_fx_arc(p+v*4,12+j*4,v.angle()-1.4,.45,rect,Color("#81d8fa"),2)
+	var pounce=f.get("pounce")
+	if pounce!=null:
+		for cell in pounce["path"]:
+			var p:Vector2=endurance_point(cell)
+			if rect.has_point(p):draw_rect(Rect2(p-Vector2(3,3),Vector2(6,6)),Color("#ff704d55"))
+	for ev in f.get("events",[]):
+		var age:float=float(snapshot["tick"]-ev["tick"])/10.0
+		if age<0 or age>0.8 or ev["kind"] not in ["deflect","crescent_hit","terrain"]:continue
+		var pos:Vector2=endurance_point(ev.get("target",ev["origin"]) if ev["kind"]=="deflect" else ev["origin"])
+		for j in range(15):
+			var a:float=j*2.399
+			var q:Vector2=pos+Vector2.from_angle(a)*age*32.0
+			ritual_fx_line(q,q+Vector2.from_angle(a)*5.0,rect,Color(1,.66,.24,1.0-age),1.5)
+
 func draw_apex_hud():
 	var a:Dictionary=snapshot["apex"]
 	draw_rect(Rect2(24,530,744,91),Color("#14202b"))
 	text_at(Vector2(34,551),"破界者｜巔峰能力試玩　HP %d/%d　MP %d" % [a["hp"],a["max_hp"],a["mana"]],17,Color("#ffdd97"))
-	text_at(Vector2(34,576),"1 炎刃｜2 霜晶｜3 雷鳴｜4 破界星核｜F8 瞬步",17)
+	text_at(Vector2(34,576),"1 弧光斬｜2 殘影｜3 六紋反界｜4 星核｜F8 瞬步" if a.get("finisher")!=null else "1 炎刃｜2 霜晶｜3 雷鳴｜4 破界星核｜F8 瞬步",17)
 	text_at(Vector2(34,600),"WASD 移動・J/K 斬擊・L 格擋・Space 閃避・F5 返回",15)
 	if a.get("cast")!=null:text_at(Vector2(730,287),str(a["cast"]["name"])+" 凝聚中",16,Color("#ffd2a0"))
 	if a["status"]=="ended":text_at(Vector2(275,72),"試玩結束｜F5 返回",19,Color("#ffe5b1"))
