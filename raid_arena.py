@@ -1,0 +1,223 @@
+"""Raid candidate in the existing authoritative spatial laboratory, not story canon."""
+from collections import Counter
+from math import sin,cos,pi
+import spatial_combat as sc, pvp_duel as duel, mixed_arena as mixed
+import arena_grid as grid, battle_terrain as bt, lab_builds, parallel_magic as magic
+from game import HOME,WILD
+
+BOSS="beast1"
+HEROES=("a","b","c")
+RESERVES=("beast2","beast3")
+CENTER=(1250,1000)
+RADIUS=15
+
+def configure(lab,seed=42):
+    mixed.configure(lab,seed)
+    w=lab.w;s=sc.state(w)
+    active=set(HEROES+(BOSS,))
+    for cid in list(s["positions"]):
+        if cid not in active:
+            s["positions"].pop(cid);w.characters[cid].location=HOME
+            s["teams"].pop(cid,None);s["multi_species"].pop(cid,None)
+            for key in ("builds","policies","actions","rejected"):
+                lab.duel[key].pop(cid,None)
+    s["raid"]={"summoned":False,"cooldowns":{},"zones":[],"traps_left":4,"events":Counter()}
+    s["raid_ritual"]={"center":list(CENTER),"nodes":[[CENTER[0]+round(RADIUS*sin(2*pi*i/12)),CENTER[1]-round(RADIUS*cos(2*pi*i/12))] for i in range(12)],
+        "completed":{},"channels":{},"materials":{"b":8,"c":8},"finished":False,"released_cells":[],"release_until":0}
+    s["duel_field"]=True;s["range_v2"]=True;s["lab_custom_stats"]=True
+    s["sniper_actors"]=[];s["scout_actors"]=[];s["hostile"]={}
+    for cid,role in zip(HEROES,("vanguard","arcanist","arcanist")):
+        c=w.characters[cid];c.attributes.update({k:50 for k in c.attributes})
+        lab_builds.apply(c,lab_builds.PRESETS[role]);lab_builds.kit(w,s,cid,duel.BUILDS[role])
+        c.name=lab_builds.LABELS[role]+("・結界" if cid=="b" else "・術式" if cid=="c" else "")
+        magic.init(s)["known"][cid]=list(magic.SPELLS)
+        s["teams"][cid]="party";lab.duel["builds"][cid]=role
+    boss=w.characters[BOSS];boss.name="裂域獸王"
+    boss.attributes.update(STR=100,CON=100,END=100,AGI=90,SPD=100,DEX=85,REF=95,BAL=95,PER=100,VIS=100,HEA=95)
+    boss.combat_hp_cap=500;boss.hp=boss.max_hp;boss.stamina=boss.max_stamina
+    boss.skills["blade"]=80
+    s["teams"][BOSS]="wild:warden";s["multi_species"][BOSS]="sentinel"
+    lab.duel["builds"][BOSS]="monster"
+    # A flat controlled ritual arena; obstacles elsewhere remain untouched.
+    s["arena_terrain"]=[p for p in s["arena_terrain"] if grid.distance(p,CENTER)>35]
+    bt.setup(s);s["terrain_features"]=[]
+    bt.invalidate(s)
+    for cid,p in zip(HEROES+(BOSS,),((1246,1000),(1250,985),(1250,1015),(1255,1000))):
+        s["positions"][cid]=list(p);s["facing"][cid]=[1,0]
+    lab.actor="a";lab.combat_role="vanguard";lab.kit=duel.BUILDS["vanguard"];lab.observer="duel"
+    w.sync()
+    return lab
+
+def disk(s,center,radius):
+    x,y=center;size=sc.dimensions(s)
+    return {(x+i,y+j) for i in range(-radius,radius+1) for j in range(-radius,radius+1)
+            if i*i+j*j<=radius*radius and sc.legal((x+i,y+j),set(),size)}
+
+def walk(v,p,q,sprint=False):
+    blocked=set(map(tuple,v["terrain"]))|{tuple(x["tile"]) for x in v["people"] if x["id"]!=v["actor"]}
+    n=grid.step(p,q,blocked,tuple(v["arena_size"]),limit=1024)
+    return {"action":"move_intent","direction":[n[0]-p[0],n[1]-p[1]],"sprint":sprint}
+
+def lanes(operation=(),combat=(),spells=()):
+    return {"operation":list(operation),"combat":list(combat),"magic":list(spells)}
+
+def boss_plan(v,s):
+    p=tuple(next(x["tile"] for x in v["people"] if x["id"]==BOSS))
+    targets=[x for x in v["people"] if x.get("hostile") and x["hp"]>0]
+    if not targets:
+        return lanes([walk(v,p,CENTER,True)]),"搜索"
+    # Observable casting/low HP and distance, not private character statistics.
+    target=min(targets,key=lambda x:grid.distance(p,x["tile"])-4*bool(x.get("pending"))-3*(x["hp"]/max(1,x["max_hp"])<.35))
+    q=tuple(target["tile"]);d=grid.distance(p,q);t=v["tick"];raid=s["raid"]
+    free=v["stage"].startswith("可行動")
+    ready=lambda name:t>=raid["cooldowns"].get(name,0)
+    if free:
+        if not raid["summoned"] and v["hp"]<=80 and ready("summon"):
+            return lanes(combat=[{"action":"raid_summon","tile":list(p)}]),"召喚兩隻獵獸"
+        if v["hp"]<55 and ready("ward"):
+            return lanes(combat=[{"action":"raid_ward"}]),"甲殼屏障"
+        if sum(grid.distance(p,x["tile"])<=5 for x in targets)>=2 and ready("nova"):
+            return lanes(combat=[{"action":"raid_nova","tile":list(p)}]),"近身震波"
+        if 4<=d<=12 and ready("blast"):
+            return lanes(combat=[{"action":"raid_blast","tile":list(q)}]),"預判區域爆裂"
+        if 3<=d<=9 and raid["traps_left"] and ready("trap"):
+            return lanes(combat=[{"action":"raid_trap","tile":list(q)}]),"佈置裂域陷阱"
+        if d<=4 and ready("claw"):
+            return lanes(combat=[{"action":"raid_claw","tile":list(p)}]),"高速裂爪"
+    if any(z["actor"]==BOSS and z["kind"]!="trap" and z["due"]>t for z in raid["zones"]):
+        return lanes(),"出招承諾"
+    return lanes([walk(v,p,q,True)]),"追擊／切斷距離"
+
+def ritual_plan(lab,cid,v):
+    s=sc.state(lab.w);r=s["raid_ritual"];p=tuple(s["positions"][cid])
+    if r["finished"] or cid not in ("b","c"):
+        return mixed.plan(lab,cid,v)
+    if cid in r["channels"]:return lanes(),"維持儀式"
+    # Each caster owns six spatial nodes. An ally may finish abandoned nodes.
+    missing=[i for i in range(12) if i not in r["completed"] and not any(ch["slot"]==i for ch in r["channels"].values())]
+    preferred=[i for i in missing if (i<6)==(cid=="b")]
+    if missing:
+        slot=min(preferred or missing,key=lambda i:grid.distance(p,r["nodes"][i]))
+        q=tuple(r["nodes"][slot])
+    elif len(r["completed"])==12 and cid=="b":
+        slot=12;q=tuple(r["center"])
+    else:return mixed.plan(lab,cid,v)
+    # On imminent hostile telegraph, abandon a proposed start and move to safety.
+    danger={tuple(q) for row in v.get("attack_preview",[]) if row["actor"] not in HEROES for q in row["cells"]}
+    if p in danger:
+        opts=[(p[0]+dx,p[1]+dy) for dx,dy in grid.DIRS if (p[0]+dx,p[1]+dy) not in danger and grid.legal((p[0]+dx,p[1]+dy),set(map(tuple,v["terrain"])),tuple(v["arena_size"]))]
+        if opts:return lanes([walk(v,p,min(opts,key=lambda x:grid.distance(x,q)),True)]),"迴避預告"
+    if p==q:return lanes(spells=[{"action":"ritual_node","slot":slot}]),"建構第"+str(slot+1)+"節點"
+    return lanes([walk(v,p,q)]),"移往儀式節點"
+
+def channel(w,s,cid,slot):
+    r=s["raid_ritual"];c=w.characters[cid];t=s["tick"]
+    if cid not in ("b","c") or c.hp<=0 or r["finished"] or cid in r["channels"] or not 0<=slot<=12:return False
+    if slot in r["completed"] or any(ch["slot"]==slot for ch in r["channels"].values()):return False
+    final=slot==12
+    if final and (cid!="b" or len(r["completed"])!=12):return False
+    p=r["center"] if final else r["nodes"][slot]
+    if s["positions"][cid]!=p or tuple(p) in sc.terrain(w) or sc.busy(s,cid) or cid in magic.init(s)["casting"]:return False
+    if not magic.knows(s,cid,"magic_circle"):return False
+    mana,stamina,material=(12,8,2) if final else (4,3,1)
+    if c.mana<mana or c.stamina<stamina or r["materials"][cid]<material:return False
+    c.mana-=mana;c.stamina-=stamina;r["materials"][cid]-=material
+    r["channels"][cid]={"slot":slot,"tile":list(p),"due":t+(15 if final else 6),"hp":c.hp}
+    return True
+
+def resolve_ritual(w,s):
+    r=s["raid_ritual"];t=s["tick"]
+    for cid,ch in list(r["channels"].items()):
+        c=w.characters[cid];slot=ch["slot"]
+        if c.hp<=0 or c.hp<ch["hp"] or s["positions"].get(cid)!=ch["tile"] or tuple(ch["tile"]) in sc.terrain(w):
+            del r["channels"][cid];s["raid"]["events"]["ritual_interrupted"]+=1;continue
+        if t<ch["due"]:continue
+        del r["channels"][cid]
+        if slot<12:r["completed"][slot]=t;continue
+        if len(r["completed"])!=12:continue
+        cells=disk(s,r["center"],RADIUS)-sc.terrain(w)
+        r["finished"]=True;r["released_cells"]=[list(p) for p in sorted(cells)];r["release_until"]=t+20
+        # All occupied affected tiles, including allies; the caster is the only exemption.
+        for target,p in list(s["positions"].items()):
+            if target!=cid and w.characters[target].hp>0 and tuple(p) in cells:
+                sc.human_hit(w,s,cid,target,"normal",1,direct_damage=145)
+        s["raid"]["events"]["ritual_release"]+=1
+        w.life_events.append({"type":"raid_ritual_release","actor":cid,"minute":w.minute,"cells":len(cells)})
+    if t>=r["release_until"]:r["released_cells"]=[]
+
+def ritual_view(s):
+    r=s["raid_ritual"]
+    return {"center":r["center"],"nodes":r["nodes"],"completed":sorted(r["completed"]),"finished":r["finished"],"released_cells":r["released_cells"],"channels":list(r["channels"].values())}
+
+def spawn(w,s,lab):
+    p=s["positions"][BOSS];blocked=sc.terrain(w)|{tuple(q) for q in s["positions"].values()}
+    for i,cid in enumerate(RESERVES):
+        c=w.characters[cid];c.location=WILD;c.hp=c.max_hp;c.stamina=c.max_stamina
+        c.name="裂域獵獸 "+str(i+1)
+        q=grid.near((p[0]+2,p[1]+(-2 if i==0 else 2)),blocked,sc.dimensions(s));blocked.add(tuple(q))
+        s["positions"][cid]=list(q);s["facing"][cid]=[1,0];s["teams"][cid]=s["teams"][BOSS];s["multi_species"][cid]="stalker"
+        lab.duel["builds"][cid]="monster";lab.duel["policies"][cid]="species_adapter"
+        lab.duel["actions"][cid]=Counter();lab.duel["rejected"][cid]=Counter()
+    w.sync()
+
+def boss_action(lab,a):
+    w=lab.w;s=sc.state(w);r=s["raid"];t=s["tick"];kind=a["action"][5:];c=w.characters[BOSS]
+    if c.hp<=0 or sc.busy(s,BOSS) or t<r["cooldowns"].get(kind,0):return False
+    if kind=="summon":
+        if r["summoned"] or c.stamina<15:return False
+        c.stamina-=15;r["summoned"]=True;spawn(w,s,lab);s["ready"][BOSS]=t+10
+    elif kind=="ward":
+        if c.stamina<10:return False
+        c.stamina-=10;magic.init(s)["effects"].setdefault(BOSS,{})["ward"]=t+35
+        r["cooldowns"][kind]=t+100;s["ready"][BOSS]=t+6
+    else:
+        spec={"claw":(3,3,10,24,5),"nova":(5,6,24,42,12),"blast":(3,8,35,34,10),"trap":(2,10,55,22,8)}.get(kind)
+        if not spec:return False
+        radius,windup,cooldown,damage,cost=spec
+        if c.stamina<cost or (kind=="trap" and r["traps_left"]<=0):return False
+        p=tuple(a["tile"]);origin=s["positions"][BOSS]
+        if grid.distance(origin,p)>12 or not bt.actor_visible(w,s,BOSS,p):return False
+        c.stamina-=cost;r["cooldowns"][kind]=t+cooldown
+        if kind=="trap":r["traps_left"]-=1
+        cells=disk(s,p,radius)-sc.terrain(w)
+        r["zones"].append({"kind":kind,"actor":BOSS,"cells":[list(q) for q in sorted(cells)],"due":t+windup,"until":t+windup+(60 if kind=="trap" else 1),"damage":damage})
+        s["ready"][BOSS]=t+windup+3
+    r["events"][kind]+=1
+    return True
+
+def previews(s):
+    return [{"actor":z["actor"],"kind":"magic","due":z["due"],"cells":z["cells"]} for z in s["raid"]["zones"]]
+
+def resolve_zones(w,s):
+    t=s["tick"];r=s["raid"];keep=[]
+    for z in r["zones"]:
+        if w.characters[z["actor"]].hp<=0 or t>=z["until"]:continue
+        if t<z["due"]:keep.append(z);continue
+        cells=set(map(tuple,z["cells"]));hit=False
+        for target,p in list(s["positions"].items()):
+            if target==z["actor"] or w.characters[target].hp<=0 or tuple(p) not in cells or s["dodge"].get(target,0)>t:continue
+            sc.human_hit(w,s,z["actor"],target,"normal",1,direct_damage=z["damage"])
+            if z["kind"]=="trap":s["move_ready"][target]=max(s["move_ready"].get(target,0),t+12)
+            hit=True
+        if z["kind"]=="trap" and not hit:keep.append(z)
+        if hit:r["events"][z["kind"]+"_hit"]+=1
+    r["zones"]=keep
+
+def step(lab):
+    w=lab.w;s=sc.state(w);t=s["tick"]
+    if w.characters[BOSS].hp<=0 or not any(w.characters[x].hp>0 for x in HEROES):return
+    living=[cid for cid in s["positions"] if w.characters[cid].hp>0]
+    plans={}
+    for cid in living:
+        v=duel.view(lab,cid);v["hp"]=100*v["hp"]/v.get("max_hp",100)
+        plans[cid],lab.duel["notes"][cid]=(boss_plan(v,s) if cid==BOSS else ritual_plan(lab,cid,v) if cid in ("b","c") else mixed.plan(lab,cid,v))
+    for cid in sorted(living,reverse=bool(t%2)):
+        for lane in ("operation","magic","combat"):
+            for a in plans[cid][lane]:
+                action=a["action"]
+                ok=(boss_action(lab,a) if cid==BOSS and action.startswith("raid_") else channel(w,s,cid,a["slot"]) if action=="ritual_node" else mixed.species_attack(w,s,cid,a) if action=="species_attack" else duel.dispatch(lab,cid,a))
+                (lab.duel["actions"] if ok else lab.duel["rejected"])[cid][action]+=1
+    sc.tick(w,None);__import__("duel_field").tick(w,s);__import__("special_commitment").tick(w,s)
+    resolve_zones(w,s);resolve_ritual(w,s)
+    lab.observer_note="裂域獸王｜儀式 "+str(len(s["raid_ritual"]["completed"]))+"/12｜"+str(w.characters[BOSS].hp)+"/500"
+    lab.observer_actions=sum(sum(x.values()) for x in lab.duel["actions"].values())
