@@ -1,0 +1,35 @@
+{
+  "stage": "rough, not production-approved",
+  "generated": "2026-12-08",
+  "master": {
+    "format": "GIF",
+    "width": 358,
+    "height": 358,
+    "frames": 12,
+    "frame_duration_ms": 120,
+    "duration_ms": 1440,
+    "size": 609862,
+    "sha256": "0061043d8f16430eada1a601005351676e864a98411a52c062db00a85d377e1b",
+    "repository_status": "pending full-byte transfer"
+  },
+  "proxy": {
+    "file": "pose05-proxy.png",
+    "width": 96,
+    "height": 96,
+    "sha256": "178621ec7742b146bf121ac1a02cc037052d575958c0358ed74696e7eba59200",
+    "source_frame_zero_based": 5,
+    "usage": "transport verification only, not production art"
+  },
+  "local_original_roundtrip": {
+    "files": 10,
+    "bytes": 35632749,
+    "parts": 1457,
+    "exact_match": true
+  },
+  "review": [
+    "Sword clipped in several frames",
+    "Insufficient intermediate poses",
+    "Check wrist-grip and sword-length consistency",
+    "No VFX before anatomy and motion approval"
+  ]
+}

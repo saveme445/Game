@@ -17,6 +17,12 @@ jobs:
         with:
           node-version: '22'
       - run: node art/chapter01/animation/apex-sword-rough/test.cjs
+      - run: python -m unittest discover -s art/chapter01/tools -p test_asset_codec.py
+      - name: Verify actual PNG text-transport fixture
+        run: |
+          python art/chapter01/tools/asset_codec.py decode art/chapter01/animation/apex-sword-rough-v02/encoded /tmp/pose05-proxy.png
+          cmp /tmp/pose05-proxy.png art/chapter01/animation/apex-sword-rough-v02/pose05-proxy.png
+          echo '178621ec7742b146bf121ac1a02cc037052d575958c0358ed74696e7eba59200  /tmp/pose05-proxy.png' | sha256sum -c -
       - run: |
           python - <<'PY'
           import json, pathlib, hashlib, xml.etree.ElementTree as ET

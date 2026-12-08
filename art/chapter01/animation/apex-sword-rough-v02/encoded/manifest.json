@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "name": "pose05-proxy.png",
+  "size": 3130,
+  "sha256": "178621ec7742b146bf121ac1a02cc037052d575958c0358ed74696e7eba59200",
+  "parts": [
+    {
+      "name": "000000.b64",
+      "size": 3130,
+      "sha256": "178621ec7742b146bf121ac1a02cc037052d575958c0358ed74696e7eba59200"
+    }
+  ]
+}
