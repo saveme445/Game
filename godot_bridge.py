@@ -67,6 +67,9 @@ class Lab:
             role=self.combat_role;attrs=dict(self.custom_attributes)
             if not self.enter("pvp_huge"):return False
             __import__("open_survival").configure(self,self.seed,scenario=="open_survival_ai",role,attrs);return True
+        if scenario in ("raid_chorus","raid_solo"):
+            if not self.enter("raid_boss"):return False
+            __import__("ritual_chorus").configure(self,scenario=="raid_solo");self.scenario=scenario;return True
         if scenario=="raid_long":
             if not self.enter("raid_boss"):return False
             __import__("raid_arena").enable_long(self);self.scenario="raid_long";return True
@@ -395,6 +398,10 @@ class Lab:
         if s.get("raid"):
             result["raid_ritual"]=__import__("raid_arena").ritual_view(s)
             result["attack_preview"]+=__import__("raid_arena").previews(s)
+        if s.get("beast_magic_enabled"):
+            import beast_magic
+            result["attack_preview"]+=beast_magic.previews(s)
+            for row in result["people"]:row["beast_magic"]=beast_magic.view(s,row["id"])
         if s.get("teams"):
             for row in result["people"]:
                 row["team"]=s["teams"].get(row["id"]);row["species"]=s.get("multi_species",{}).get(row["id"]);row["hostile"]=row["team"]!=s["teams"].get(self.actor)
