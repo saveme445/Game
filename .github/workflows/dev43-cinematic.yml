@@ -56,16 +56,19 @@ jobs:
           python -m pip install pillow numpy imageio-ffmpeg
       - run: python cinematic_render.py --source evidence/combat-10hz.jsonl.gz --out film
       - run: |
-          ffprobe -v error -show_streams -show_format -of json film/cinematic.mp4 > film/probe.json
           python - <<'PY'
-          import json,pathlib
-          p=json.loads(pathlib.Path('film/probe.json').read_text())
-          v=next(s for s in p['streams'] if s['codec_type']=='video')
-          assert (v['width'],v['height'])==(1920,1080)
-          assert v['avg_frame_rate']=='60/1'
-          assert any(s['codec_type']=='audio' for s in p['streams'])
-          assert 20<float(p['format']['duration'])<180
-          print('FILM_PROBE_OK',v['width'],v['height'],v['avg_frame_rate'],p['format']['duration'])
+          import json,pathlib,re,subprocess,imageio_ffmpeg
+          ff=imageio_ffmpeg.get_ffmpeg_exe()
+          p=subprocess.run([ff,'-hide_banner','-i','film/cinematic.mp4','-t','0.25','-f','null','-'],capture_output=True,text=True,check=True)
+          s=p.stderr
+          v=next(l for l in s.splitlines() if 'Stream #' in l and 'Video:' in l)
+          a=next(l for l in s.splitlines() if 'Stream #' in l and 'Audio:' in l)
+          m=re.search(r'Duration: (\d+):(\d+):([\d.]+)',s)
+          duration=int(m[1])*3600+int(m[2])*60+float(m[3])
+          assert '1920x1080' in v and re.search(r'\b60(?:\.0+)? fps\b',v),v
+          assert 20<duration<180
+          pathlib.Path('film/probe.json').write_text(json.dumps(dict(width=1920,height=1080,fps=60,duration=duration,video_stream=v.strip(),audio_stream=a.strip(),decode_check=True),indent=2))
+          print('FILM_PROBE_OK',v,a,duration)
           PY
           rm film/sound.wav
       - uses: actions/upload-artifact@v4
