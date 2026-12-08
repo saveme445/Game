@@ -121,6 +121,9 @@ def intercept(w,s,attacker,victim,raw,origin):
     return False
 
 def hit(w,s,attacker,victim,raw,origin,allow_cover=True):
+    if s["twenty"].get("apex",{}).get("finisher"):
+        raw=__import__("apex_finisher").absorb(w,s,attacker,victim,raw,origin)
+        if raw<=0:return False
     if allow_cover and intercept(w,s,attacker,victim,raw,origin):return False
     d=s["twenty"];row=d["shield"].get(victim)
     if row and row["until"]>s["tick"] and row["durability"]>0 and w.characters[victim].stamina>=6:
@@ -389,6 +392,8 @@ def hero_ai(lab,cid,danger,z):
     elif grid.distance(p,b)>2:go(w,s,cid,b)
 
 def add_ai(lab,cid):
+    if cid=="abyss_0_0" and sc.state(lab.w)["twenty"].get("apex",{}).get("finisher"):
+        return __import__("apex_finisher").mob(lab,cid)
     w=lab.w;s=sc.state(w);d=s["twenty"];p=s["positions"][cid]
     enemies=[x for x in d["party"] if x in s["positions"] and w.characters[x].hp>0 and visible(w,s,cid,s["positions"][x])]
     if not enemies:return
