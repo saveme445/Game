@@ -21,7 +21,7 @@ NAMES={"claw":"碎骨重爪","rupture":"地脈裂爆","lance":"蝕界光束","co
 def configure(lab):
     br.configure(lab);w=lab.w;s=sc.state(w);d=s["twenty"];r=s["raid_ritual"]
     d.pop("prepared",None);d["wards"]={};d["ward_pool_members"]=[];d["ward_spent"]=0
-    d["endurance"]=True;d["home"]=[4,32];d["shield"]={cid:{"durability":1800,"max":1800,"until":0,"facing":[1,0]} for cid in GUARDS}
+    d["endurance"]=True;d["home"]=[4,32];d["shield"]={cid:{"durability":1800,"max":1800,"until":0,"facing":[1,0]} for cid in guards}
     d["global_casts"]=0;d["next_global"]=0;d["next_attack"]=50;d["next_summon"]=2600;d["add_ready"]={};d["medic_cast"]=None
     d["supplies"]={cid:8 for cid in d["party"]};d["rest_until"]={};d["retreat"]=False
     d["preparation"]={"charged_crystals":36,"energy_per_crystal":250,"materials":72,"physical_shields":6,"shield_durability":10800,"medical_kits":160}
@@ -55,12 +55,13 @@ def blocked(w,s,cid):
 def go(w,s,cid,q,sprint=False):
     p=s["positions"][cid];b=blocked(w,s,cid);q=tuple(q)
     if tuple(p)==q:return False
-    n=q if grid.distance(p,q)==1 and grid.legal(q,b,SIZE) else grid.step(p,q,b,SIZE,limit=512)
+    n=q if grid.distance(p,q)==1 and grid.legal(q,b,sc.dimensions(s)) else grid.step(p,q,b,sc.dimensions(s),limit=512)
     return tuple(p)!=n and sc.move(w,cid,n[0]-p[0],n[1]-p[1],sprint=sprint)
 def shelter(p):
     return any(grid.distance(p,q)<=4 for q in SHELTERS)
 def cells(w,s,kind,origin,target):
     if kind=="cataclysm":
+        if s["twenty"].get("world_raid"):return __import__("world_raid").global_preview(w,s,origin)
         return {(x,y) for x in range(SIZE[0]) for y in range(SIZE[1]) if not shelter((x,y))}-sc.terrain(w)
     if kind=="summon":return set()
     if kind=="lance":
@@ -140,7 +141,7 @@ def escape(w,s,cid,danger,origin):
             return sc.move(w,cid,first[0]-p[0],first[1]-p[1],sprint=True)
         for dx,dy in grid.DIRS:
             n=(q[0]+dx,q[1]+dy)
-            if n not in seen and grid.legal(n,b,SIZE):seen.add(n);queue.append((n,first or n))
+            if n not in seen and grid.legal(n,b,sc.dimensions(s)):seen.add(n);queue.append((n,first or n))
     return False
 
 def pay(w,s,cid):
@@ -181,7 +182,7 @@ def ritual(w,s):
         for cid in active:w.characters[cid].mana-=1
     if r["work"]<WORK:return
     boss=s["positions"].get(e.BOSS)
-    if not boss or grid.distance(boss,CENTER)>42 or sum(visible(w,s,cid,boss) for cid in active)<2:
+    if not boss or grid.distance(boss,r["center"])>42 or sum(visible(w,s,cid,boss) for cid in active)<2:
         r["work"]=WORK-1;r["paused"]=True;return
     # Three stored 3000-unit pulses, 200s of actual simultaneous construction each.
     # Each has a real 2-second warning, no forced HP transition.
@@ -220,8 +221,8 @@ def boss_ai(lab):
         # Territorial boss paces in central combat area; can close on a visible target.
         target=min(enemies,key=lambda cid:grid.distance(p,s["positions"][cid]))
         q=s["positions"][target]
-        if grid.distance(p,q)>7 and grid.distance(p,CENTER)<13:go(w,s,e.BOSS,q)
-        elif grid.distance(p,CENTER)>=13:go(w,s,e.BOSS,CENTER)
+        if grid.distance(p,q)>7 and grid.distance(p,d.get("center",CENTER))<13:go(w,s,e.BOSS,q)
+        elif grid.distance(p,d.get("center",CENTER))>=13:go(w,s,e.BOSS,d.get("center",CENTER))
 
 def resolve(lab):
     w=lab.w;s=sc.state(w);d=s["twenty"];t=s["tick"]
@@ -239,8 +240,15 @@ def resolve(lab):
     else:
         footprint=set(map(tuple,z["cells"]))
         for cid,p in list(s["positions"].items()):
-            if cid==e.BOSS or w.characters[cid].hp<=0 or tuple(p) not in footprint or s["dodge"].get(cid,0)>t:continue
-            if hit(w,s,e.BOSS,cid,z["damage"],z["origin"]):
+            if cid==e.BOSS or w.characters[cid].hp<=0 or s["dodge"].get(cid,0)>t:continue
+            if d.get("world_raid"):
+                wr=__import__("world_raid")
+                if not wr.full_zone(w,s,z,p):continue
+                raw=wr.damage(z,p)
+            else:
+                if tuple(p) not in footprint:continue
+                raw=z["damage"]
+            if raw>0 and hit(w,s,e.BOSS,cid,raw,z["origin"]):
                 d["events"][z["kind"]+"_hit"]+=1
                 if z["kind"]=="collapse" and w.characters[cid].hp>0:bm.apply_status(s,cid,"silence",e.BOSS)
         sc.presentation.emit(s,"monster_magic",e.BOSS,origin=z["origin"],cells=z["cells"],name=z["label"],spell=z["kind"])
@@ -253,12 +261,12 @@ def attack_target(w,s,cid,target,ranged=False):
         if aligned and 3<=dist<=30 and not sc.busy(s,cid):
             f=sc.direction_to(p,q);ray=set(bt.line(p,q))-{tuple(q)}
             if not any(tuple(x) in ray and k not in (cid,target) for k,x in s["positions"].items()):
-                sc.aim(w,cid,f);return sc.submit(w,cid,"bow_power")
+                sc.aim(w,cid,f);return sc.submit(w,cid,"sniper_shot" if cid in s.get("sniper_actors",[]) else "bow_power")
         if dist<=5:
-            choices=[(p[0]+dx,p[1]+dy) for dx,dy in grid.DIRS if grid.legal((p[0]+dx,p[1]+dy),blocked(w,s,cid),SIZE)]
+            choices=[(p[0]+dx,p[1]+dy) for dx,dy in grid.DIRS if grid.legal((p[0]+dx,p[1]+dy),blocked(w,s,cid),sc.dimensions(s))]
             if choices:return go(w,s,cid,max(choices,key=lambda x:grid.distance(x,q)),True)
         choices=[(q[0],p[1]),(p[0],q[1])]
-        choices=[x for x in choices if grid.legal(x,blocked(w,s,cid),SIZE) and 5<=grid.distance(x,q)<=30]
+        choices=[x for x in choices if grid.legal(x,blocked(w,s,cid),sc.dimensions(s)) and 5<=grid.distance(x,q)<=30]
         if choices:return go(w,s,cid,min(choices,key=lambda x:grid.distance(x,p)))
         return False
     if aligned and dist<=2 and not sc.busy(s,cid):
@@ -268,24 +276,25 @@ def attack_target(w,s,cid,target,ranged=False):
 
 def medic_ai(lab,cid):
     w=lab.w;s=sc.state(w);d=s["twenty"];c=w.characters[cid];p=s["positions"][cid];t=s["tick"]
-    active=d["medic_cast"]
+    casts=d.get("medic_casts")
+    active=casts.get(cid) if casts is not None else d["medic_cast"]
     if active:
         target=active["target"]
         if p!=active["origin"] or c.hp<active["hp"] or target not in s["positions"] or w.characters[target].hp<=0:
-            d["medic_cast"]=None;return
+            (casts.pop(cid,None) if casts is not None else d.update(medic_cast=None));return
         if t>=active["due"]:
             q=w.characters[target]
             if grid.distance(p,s["positions"][target])<=8:
                 amount=min(q.max_hp-q.hp,round(45+50*c.effective("MANA_OUT")/100));q.hp+=amount;d["events"]["healed"]+=amount
-            d["medic_cast"]=None
+            (casts.pop(cid,None) if casts is not None else d.update(medic_cast=None))
         return
     injured=[x for x in d["party"] if x!=cid and x in s["positions"] and 0<w.characters[x].hp<.7*w.characters[x].max_hp and visible(w,s,cid,s["positions"][x])]
     if injured:
         target=min(injured,key=lambda x:w.characters[x].hp/w.characters[x].max_hp+grid.distance(p,s["positions"][x])*.015)
         if grid.distance(p,s["positions"][target])<=8 and c.mana>=12 and not sc.busy(s,cid):
-            c.mana-=12;c.stamina=max(0,c.stamina-5);d["medic_cast"]={"target":target,"origin":p[:],"hp":c.hp,"due":t+25};return
+            c.mana-=12;c.stamina=max(0,c.stamina-5);row={"target":target,"origin":p[:],"hp":c.hp,"due":t+25};(casts.update({cid:row}) if casts is not None else d.update(medic_cast=row));return
         if grid.distance(p,s["positions"][target])>8:go(w,s,cid,s["positions"][target],True);return
-    if grid.distance(p,s["positions"][e.BOSS])<12:go(w,s,cid,[22,32],True)
+    if grid.distance(p,s["positions"][e.BOSS])<12:go(w,s,cid,[d.get("center",CENTER)[0]-26,d.get("center",CENTER)[1]],True)
 
 def hero_ai(lab,cid,danger,z):
     w=lab.w;s=sc.state(w);d=s["twenty"];r=s["raid_ritual"];t=s["tick"];c=w.characters[cid];p=s["positions"][cid];b=s["positions"][e.BOSS]
@@ -293,25 +302,27 @@ def hero_ai(lab,cid,danger,z):
         go(w,s,cid,d["home"],True);return
     if r["focus"] and grid.distance(p,r["focus"])<=8 and cid not in r["participants"]:
         escape(w,s,cid,raid.disk(s,r["focus"],8),r["focus"]);return
-    if z and tuple(p) in danger:
+    guards=d.get("guards",GUARDS);role=d.get("roles",{}).get(cid)
+    if z and (tuple(p) in danger or (d.get("world_raid") and z["kind"]=="cataclysm" and __import__("world_raid").full_zone(w,s,z,p))):
         d["rest_until"].pop(cid,None)
         # Shield knights try to physically interpose during localized attacks.
-        if cid in GUARDS and z["kind"]!="cataclysm":
+        if cid in guards and z["kind"]!="cataclysm":
             threatened=[x for x in r["participants"] if x in s["positions"] and tuple(s["positions"][x]) in danger and grid.distance(p,s["positions"][x])<=6]
             if threatened:
                 victim=min(threatened,key=lambda x:grid.distance(p,s["positions"][x]));q=s["positions"][victim];f=sc.direction_to(q,z["origin"]);target=(q[0]+f[0],q[1]+f[1])
                 if tuple(p)==target:brace(w,s,cid,z["origin"]);return
-                if z["due"]-t>=8 and grid.legal(target,blocked(w,s,cid),SIZE):go(w,s,cid,target,True);return
+                if z["due"]-t>=8 and grid.legal(target,blocked(w,s,cid),sc.dimensions(s)):go(w,s,cid,target,True);return
         if cid in r["participants"] and protector(w,s,cid,z["origin"]):return
         if z["kind"]=="cataclysm":
-            escape(w,s,cid,danger,z["origin"])
+            if d.get("world_raid") and tuple(p) not in danger:go(w,s,cid,min(d["shelters"],key=lambda q:grid.distance(p,q)),True)
+            else:escape(w,s,cid,danger,z["origin"])
         else:escape(w,s,cid,danger,z["origin"])
         return
     threats=[x for x in s["multi_species"] if x!=e.BOSS and x in s["positions"] and w.characters[x].hp>0 and visible(w,s,cid,s["positions"][x])]
     for source in threats:
         pending=s["pending"].get(source)
         if pending and pending["due"]-t<=12 and tuple(p) in sc.pending_cells(w,s,source,pending):
-            if cid in GUARDS:brace(w,s,cid,s["positions"][source]);return
+            if cid in guards:brace(w,s,cid,s["positions"][source]);return
             if not protector(w,s,cid,s["positions"][source]):escape(w,s,cid,sc.pending_cells(w,s,source,pending),s["positions"][source]);return
     if cid in r["participants"] and any(grid.distance(p,s["positions"][x])<=2 for x in threats):
         source=min(threats,key=lambda x:grid.distance(p,s["positions"][x]))
@@ -326,25 +337,29 @@ def hero_ai(lab,cid,danger,z):
             d["supplies"][cid]-=1;c.hp=min(c.max_hp,c.hp+round(c.max_hp*.35));d["rest_until"].pop(cid,None);d["events"]["medical_kits"]+=1
         return
     d["rest_until"].pop(cid,None)
-    if cid=="medic":medic_ai(lab,cid);return
-    if cid=="ranger1":
+    if role in ("priest","bishop") or (role is None and cid=="medic"):medic_ai(lab,cid);return
+    if role in ("archer","sniper") or (role is None and cid=="ranger1"):
         target=min(threats,key=lambda x:grid.distance(p,s["positions"][x])) if threats else e.BOSS
         attack_target(w,s,cid,target,True);return
     if cid in r["participants"] and not r["finished"]:
         q=r["nodes"][r["participants"].index(cid)]
         if p!=q:go(w,s,cid,q)
         return
-    if cid in GUARDS:
+    if cid in guards:
         if threats:
             target=min(threats,key=lambda x:grid.distance(p,s["positions"][x]))
             if grid.distance(p,s["positions"][target])<=16:attack_target(w,s,cid,target);return
         # Patrol between a nearby mage and boss, with a tangible front-facing shield.
-        assigned=[x for i,x in enumerate(r["participants"]) if GUARDS[i%len(GUARDS)]==cid and x in s["positions"]]
+        assigned=[x for i,x in enumerate(r["participants"]) if guards[i%len(guards)]==cid and x in s["positions"]]
         if assigned and not r["finished"]:
             target=min(assigned,key=lambda x:grid.distance(s["positions"][x],b));q=s["positions"][target];f=sc.direction_to(q,b);dest=(q[0]+f[0],q[1]+f[1])
             if grid.distance(p,dest)>0:go(w,s,cid,dest)
             elif z and z["due"]-t<=12:brace(w,s,cid,b)
             return
+    if role=="spellblade" and c.mana>=12 and not sc.busy(s,cid) and not magic.init(s)["casting"].get(cid) and not magic.active_effect(s,cid,"enchant"):
+        if magic.submit(w,s,cid,"enchant"):return
+    if role in ("lancer","scout","skirmisher","spellblade") and threats:
+        attack_target(w,s,cid,min(threats,key=lambda x:grid.distance(p,s["positions"][x])));return
     # Actual modest physical attack using the ordinary spatial engine.
     if grid.distance(p,b)<=2 and (p[0]==b[0] or p[1]==b[1]):
         if not sc.busy(s,cid):sc.aim(w,cid,sc.direction_to(p,b));sc.submit(w,cid,"hunt_strike")
@@ -371,7 +386,7 @@ def step(lab):
     boss_ai(lab)
     z=d["zones"][0] if d["zones"] else None;danger=set(map(tuple,z["cells"])) if z else set()
     if t%2==0:
-        for cid in sorted(living,key=lambda x:x not in GUARDS):hero_ai(lab,cid,danger,z)
+        for cid in sorted(living,key=lambda x:x not in d.get("guards",GUARDS)):hero_ai(lab,cid,danger,z)
         for cid in list(s["positions"]):
             if cid not in d["party"] and cid!=e.BOSS and w.characters[cid].hp>0:add_ai(lab,cid)
     sc.tick(w,None);resolve(lab);ritual(w,s)
@@ -383,4 +398,4 @@ def step(lab):
 
 def view(w,s):
     d=s["twenty"];r=s["raid_ritual"]
-    return {"size":list(SIZE),"shelters":[list(q) for q in SHELTERS],"work":r["work"],"work_max":WORK,"node_work":r["node_work"],"node_max":NODE_WORK,"paused":r["paused"],"shields":d["shield"],"global_casts":d["global_casts"],"global_max":3,"events":dict(d["events"]),"pulses":r["pulses"],"seconds":s["tick"]/10,"supplies":sum(d["supplies"].values()),"party":d["party"]}
+    return {"size":list(sc.dimensions(s)),"field":d.get("field",[0,0,96,64]),"world_raid":bool(d.get("world_raid")),"roster":d.get("roster","legacy"),"roles":d.get("roles",{}),"shelters":d.get("shelters",[list(q) for q in SHELTERS]),"work":r["work"],"work_max":WORK,"node_work":r["node_work"],"node_max":NODE_WORK,"paused":r["paused"],"shields":d["shield"],"global_casts":d["global_casts"],"global_max":3,"events":dict(d["events"]),"pulses":r["pulses"],"seconds":s["tick"]/10,"supplies":sum(d["supplies"].values()),"party":d["party"]}
