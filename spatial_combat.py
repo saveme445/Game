@@ -147,6 +147,8 @@ def pending_cells(w,s,cid,p):
     if p.get("laser"):return __import__("shadow_ultimate").cells(s,p["origin"],p["facing"])
     if p.get("verb") in ranged.SPECS:return set(ranged.ray(w,s,cid,p))
     cells=attack_cells(origin,p.get("facing",[1,0]),p.get("reach",1),p.get("wide",False),dimensions(s))
+    if p.get("commit_shape")=="cleave":
+        x,y=origin;dx,dy=p["facing"];cells={(x+dx*i-dy*j,y+dy*i+dx*j) for i in range(1,p["reach"]+1) for j in (-1,0,1) if legal((x+dx*i-dy*j,y+dy*i+dx*j),set(),dimensions(s))}
     if p.get("special") and not p.get("commit_shape"):
         cells={(origin[0]+dx,origin[1]+dy) for dx in range(-2,3) for dy in range(-2,3) if 0<abs(dx)+abs(dy)<=2 and legal((origin[0]+dx,origin[1]+dy),set(),dimensions(s))}
     if p.get("verb") in tech.TECHNIQUES:
@@ -240,6 +242,8 @@ def move(w,cid,dx,dy,sprint=False):
             if i:s["move_ready"][cid]=old_ready
             break
         moved=True
+        if s.get("duel_field") and s.get("traps"):
+            __import__("duel_field").tick(w,s)
     return moved
 
 def _move_one(w,cid,dx,dy,sprint=False):
@@ -484,6 +488,8 @@ def tick(w,player_id):
         if s.get("terrain_v2"):
             import battle_terrain
             raw=attack_cells(origin,facing,p.get("reach",1),p.get("wide",False),dimensions(s))
+            if p.get("commit_shape")=="cleave":
+                x,y=origin;dx,dy=facing;raw={(x+dx*i-dy*j,y+dy*i+dx*j) for i in range(1,p["reach"]+1) for j in (-1,0,1) if legal((x+dx*i-dy*j,y+dy*i+dx*j),set(),dimensions(s))}
             _,obstacles=battle_terrain.contact(s,origin,raw)
             if obstacles:
                 strength=c.effective("STR");amount=round(strength*p.get("power",1)*.5)
@@ -526,7 +532,9 @@ def tick(w,player_id):
             if s.get("lab_training") and p.get("verb")=="close_slash" and rear(s["positions"][other],origin,s["facing"].get(other,[1,0])):local_power*=1.6
             if effect=="rear" and rear(s["positions"][other],origin,s["facing"].get(other,[1,0])):
                 local_power*=1.6;presentation.emit(s,"backstab",cid,origin=list(s["positions"][other]))
-            human_hit(w,s,cid,other,p["style"],local_power)
+            if p.get("commit_shape")=="rear" and rear(s["positions"][other],origin,s["facing"].get(other,[1,0])):local_power*=1.5
+            human_hit(w,s,cid,other,p["style"],local_power,pierce=p.get("commit_shape")=="cleave")
+            if p.get("commit_shape")=="lance" and w.characters[other].hp>0:knockback(w,s,cid,other)
             if effect=="push" and w.characters[other].hp>0:knockback(w,s,cid,other)
             if s.get("lab_training") and p.get("verb")=="staff_circle" and w.characters[other].hp>0:knockback(w,s,cid,other)
         if beast_hit:
@@ -542,6 +550,9 @@ def tick(w,player_id):
             if effect=="interrupt" and not s.get("beast_armor",0) and s["swing"] and t>=s.get("interrupt_ready",0):
                 s["swing"]=None;s["interrupt_ready"]=t+25
                 presentation.emit(s,"interrupt_hit",cid,origin=list(s["beast"]))
+            if p.get("commit_shape")=="rear" and rear(s["beast"],origin,s.get("beast_facing",[-1,0])):power*=1.5
+            if p.get("commit_shape")=="cleave":s["beast_armor"]=max(0,s.get("beast_armor",0)-24)
+            if p.get("commit_shape")=="lance" and not s.get("beast_armor",0) and s["swing"]:s["swing"]=None
             damage=combat_core.strike(w,h,cid,p["style"],power)
             if s.get("lab_training") and (p.get("verb")=="staff_circle" or effect=="push") and h["beast_hp"]>0 and not s.get("beast_armor",0):knockback(w,s,cid,"beast")
             flash(s,"beast",f"-{damage}")
@@ -637,7 +648,9 @@ def tick(w,player_id):
     if not beast_present(w) or h["beast_hp"]<=0:return
     # Species sensing is direct and only considers residents within perception radius.
     sense=arena_monsters.profile(s).get("sense",12) if s.get("lab_training") else 12
-    candidates=[cid for cid,p in s["positions"].items() if distance(p,s["beast"])<=sense]
+    pursuit=s.get("beast_laser_pursuit",{})
+    tracked=pursuit.get("source") if pursuit.get("until",0)>t else None
+    candidates=[cid for cid,p in s["positions"].items() if distance(p,s["beast"])<=sense or cid==tracked]
     if not candidates and s.get("arena_terrain") is not None and not s["swing"] and t>=s["move_ready"].get("beast",0):
         cx,cy=dimensions(s)[0]//2,dimensions(s)[1]//2
         route=tuple((cx+dx,cy+dy) for dx,dy in ((0,0),(20,0),(20,-20),(-20,-20),(-20,20),(20,20))) if dimensions(s)!=grid.SMALL else ((13,9),(23,9),(23,4),(6,4),(6,14),(23,14))
@@ -655,7 +668,8 @@ def tick(w,player_id):
         s["beast"]=list(step_toward(s["beast"],route[idx],blocked,dimensions(s)));s["move_ready"]["beast"]=t+4
     if not s["swing"] and t>=s["ready"].get("beast",0) and candidates:
         target=min(candidates,key=lambda cid:(distance(s["positions"][cid],s["beast"]),cid)) if s.get("arena_monster") in ("stalker","pursuer") else beast_species.choose_target(w,h["beast_species"],candidates)
-        if s.get("arena_monster")=="spell_hunter" and s.get("lab_training"):
+        if tracked in candidates:target=tracked
+        if s.get("arena_monster")=="spell_hunter" and tracked not in candidates and s.get("lab_training"):
             # A nearby active emission, not hidden mana capacity or learned skill.
             casting=magic.init(s)["casting"]
             emitters=[cid for cid in candidates if cid in casting and distance(s["positions"][cid],s["beast"])<=8]
@@ -677,7 +691,7 @@ def tick(w,player_id):
             next_tile=step_toward(b,p,blocked,dimensions(s))
             if tuple(b)!=next_tile:s["beast_facing"]=list(direction_to(b,next_tile))
             s["beast"]=list(next_tile)
-            s["move_ready"]["beast"]=t+traits["speed"]+(2 if fusion.active(s,next_tile,"ice") else 0)
+            s["move_ready"]["beast"]=t+max(1,traits["speed"]//2 if target==tracked else traits["speed"])+(2 if fusion.active(s,next_tile,"ice") else 0)
     # Autonomous local tactics. No LLM call in the frame loop.
     for cid,p in list(s["positions"].items()):
         if cid==player_id or (s.get("responsive") and s.get("hostile",{}).get(cid) in s["positions"]):continue

@@ -19,5 +19,5 @@ class RoleCommitTests(unittest.TestCase):
         for i,key in enumerate(a["pattern"]):
             s["tick"]=start+6*(i+1);self.assertTrue(special.press(l.w,s,"a",key))
         self.assertEqual(s["pending"]["a"]["reach"],5)
-        self.assertEqual(s["pending"]["a"]["commit_shape"],"line")
+        self.assertEqual(s["pending"]["a"]["commit_shape"],"lance")
         self.assertIn("a",s["commit_desperate"])

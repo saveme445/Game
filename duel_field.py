@@ -73,6 +73,7 @@ def augment(v,lanes,note):
     hero=next((x for x in v["people"] if x["id"]==v["actor"]),None)
     if not hero:return lanes,note
     targets=[x for x in v["people"] if x["hostile"] and x["hp"]>0]
+    if v.get("beast") is not None and v.get("beast_hp",0)>0:targets.append({"tile":v["beast"],"id":"beast"})
     if v.get("special"):return lanes,note
     if v.get("sniper") and v.get("range_v2") and v.get("shadow_active") and targets:
         p=hero["tile"];q=min(targets,key=lambda x:grid.distance(p,x["tile"]))["tile"]

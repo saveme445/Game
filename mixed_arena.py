@@ -88,6 +88,7 @@ def plan(lab,cid,v):
     lanes,note=__import__("role_tactics").apply(v,lanes,note,style)
     lanes,note=duel_field.augment(v,lanes,note)
     lanes,note=__import__("ranged_support").augment(v,lanes,note)
+    lanes,note=__import__("advanced_tactics").plan(v,lanes,note,style)
     return lanes,note
 def species_attack(w,s,cid,a):
     if sc.busy(s,cid):return False

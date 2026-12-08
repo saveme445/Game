@@ -41,3 +41,24 @@ class ShadowTests(unittest.TestCase):
         self.assertFalse(su.marked(s,"a","b"))
     def test_low_hp_not_bypass(self):
         l,s=self.fixture();l.w.characters["a"].hp=1;self.assertFalse(sp.eligible(l.w,s,"a"))
+
+    def test_wall_and_intermediate_snare(self):
+        l,s=self.fixture();w=l.w
+        self.assertTrue(df.conceal(w,s,"a"));s["tick"]=7
+        s["arena_terrain"]=[[102,100]]
+        self.assertTrue(sc.move(w,"a",1,0));self.assertEqual(s["positions"]["a"],[101,100])
+        s["arena_terrain"]=[];s["tick"]+=5
+        s["traps"]=[{"actor":"b","tile":[102,100],"arm":0,"until":999}]
+        self.assertTrue(sc.move(w,"a",1,0));self.assertEqual(s["positions"]["a"],[102,100])
+        self.assertGreater(s["move_ready"]["a"],s["tick"]+1)
+        self.assertTrue(su.active(s,"a"))
+    def test_pursuit_only_toward(self):
+        l,s=self.fixture();w=l.w;s["laser_pursuit"]={"b":{"source":"a","until":100}}
+        s["tick"]=10;s["move_ready"]["b"]=0
+        self.assertIn("a",[r["id"] for r in pvp_duel.view(l,"b")["people"]])
+        # High-speed pursuit subject to terrain and burden; fixture uses light gear.
+        w.characters["b"].attributes["SPD"]=100
+        self.assertTrue(sc.move(w,"b",-1,0))
+        self.assertEqual(s["positions"]["b"],[178,100])
+        s["tick"]=20
+        self.assertTrue(sc.move(w,"b",1,0));self.assertEqual(s["positions"]["b"],[179,100])

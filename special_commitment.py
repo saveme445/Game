@@ -5,9 +5,9 @@ import spatial_combat as sc
 from parallel_magic import allow_physical
 # label, evidence, threshold, reach, multiplier, shape, sequence
 PROFILES={
- "greatsword":("不屈斷岳","perfect_guard",3,3,2.8,"wide",("J","L","K","J")),
- "dagger":("無影終刃","backstab",3,1,3.0,"line",("L","J","K","J","L")),
- "spear":("貫星槍勢","interrupt_hit",3,5,2.5,"line",("J","K","J","L")),
+ "greatsword":("不屈斷岳","perfect_guard",3,4,2.8,"cleave",("J","L","K","J")),
+ "dagger":("無影終刃","backstab",3,1,2.4,"rear",("L","J","K","J","L")),
+ "spear":("貫星槍勢","interrupt_hit",3,5,2.5,"lance",("J","K","J","L")),
  "short_sword":("魔刃共鳴","enchanted_hit",3,3,2.5,"wide",("J","L","J","K","L")),
  "staff":("星環解放","magic_success",4,0,1.0,"magic",("L","J","K","L","J")),
  "bow":("穿雲決射","arrow_hit",3,0,2.0,"ranged",("J","L","K","J")),
@@ -80,8 +80,8 @@ def press(w,s,cid,key):
             if not cast_modes.submit(w,s,cid,"fire_fan","normal",9):fail(s,cid);return False
             __import__("parallel_magic").init(s)["casting"][cid]["commit_name"]=p[0]
         else:
-            s["pending"][cid]={"due":t+3,"style":"heavy","origin":list(pos),"facing":list(s["facing"].get(cid,[1,0])),"reach":p[3],"power":p[4],"wide":p[5]=="wide","special":True,"commit_shape":p[5],"commit_mode":a["mode"],"commit_name":p[0],"chain":0}
-            s["ready"][cid]=t+12
+            s["pending"][cid]={"due":t+3,"style":"heavy","origin":list(pos),"facing":list(s["facing"].get(cid,[1,0])),"reach":p[3],"power":p[4],"wide":p[5] in ("wide","cleave"),"special":True,"commit_shape":p[5],"commit_mode":a["mode"],"commit_name":p[0],"chain":0}
+            s["ready"][cid]=t+(24 if p[5]=="cleave" else 18 if p[5]=="lance" else 12)
         sc.presentation.emit(s,"commit_release",cid,origin=list(pos),mode=a["mode"],name=p[0],reach=p[3]);return True
     return True
 def tick(w,s):

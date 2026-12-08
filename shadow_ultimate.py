@@ -65,7 +65,7 @@ def resolve(w,s,cid,p):
     if s.get("beast") is not None and h["beast_hp"]>0 and tuple(s["beast"]) in area:
         cap=__import__("arena_monsters").profile(s)["hp"]
         dealt=combat_core.beast_damage(w,h,cid,round(cap*FRACTION),kind="magic_strike")
-        sc.flash(s,"beast",f"-{dealt}");s["beast_alert"]={"tile":list(origin),"until":s["tick"]+REVEAL_TICKS};victims.append("beast")
+        sc.flash(s,"beast",f"-{dealt}");s["beast_alert"]={"tile":list(origin),"until":s["tick"]+REVEAL_TICKS};s["beast_laser_pursuit"]={"source":cid,"until":s["tick"]+REVEAL_TICKS};victims.append("beast")
         if h["beast_hp"]<=0:
             s["swing"]=None;s["target"]=None;s["locks"].clear()
             for oid in h.get("beast_drops",[]):w.objects[oid]["tile"]=list(s["beast"])
