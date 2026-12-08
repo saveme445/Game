@@ -1,0 +1,65 @@
+name: Ritual challenge vertical slice
+on:
+  push:
+    branches: ['dev/alpha12-ritual-challenge']
+    paths: ['.github/workflows/ritual-challenge.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mechanics:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest -v test_ritual_challenge
+      - run: python -m unittest -v
+  footage:
+    needs: mechanics
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python prepare_fonts.py
+          python -m pip install pillow numpy imageio-ffmpeg
+          curl -fL --retry 2 https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path godot_client --editor --import --quit 2>&1 | tee import.log
+          ! grep -E 'Parse Error|Failed to load script' import.log
+      - run: |
+          python record_challenge.py
+          for mode in guard idle; do
+            xvfb-run -a python launch_godot_lab.py --godot /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --logs "evidence/$mode" --replay-file "evidence/$mode.gz" --replay-render
+          done
+          ! grep -R -E 'SCRIPT ERROR|Parse Error' evidence --include=godot.log
+          python challenge_promo.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: challenge-gameplay
+          path: |
+            evidence/*.json
+            evidence/*.gz
+            evidence/promo.mp4
+            evidence/poster.jpg
+  windows:
+    needs: mechanics
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - shell: pwsh
+        run: ./packaging/build_combat_lab.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: challenge-windows
+          path: release/
