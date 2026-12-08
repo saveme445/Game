@@ -63,6 +63,9 @@ class Lab:
         s["hostile"]={}
         if lobby:carry.setup(self.w,s,self.actor)
     def enter(self,scenario):
+        if scenario=="apex_showcase":
+            if not self.enter("raid_world_shield"):return False
+            __import__("apex_showcase").configure(self);return True
         if scenario=="ritual_challenge":
             if not self.enter("raid_world_shield"):return False
             __import__("ritual_challenge").configure(self);return True
@@ -246,7 +249,7 @@ class Lab:
             self._tactical_catalog_key=None;return True
         if v=="observer_pause" and self.observer!="off":
             self.observer_paused=not self.observer_paused;return True
-        if v=="observer_takeover" and s.get("twenty",{}).get("challenge"):return False
+        if v=="observer_takeover" and (s.get("twenty",{}).get("challenge") or s.get("twenty",{}).get("apex")):return False
         if v=="observer_takeover" and s.get("twenty",{}).get("world_raid"):
             d=s["twenty"]
             if d.get("manual_actor"):
@@ -276,6 +279,8 @@ class Lab:
             self.move_deadline=s["tick"]+4
             if tuple(d)!=(0,0) and not s["locks"].get(self.actor) and not s.get("manual_face",{}).get(self.actor):sc.set_facing(self.w,self.actor,d)
             return tuple(d)!=(0,0)
+        if v=="apex_spell" and s.get("twenty",{}).get("apex") and self.actor=="a":
+            return __import__("apex_showcase").submit(self,a.get("spell"),a.get("target"))
         if v=="camp_rest" and s.get("survival"):return __import__("open_survival").rest(self)
         if v=="pickup" and isinstance(a.get("id"),str):return carry.pickup(self.w,s,self.actor,a["id"])
         if v=="special_press" and isinstance(a.get("key"),str):return special.press(self.w,s,self.actor,a["key"])
@@ -339,7 +344,8 @@ class Lab:
             s=sc.state(self.w)
             if self.duel:
                 import pvp_duel
-                if s.get("twenty",{}).get("challenge"):__import__("ritual_challenge").step(self)
+                if s.get("twenty",{}).get("apex"):__import__("apex_showcase").step(self)
+                elif s.get("twenty",{}).get("challenge"):__import__("ritual_challenge").step(self)
                 elif s.get("twenty",{}).get("endurance"):__import__("endurance_raid").step(self)
                 elif s.get("twenty"):__import__("eclipse_raid").step(self)
                 elif s.get("survival"):__import__("open_survival").step(self)
@@ -436,6 +442,7 @@ class Lab:
         if s.get("twenty",{}).get("endurance"):
             result["endurance"]=__import__("endurance_raid").view(w,s)
             if s["twenty"].get("challenge"):result["challenge"]=__import__("ritual_challenge").view(w,s)
+            if s["twenty"].get("apex"):result["apex"]=__import__("apex_showcase").view(w,s)
         if s.get("beast_magic_enabled"):
             import beast_magic
             result["attack_preview"]+=beast_magic.previews(s)
