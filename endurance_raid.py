@@ -13,16 +13,16 @@ WORK=2000
 NODE_WORK=100
 GUARDS=("a","guard2","guard3","blade1","blade2","ranger2")
 SUPPORT=("ranger1","medic")
-SHELTERS=((12,12),(84,12),(12,52),(84,52))
+SHELTERS=((12,12),(84,12),(12,52),(84,52),(48,4),(48,60),(16,32),(80,32))
 # (radius, windup ticks, cooldown ticks, raw damage, mana)
-ATTACKS={"claw":(3,24,95,125,0),"rupture":(4,38,125,155,15),"lance":(1,38,140,175,18),"collapse":(5,48,180,200,22),"cataclysm":(0,100,1800,230,45),"summon":(0,50,700,0,25)}
+ATTACKS={"claw":(3,24,95,125,0),"rupture":(4,38,125,155,15),"lance":(1,38,140,175,18),"collapse":(5,48,180,200,22),"cataclysm":(0,140,1800,230,45),"summon":(0,50,700,0,25)}
 NAMES={"claw":"碎骨重爪","rupture":"地脈裂爆","lance":"蝕界光束","collapse":"斷陣坍縮","cataclysm":"全域蝕界天災","summon":"深淵孵化"}
 
 def configure(lab):
     br.configure(lab);w=lab.w;s=sc.state(w);d=s["twenty"];r=s["raid_ritual"]
     d.pop("prepared",None);d["wards"]={};d["ward_pool_members"]=[];d["ward_spent"]=0
     d["endurance"]=True;d["home"]=[4,32];d["shield"]={cid:{"durability":1800,"max":1800,"until":0,"facing":[1,0]} for cid in GUARDS}
-    d["global_casts"]=0;d["next_global"]=0;d["next_attack"]=50;d["next_summon"]=2600
+    d["global_casts"]=0;d["next_global"]=0;d["next_attack"]=50;d["next_summon"]=2600;d["add_ready"]={};d["medic_cast"]=None
     d["supplies"]={cid:8 for cid in d["party"]};d["rest_until"]={};d["retreat"]=False
     d["preparation"]={"charged_crystals":36,"energy_per_crystal":250,"materials":72,"physical_shields":6,"shield_durability":10800,"medical_kits":160}
     s["arena_size"]=list(SIZE);s["arena_terrain"]=[];s["terrain_features"]=[];s["terrain_objects"]={};s["terrain_delta"]={};s["terrain_debris"]={};bt.invalidate(s)
@@ -35,7 +35,7 @@ def configure(lab):
     b=w.characters[e.BOSS];b.hp=b.max_hp;s["positions"][e.BOSS]=list(CENTER)
     for i,cid in enumerate(r["participants"]):
         c=w.characters[cid];c.name="術士 "+str(i+1)
-        c.attributes.update(CON=70,END=75,AGI=80,SPD=85,REF=75,MANA_REC=95,MANA_OUT=95,MANA_CTL=95)
+        c.attributes.update(CON=85,END=90,AGI=80,SPD=85,REF=75,MANA_REC=95,MANA_OUT=95,MANA_CTL=95)
         __import__("combat_stats").enable(c);c.stamina=c.max_stamina;c.mana=c.attributes["MANA_CAP"]
         p=r["nodes"][i];s["positions"][cid]=[p[0]+(1 if p[0]>=CENTER[0] else -1),p[1]]
         magic.init(s)["known"][cid]=[k for k in magic.init(s)["known"][cid] if k not in ("ward","counter_shell")]
@@ -106,8 +106,8 @@ def protector(w,s,victim,origin):
         return cid
     return None
 
-def hit(w,s,attacker,victim,raw,origin,allow_cover=True):
-    d=s["twenty"];guard=protector(w,s,victim,origin) if allow_cover and victim in s["raid_ritual"]["participants"] else None
+def intercept(w,s,attacker,victim,raw,origin):
+    d=s["twenty"];guard=protector(w,s,victim,origin) if victim in s["raid_ritual"]["participants"] else None
     if guard:
         row=d["shield"][guard];c=w.characters[guard]
         # No extra HP layer: the knight receives real damage, stamina expenditure and wear.
@@ -115,8 +115,12 @@ def hit(w,s,attacker,victim,raw,origin,allow_cover=True):
         sc.human_hit(w,s,attacker,guard,"normal",1,direct_damage=round(raw*.60))
         d["events"]["shield_intercept"]+=1;d["events"]["shield_wear"]+=wear
         sc.flash(s,guard,"重盾掩護")
-        return False
-    row=d["shield"].get(victim)
+        return True
+    return False
+
+def hit(w,s,attacker,victim,raw,origin,allow_cover=True):
+    if allow_cover and intercept(w,s,attacker,victim,raw,origin):return False
+    d=s["twenty"];row=d["shield"].get(victim)
     if row and row["until"]>s["tick"] and row["durability"]>0 and w.characters[victim].stamina>=6:
         q=s["positions"][victim];fx,fy=row["facing"]
         if fx*(origin[0]-q[0])+fy*(origin[1]-q[1])>0:
@@ -241,6 +245,47 @@ def resolve(lab):
         sc.presentation.emit(s,"monster_magic",e.BOSS,origin=z["origin"],cells=z["cells"],name=z["label"],spell=z["kind"])
     d["events"][z["kind"]+"_release"]+=1
 
+def attack_target(w,s,cid,target,ranged=False):
+    p=s["positions"][cid];q=s["positions"][target];dist=grid.distance(p,q)
+    aligned=p[0]==q[0] or p[1]==q[1]
+    if ranged:
+        if aligned and 3<=dist<=30 and not sc.busy(s,cid):
+            f=sc.direction_to(p,q);ray=set(bt.line(p,q))-{tuple(q)}
+            if not any(tuple(x) in ray and k not in (cid,target) for k,x in s["positions"].items()):
+                sc.aim(w,cid,f);return sc.submit(w,cid,"bow_power")
+        if dist<=5:
+            choices=[(p[0]+dx,p[1]+dy) for dx,dy in grid.DIRS if grid.legal((p[0]+dx,p[1]+dy),blocked(w,s,cid),SIZE)]
+            if choices:return go(w,s,cid,max(choices,key=lambda x:grid.distance(x,q)),True)
+        choices=[(q[0],p[1]),(p[0],q[1])]
+        choices=[x for x in choices if grid.legal(x,blocked(w,s,cid),SIZE) and 5<=grid.distance(x,q)<=30]
+        if choices:return go(w,s,cid,min(choices,key=lambda x:grid.distance(x,p)))
+        return False
+    if aligned and dist<=2 and not sc.busy(s,cid):
+        sc.aim(w,cid,sc.direction_to(p,q));return sc.submit(w,cid,"hunt_strike")
+    if dist>1:return go(w,s,cid,q,True)
+    return False
+
+def medic_ai(lab,cid):
+    w=lab.w;s=sc.state(w);d=s["twenty"];c=w.characters[cid];p=s["positions"][cid];t=s["tick"]
+    active=d["medic_cast"]
+    if active:
+        target=active["target"]
+        if p!=active["origin"] or c.hp<active["hp"] or target not in s["positions"] or w.characters[target].hp<=0:
+            d["medic_cast"]=None;return
+        if t>=active["due"]:
+            q=w.characters[target]
+            if grid.distance(p,s["positions"][target])<=8:
+                amount=min(q.max_hp-q.hp,round(45+50*c.effective("MANA_OUT")/100));q.hp+=amount;d["events"]["healed"]+=amount
+            d["medic_cast"]=None
+        return
+    injured=[x for x in d["party"] if x!=cid and x in s["positions"] and 0<w.characters[x].hp<.7*w.characters[x].max_hp and visible(w,s,cid,s["positions"][x])]
+    if injured:
+        target=min(injured,key=lambda x:w.characters[x].hp/w.characters[x].max_hp+grid.distance(p,s["positions"][x])*.015)
+        if grid.distance(p,s["positions"][target])<=8 and c.mana>=12 and not sc.busy(s,cid):
+            c.mana-=12;c.stamina=max(0,c.stamina-5);d["medic_cast"]={"target":target,"origin":p[:],"hp":c.hp,"due":t+25};return
+        if grid.distance(p,s["positions"][target])>8:go(w,s,cid,s["positions"][target],True);return
+    if grid.distance(p,s["positions"][e.BOSS])<12:go(w,s,cid,[22,32],True)
+
 def hero_ai(lab,cid,danger,z):
     w=lab.w;s=sc.state(w);d=s["twenty"];r=s["raid_ritual"];t=s["tick"];c=w.characters[cid];p=s["positions"][cid];b=s["positions"][e.BOSS]
     if d["retreat"] or c.hp<.14*c.max_hp:
@@ -258,9 +303,19 @@ def hero_ai(lab,cid,danger,z):
                 if z["due"]-t>=8 and grid.legal(target,blocked(w,s,cid),SIZE):go(w,s,cid,target,True);return
         if cid in r["participants"] and protector(w,s,cid,z["origin"]):return
         if z["kind"]=="cataclysm":
-            q=min(SHELTERS,key=lambda q:grid.distance(p,q));go(w,s,cid,q,True)
+            escape(w,s,cid,danger,z["origin"])
         else:escape(w,s,cid,danger,z["origin"])
         return
+    threats=[x for x in s["multi_species"] if x!=e.BOSS and x in s["positions"] and w.characters[x].hp>0 and visible(w,s,cid,s["positions"][x])]
+    for source in threats:
+        pending=s["pending"].get(source)
+        if pending and pending["due"]-t<=12 and tuple(p) in sc.pending_cells(w,s,source,pending):
+            if cid in GUARDS:brace(w,s,cid,s["positions"][source]);return
+            if not protector(w,s,cid,s["positions"][source]):escape(w,s,cid,sc.pending_cells(w,s,source,pending),s["positions"][source]);return
+    if cid in r["participants"] and any(grid.distance(p,s["positions"][x])<=2 for x in threats):
+        source=min(threats,key=lambda x:grid.distance(p,s["positions"][x]))
+        if not protector(w,s,cid,s["positions"][source]):
+            danger_near=raid.disk(s,s["positions"][source],3);escape(w,s,cid,danger_near,s["positions"][source]);return
     if c.hp<.8*c.max_hp and d["supplies"].get(cid,0)>0:
         attempt=d["rest_until"].get(cid)
         if attempt is None:
@@ -270,17 +325,24 @@ def hero_ai(lab,cid,danger,z):
             d["supplies"][cid]-=1;c.hp=min(c.max_hp,c.hp+round(c.max_hp*.35));d["rest_until"].pop(cid,None);d["events"]["medical_kits"]+=1
         return
     d["rest_until"].pop(cid,None)
+    if cid=="medic":medic_ai(lab,cid);return
+    if cid=="ranger1":
+        target=min(threats,key=lambda x:grid.distance(p,s["positions"][x])) if threats else e.BOSS
+        attack_target(w,s,cid,target,True);return
     if cid in r["participants"] and not r["finished"]:
         q=r["nodes"][r["participants"].index(cid)]
         if p!=q:go(w,s,cid,q)
         return
     if cid in GUARDS:
+        if threats:
+            target=min(threats,key=lambda x:grid.distance(p,s["positions"][x]))
+            if grid.distance(p,s["positions"][target])<=16:attack_target(w,s,cid,target);return
         # Patrol between a nearby mage and boss, with a tangible front-facing shield.
         assigned=[x for i,x in enumerate(r["participants"]) if GUARDS[i%len(GUARDS)]==cid and x in s["positions"]]
         if assigned and not r["finished"]:
             target=min(assigned,key=lambda x:grid.distance(s["positions"][x],b));q=s["positions"][target];f=sc.direction_to(q,b);dest=(q[0]+f[0],q[1]+f[1])
             if grid.distance(p,dest)>0:go(w,s,cid,dest)
-            elif t%10==0:brace(w,s,cid,b)
+            elif z and z["due"]-t<=12:brace(w,s,cid,b)
             return
     # Actual modest physical attack using the ordinary spatial engine.
     if grid.distance(p,b)<=2 and (p[0]==b[0] or p[1]==b[1]):
@@ -292,8 +354,9 @@ def add_ai(lab,cid):
     enemies=[x for x in d["party"] if x in s["positions"] and w.characters[x].hp>0 and visible(w,s,cid,s["positions"][x])]
     if not enemies:return
     target=min(enemies,key=lambda x:grid.distance(p,s["positions"][x]));q=s["positions"][target]
-    if grid.distance(p,q)<=2 and (p[0]==q[0] or p[1]==q[1]) and not sc.busy(s,cid):
-        __import__("mixed_arena").species_attack(w,s,cid,{"direction":list(sc.direction_to(p,q)),"distance":grid.distance(p,q)})
+    if grid.distance(p,q)<=2 and (p[0]==q[0] or p[1]==q[1]) and not sc.busy(s,cid) and s["tick"]>=d["add_ready"].get(cid,0) and w.characters[cid].stamina>=8:
+        if __import__("mixed_arena").species_attack(w,s,cid,{"direction":list(sc.direction_to(p,q)),"distance":grid.distance(p,q)}):
+            w.characters[cid].stamina-=8;d["add_ready"][cid]=s["tick"]+45
     elif grid.distance(p,q)>1:go(w,s,cid,q)
 
 def step(lab):
