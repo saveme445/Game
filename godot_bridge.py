@@ -63,6 +63,9 @@ class Lab:
         s["hostile"]={}
         if lobby:carry.setup(self.w,s,self.actor)
     def enter(self,scenario):
+        if scenario=="apex_finisher":
+            if not self.enter("raid_world_shield"):return False
+            __import__("apex_finisher").configure(self);return True
         if scenario=="apex_showcase":
             if not self.enter("raid_world_shield"):return False
             __import__("apex_showcase").configure(self);return True
@@ -279,6 +282,8 @@ class Lab:
             self.move_deadline=s["tick"]+4
             if tuple(d)!=(0,0) and not s["locks"].get(self.actor) and not s.get("manual_face",{}).get(self.actor):sc.set_facing(self.w,self.actor,d)
             return tuple(d)!=(0,0)
+        if v=="finisher" and s.get("twenty",{}).get("apex",{}).get("finisher") and self.actor=="a":
+            return __import__("apex_finisher").action(self,a.get("skill"))
         if v=="apex_spell" and s.get("twenty",{}).get("apex") and self.actor=="a":
             return __import__("apex_showcase").submit(self,a.get("spell"),a.get("target"))
         if v=="camp_rest" and s.get("survival"):return __import__("open_survival").rest(self)
