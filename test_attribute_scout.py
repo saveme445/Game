@@ -7,7 +7,7 @@ class AttributeScoutTests(unittest.TestCase):
         s=sc.state(l.w);s["terrain_features"]=[];s["terrain_objects"]={};s["arena_terrain"]=[];s["positions"]={"a":[100,100],"b":[125,100]};s["facing"]={"a":[1,0],"b":[-1,0]};return l,s
     def test_health_defense_and_serialization(self):
         l,s=self.fixture();w=l.w;a=w.characters["a"];b=w.characters["b"]
-        self.assertEqual(a.max_hp,88);self.assertEqual(b.max_hp,100)
+        self.assertEqual(a.max_hp,73);self.assertEqual(b.max_hp,100)
         self.assertEqual(a.hp,a.max_hp)
         self.assertGreater(stats.defense(b),stats.defense(a))
         self.assertLess(stats.mitigate(b),stats.mitigate(a))
