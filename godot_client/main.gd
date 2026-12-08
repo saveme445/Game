@@ -1420,7 +1420,7 @@ func _draw():
 			if snapshot.get("target")==snapshot.get("actor"):text_at(p+Vector2(-23,35),"追擊你",17,Color("#ffb077"))
 		# Result text is drawn after effects in a separate pass.
 	for event in snapshot.get("visual_events",[]):
-		if event.get("origin")==null or not in_view(tile(event["origin"])):continue
+		if event.get("origin")==null or (not in_view(tile(event["origin"])) and event.get("kind")!="shadow_laser"):continue
 		var age=(float(snapshot["tick"])-float(event["tick"]))*0.1
 		if not snapshot.get("observer_paused",false):age+=minf(.1,clock-last_snapshot_at)
 		if event["kind"]!="commit_beat" or age<.22:fx.event(self,event,tile(event["origin"]),age,CELL,Vector2(view_origin))
@@ -1458,6 +1458,7 @@ func _draw():
 			if cell[3]=="mud":color=Color("#825c3566")
 			if cell[3]=="shallow_water":color=Color("#398bc966")
 			if cell[3] in ["fallen_tree","rubble"]:color=Color("#886c5266")
+			if cell[3]=="scorched":color=Color("#b3492788")
 			# Translucent height bands + contour marks, not new collision geometry.
 			draw_rect(Rect2(center-Vector2(12,12),Vector2(24,24)),color)
 			if cell[3]=="hill" and int(z)%4==0:
@@ -1509,10 +1510,17 @@ func _draw():
 		if own.size()==2:
 			var radar=Vector2(847,422)
 			draw_circle(radar,40,Color("#101c25"));draw_arc(radar,40,0,TAU,32,Color("#52676a"),1)
+			if int(snapshot.get("vision_angle",360))==150:
+				var f: Array=snapshot.get("vision_facing",[1,0])
+				var angle=Vector2(f[0],f[1]).angle()
+				var fan=PackedVector2Array([radar])
+				for i in range(31):fan.append(radar+Vector2.from_angle(angle-deg_to_rad(75)+deg_to_rad(150)*i/30.0)*40)
+				draw_colored_polygon(fan,Color("#b7e6b52a"))
+				draw_arc(radar,40,angle-deg_to_rad(75),angle+deg_to_rad(75),32,Color("#b7e6b5"),2,true)
 			draw_circle(radar,3,Color("#efcb88"))
 			for person in snapshot.get("people",[]):
 				if person["id"]==snapshot["actor"]:continue
-				var offset=Vector2(person["tile"][0]-own[0],person["tile"][1]-own[1])/180.0*40
+				var offset=Vector2(person["tile"][0]-own[0],person["tile"][1]-own[1])/maxf(1,float(snapshot.get("vision_range",180)))*40
 				if offset.length()<=40:draw_circle(radar+offset,3,Color("#ee857d"))
 	var spin=absi(int(snapshot.get("rotation",0)))
 	if spin>0:
@@ -1552,6 +1560,8 @@ func _draw():
 		var progress:Dictionary=snapshot["commit_status"]
 		text_at(Vector2(764,478),str(progress["name"]),17,Color("#c2b794"))
 		text_at(Vector2(764,502),"%d / %d · CD %.1fs" % [progress["count"],progress["required"],float(progress["cooldown"])/10],15)
+		if int(progress.get("charge_required",0))>0:
+			text_at(Vector2(764,458),"蓄勢 %.1f / 30s" % (float(progress.get("charge",0))/10),15,Color("#b7e6b5"))
 	text_at(Vector2(30,605),"WASD 移動   Q/E 旋轉   方向鍵 面向   C 自動面向   P 拾取",16)
 	text_at(Vector2(30,626),"%s 普攻  %s 重擊  %s 防禦  %s 閃避  %s 附魔  %s 屏障  %s 干擾  F5 返回" % [bindings.label("hunt_strike"),bindings.label("hunt_heavy"),bindings.label("guard"),bindings.label("hunt_evade"),bindings.label("enchant"),bindings.label("ward"),bindings.label("disrupt")],16,Color("#c4b1ed"))
 

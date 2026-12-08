@@ -17,4 +17,5 @@ class PerceptionTests(unittest.TestCase):
         self.assertTrue(duel_field.conceal(l.w,s,"a"))
         self.assertTrue(duel_field.hidden(l.w,s,"a","b"))
         s["tick"]=7;self.assertTrue(sc.move(l.w,"a",0,1,True))
-        self.assertFalse(duel_field.hidden(l.w,s,"a","b"))
+        self.assertTrue(duel_field.hidden(l.w,s,"a","b"))
+        self.assertGreaterEqual(s["positions"]["a"][1],127)

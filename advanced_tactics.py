@@ -19,6 +19,8 @@ def plan(v,lanes,note,style):
     danger=set(map(tuple,swing.get("cells",[])))
     for x in v.get("attack_preview",[]):
         if x["actor"]!=actor:danger.update(map(tuple,x["cells"]))
+    if v.get("sniper") and v.get("special_ready") and 60<=d<=220 and p not in danger and (abs(p[0]-q[0])<=1 or abs(p[1]-q[1])<=1):
+        return {"operation":[{"action":"aim","direction":list(direction(p,q))},*stop],"magic":[],"combat":[{"action":"special","mode":"sequence"}]},"斷界極光：完成遠距準備"
     if p in danger or not clear_ray(p,q,blocked):return lanes,note
     if v.get("special_ready") and v["stamina"]>=45 and not v.get("cast") and not v.get("magic_queue") and (d<=3 or v.get("build",{}).get("kit")=="bow" and 15<=d<=80):
         recent_fail=any(e["kind"] in ("commit_fail","commit_release") and e["actor"]==actor for e in v.get("visual_events",[]))

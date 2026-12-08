@@ -113,6 +113,15 @@ func event(canvas:Node2D,e:Dictionary,origin:Vector2,age:float,cell:float,view_o
 		for q in e["cells"]:
 			var p=Vector2(24,86)+(Vector2(q[0]+.5,q[1]+.5)-view_origin)*cell
 			canvas.draw_circle(p,4+age*10,Color(col,.35*(maxf(0,1-age/.8))))
+	elif k=="shadow_laser":
+		# Render only the visible segment, not a giant off-screen polygon.
+		var rect=Rect2(24,86,720,432)
+		for q in e.get("cells",[]):
+			var center=Vector2(24,86)+(Vector2(q[0]+.5,q[1]+.5)-view_origin)*cell
+			if not rect.has_point(center):continue
+			canvas.draw_rect(Rect2(center-Vector2.ONE*cell*.5,Vector2.ONE*cell),Color(0.35,0.86,1,fade*.48))
+			canvas.draw_line(center-face*cell*.5,center+face*cell*.5,Color(0.88,0.99,1,fade),cell*.40,true)
+			canvas.draw_line(center-face*cell*.5,center+face*cell*.5,Color(1,1,1,fade*.9),cell*.13,true)
 	elif k=="magic" or k=="area_cast":
 		var col=tint(str(e["spell"]))
 		col.a=maxf(0,1-age/.8)

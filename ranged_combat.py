@@ -22,7 +22,7 @@ def prepare(w,s,cid,p):
     for k,q in sorted(targets,key=lambda r:sc.distance(origin,r[1])):
         d=sc.distance(origin,q)
         if not d or (origin[0]+dx*d,origin[1]+dy*d)!=tuple(q):continue
-        if not bt.visible(s,origin,q,w.characters[cid].effective("VIS")):continue
+        if not bt.actor_visible(w,s,cid,q):continue
         if k!="beast" and s.get("duel_field"):
             import duel_field
             if duel_field.hidden(w,s,k,cid):continue

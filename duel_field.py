@@ -63,12 +63,24 @@ def search(v):
         points=((width//2,height//2),(width//2-40,height//2),(width//2+40,height//2),(width//2,height//2-30),(width//2,height//2+30))
         q=points[(v["tick"]//100)%len(points)]
     n=grid.step(p,q,set(map(tuple,v["terrain"])),(width,height),limit=1024)
-    return {"operation":[{"action":"move_intent","direction":[n[0]-p[0],n[1]-p[1]]}],"magic":[],"combat":[]},"搜尋最後可見位置"
+    op=[{"action":"move_intent","direction":[n[0]-p[0],n[1]-p[1]]}]
+    if v.get("sniper"):
+        face=__import__("lab_observer").direction(p,q) if known and grid.distance(p,q)>1 else grid.DIRS[(v["tick"]//15)%4]
+        op.insert(0,{"action":"aim","direction":list(face)})
+    return {"operation":op,"magic":[],"combat":[]},"搜尋最後可見位置"
 
 def augment(v,lanes,note):
     hero=next((x for x in v["people"] if x["id"]==v["actor"]),None)
     if not hero:return lanes,note
     targets=[x for x in v["people"] if x["hostile"] and x["hp"]>0]
+    if v.get("special"):return lanes,note
+    if v.get("sniper") and v.get("range_v2") and v.get("shadow_active") and targets:
+        p=hero["tile"];q=min(targets,key=lambda x:grid.distance(p,x["tile"]))["tile"]
+        if grid.distance(p,q)<60 or v.get("commit_status",{}).get("count",0)>=5:
+            opts=[(p[0]+dx,p[1]+dy) for dx,dy in grid.DIRS if grid.legal((p[0]+dx,p[1]+dy),set(map(tuple,v["terrain"])),tuple(v["arena_size"]))]
+            if opts:
+                n=max(opts,key=lambda x:grid.distance(x,q))
+                return {"operation":[{"action":"aim","direction":list(__import__("lab_observer").direction(p,q))},{"action":"move_intent","direction":[n[0]-p[0],n[1]-p[1]],"sprint":True}],"magic":[],"combat":[]},"伏影高速拉距"
     if not targets and v.get("range_v2"):return search(v)
     if not targets:return lanes,note
     p=hero["tile"];q=min(targets,key=lambda x:grid.distance(p,x["tile"]))["tile"];d=grid.distance(p,q)

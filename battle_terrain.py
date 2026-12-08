@@ -80,6 +80,15 @@ def visible(s,a,b,vis=50):
     if k in d:d.move_to_end(k);return d[k]
     return bounded(d,k,_visible(s,a,b,vis),16384)
 
+def sight_range(w,s,cid):
+    vis=w.characters[cid].effective("VIS")
+    return (20+1.6*vis)*(2.5 if cid in s.get("sniper_actors",[]) else 1)
+def actor_visible(w,s,cid,q):
+    p=s["positions"][cid];dx=q[0]-p[0];dy=q[1]-p[1];d=math.hypot(dx,dy)
+    if cid in s.get("sniper_actors",[]) and d>0:
+        fx,fy=s["facing"].get(cid,[1,0])
+        if dx*fx+dy*fy<d*math.cos(math.radians(75)):return False
+    return visible(s,p,q,(sight_range(w,s,cid)-20)/1.6)
 def move_extra(s,a,b):
     za,_=surface(s,a);zb,kind=surface(s,b)
     if abs(zb-za)>4:return None
@@ -123,23 +132,28 @@ def perceive(w,s,cid,v):
     p=s["positions"][cid];vis=w.characters[cid].effective("VIS")
     memory=s.setdefault("last_seen",{}).setdefault(cid,{})
     rows=[];hidden=set()
+    import shadow_ultimate as su
+    v["vision_range"]=sight_range(w,s,cid);v["vision_angle"]=150 if cid in s.get("sniper_actors",[]) else 360
+    v["vision_facing"]=list(s["facing"].get(cid,[1,0]))
+    r=s.get("laser_pursuit",{}).get(cid,{})
+    v["pursuit"]=dict(r) if r.get("until",0)>s["tick"] else {}
     for row in v["people"]:
-        if row["id"]==cid or visible(s,p,row["tile"],vis):
+        if row["id"]==cid or su.marked(s,cid,row["id"]) or actor_visible(w,s,cid,row["tile"]):
             rows.append(row)
             if row["id"]!=cid:memory[row["id"]]=list(row["tile"])
         else:hidden.add(row["id"])
     v["people"]=rows
     if v.get("beast") is not None and v["beast_hp"]>0:
-        if visible(s,p,v["beast"],vis):memory["beast"]=list(v["beast"])
+        if actor_visible(w,s,cid,v["beast"]):memory["beast"]=list(v["beast"])
         else:v["beast"]=None;v["beast_hp"]=0;v["swing"]=None;hidden.add("beast")
     v["attack_preview"]=[r for r in v["attack_preview"] if r["actor"] not in hidden]
     v["visual_events"]=[r for r in v["visual_events"] if r["actor"] not in hidden]
-    v["projectiles"]=[r for r in v.get("projectiles",[]) if visible(s,p,r["tile"],vis)]
+    v["projectiles"]=[r for r in v.get("projectiles",[]) if actor_visible(w,s,cid,r["tile"])]
     v["last_seen"]={**v.get("last_seen",{}),**{k:list(q) for k,q in memory.items() if k in hidden}}
-    v["visual_events"]=[r for r in v["visual_events"] if r.get("origin") is not None and visible(s,p,r["origin"],vis)]
+    v["visual_events"]=[r for r in v["visual_events"] if r.get("origin") is not None and (r.get("actor")==cid or su.marked(s,cid,r.get("actor")) or actor_visible(w,s,cid,r["origin"]))]
     # Do not pass exact offscreen enemy trap/field positions to the controller.
     for field in ("traps","support_zones","fusion_fields","typed_magic_fields","physical_fields"):
-        v[field]=[r for r in v.get(field,[]) if r.get("actor")==cid or (r.get("tile") is not None and visible(s,p,r["tile"],vis))]
+        v[field]=[r for r in v.get(field,[]) if r.get("actor")==cid or (r.get("tile") is not None and actor_visible(w,s,cid,r["tile"]))]
     return v
 
 def arc_height(profile,step):

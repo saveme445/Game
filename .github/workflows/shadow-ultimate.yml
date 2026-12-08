@@ -1,0 +1,25 @@
+name: Shadow ultimate and combat balance
+on:
+  push:
+    branches: ['dev/alpha11-shadow-ultimate']
+permissions:
+  contents: read
+jobs:
+  train:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [pve,pvp]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest -v test_shadow_ultimate test_perception_commit test_duel_field test_battle_terrain test_role_commitment test_mixed_arena
+      - run: python showcase_trials.py --mode ${{ matrix.mode }} --out shadow --candidate tuned:advanced
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shadow-${{ matrix.mode }}
+          path: shadow/

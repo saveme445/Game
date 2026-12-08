@@ -12,7 +12,7 @@ def place(w,s,cid):
     p=s["positions"][cid]
     targets=[q for k,q in s["positions"].items() if k!=cid and w.characters[k].hp>0 and (s["teams"].get(k)!=s["teams"].get(cid) if s.get("teams") else s["hostile"].get(k)==cid)]
     if s.get("beast") is not None and sc.beast_present(w) and w.settlement["hunt"]["beast_hp"]>0:targets.append(s["beast"])
-    targets=[q for q in targets if grid.distance(p,q)<=30 and bt.visible(s,p,q,c.effective("VIS"))]
+    targets=[q for q in targets if grid.distance(p,q)<=30 and bt.actor_visible(w,s,cid,q)]
     if s.get("duel_field"):
         import duel_field
         targets=[q for q in targets if not any(pos==q and k!=cid and duel_field.hidden(w,s,k,cid) for k,pos in s["positions"].items())]

@@ -315,6 +315,9 @@ class Lab:
                 if s.get("terrain_v2") and not view.get("beast") and not any(x["hostile"] for x in view["people"]):
                     import duel_field
                     self.observer_plan,self.observer_note=duel_field.search(view)
+                if s.get("duel_field"):
+                    import duel_field
+                    self.observer_plan,self.observer_note=duel_field.augment(view,self.observer_plan,self.observer_note)
                 if self.tactical_policy in ("utility","classic","bt") or self.tactical_policy.startswith("tuned:"):
                     import ranged_support
                     self.observer_plan,self.observer_note=ranged_support.augment(view,self.observer_plan,self.observer_note)
@@ -371,7 +374,7 @@ class Lab:
                 result=battle_terrain.perceive(w,s,self.actor,result)
             if render or self.observer=="off":
                 p=s["positions"][self.actor];data=battle_terrain.view(s,p)
-                data["fog"]=[[x,y] for x,y,z,k in data["cells"] if not battle_terrain.visible(s,p,(x,y),c.effective("VIS"))] if self.observer=="off" or self.pov else []
+                data["fog"]=[[x,y] for x,y,z,k in data["cells"] if not battle_terrain.actor_visible(w,s,self.actor,(x,y))] if self.observer=="off" or self.pov else []
                 result["terrain_view"]=data
         return result
 
