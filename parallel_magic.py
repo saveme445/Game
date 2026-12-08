@@ -93,6 +93,7 @@ def capacity(c):return 25+.65*c.effective("FOC")+.10*c.effective("MANA_CTL")
 def active_effect(s,cid,key):
     return init(s)["effects"].get(cid,{}).get(key,0)>s["tick"]
 def effective_capacity(w,s,cid):
+    if __import__("beast_magic").active(s,cid,"silence"):return 0
     bonus=8 if cid=="a" and s.get("lab_talent")=="concentration" else 0
     return bonus+capacity(w.characters[cid])+(init(s).get("effect_values",{}).get(cid,{}).get("focus",15*init(s).get("strength",{}).get(cid,{}).get("focus",1)) if active_effect(s,cid,"focus") else 0)
 def physical_focus(s,cid):
