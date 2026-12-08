@@ -264,7 +264,7 @@ func build_lobby():
 		observer_entries.add_child(button)
 	var survival_entries=HBoxContainer.new()
 	column.add_child(survival_entries)
-	for entry in [["raid_long","雙人逐點儀式"],["raid_chorus","十二人同步儀式"],["raid_twenty","20人・蝕界古龍"],["raid_breakthrough","20人・預備破界儀式"],["raid_endurance","20人・耐久討伐"],["raid_world_mixed","世界・混合"],["raid_world_shield","世界・重盾"],["raid_world_ranged","世界・遠程"],["raid_world_mobile","世界・機動"],["raid_solo","單人鍊成"],["open_survival","荒野求生・手動"],["open_survival_ai","荒野求生・AI"]]:
+	for entry in [["raid_long","雙人逐點儀式"],["raid_chorus","十二人同步儀式"],["raid_twenty","20人・蝕界古龍"],["raid_breakthrough","20人・預備破界儀式"],["raid_endurance","20人・耐久討伐"],["raid_world_mixed","世界・混合"],["raid_world_shield","世界・重盾"],["raid_world_ranged","世界・遠程"],["raid_world_mobile","世界・機動"],["raid_world_hybrid","世界・跨職儀式"],["raid_solo","單人鍊成"],["open_survival","荒野求生・手動"],["open_survival_ai","荒野求生・AI"]]:
 		var button=Button.new()
 		button.text=entry[1]
 		button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
