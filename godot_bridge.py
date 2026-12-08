@@ -67,6 +67,9 @@ class Lab:
             role=self.combat_role;attrs=dict(self.custom_attributes)
             if not self.enter("pvp_huge"):return False
             __import__("open_survival").configure(self,self.seed,scenario=="open_survival_ai",role,attrs);return True
+        if scenario=="raid_twenty":
+            if not self.enter("raid_boss"):return False
+            __import__("eclipse_raid").configure(self,self.seed);self.scenario=scenario;return True
         if scenario in ("raid_chorus","raid_solo"):
             if not self.enter("raid_boss"):return False
             __import__("ritual_chorus").configure(self,scenario=="raid_solo");self.scenario=scenario;return True
@@ -310,7 +313,8 @@ class Lab:
             s=sc.state(self.w)
             if self.duel:
                 import pvp_duel
-                if s.get("survival"):__import__("open_survival").step(self)
+                if s.get("twenty"):__import__("eclipse_raid").step(self)
+                elif s.get("survival"):__import__("open_survival").step(self)
                 elif s.get("raid"):__import__("raid_arena").step(self)
                 elif s.get("mixed"):__import__("mixed_arena").step(self)
                 else:pvp_duel.step(self)
@@ -398,6 +402,9 @@ class Lab:
         if s.get("raid"):
             result["raid_ritual"]=__import__("raid_arena").ritual_view(s)
             result["attack_preview"]+=__import__("raid_arena").previews(s)
+        if s.get("twenty"):
+            import eclipse_raid
+            result["twenty"]=eclipse_raid.view(w,s);result["attack_preview"]+=eclipse_raid.previews(s)
         if s.get("beast_magic_enabled"):
             import beast_magic
             result["attack_preview"]+=beast_magic.previews(s)
