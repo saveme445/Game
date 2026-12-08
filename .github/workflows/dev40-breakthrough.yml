@@ -1,0 +1,101 @@
+name: Dev40 species breakthrough raid
+on:
+  push:
+    branches: ['dev/alpha11-species-breakthrough']
+    paths: ['.github/workflows/dev40-breakthrough.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest -v
+  trials:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python test_breakthrough.py --out evidence --limit 650
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dev40-evidence
+          path: evidence/
+  render:
+    needs: [trials]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: dev40-evidence
+          path: evidence
+      - run: |
+          python prepare_fonts.py
+          python -m pip install imageio-ffmpeg
+          curl -fL --retry 2 https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path godot_client --editor --import --quit
+      - run: |
+          set -euo pipefail
+          mkdir gallery
+          FFMPEG=$(python -c 'import imageio_ffmpeg;print(imageio_ffmpeg.get_ffmpeg_exe())')
+          xvfb-run -a python launch_godot_lab.py --godot /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --logs captures/breakthrough --replay-file evidence/breakthrough.gz --replay-render
+          d=$(find captures/breakthrough -type f -name replay-0000.png -printf '%h\n' | head -n1)
+          test -n "$d"
+          "$FFMPEG" -loglevel error -framerate 5 -i "$d/replay-%04d.png" -vf 'pad=ceil(iw/2)*2:ceil(ih/2)*2' -c:v libx264 -pix_fmt yuv420p -movflags +faststart gallery/breakthrough.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dev40-render
+          path: gallery/
+  publish-candidate:
+    needs: [regression,render]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+      - uses: actions/download-artifact@v4
+        with:
+          name: dev40-render
+          path: /tmp/render
+      - uses: actions/download-artifact@v4
+        with:
+          name: dev40-evidence
+          path: /tmp/evidence
+      - run: |
+          set -euo pipefail
+          mkdir -p gallery/dev40
+          cp /tmp/render/breakthrough.mp4 gallery/dev40/breakthrough.mp4
+          python - <<'PY'
+          import json,pathlib,re,os
+          p=pathlib.Path('combat-replay.html');text=p.read_text()
+          r=json.loads(pathlib.Path('/tmp/evidence/results.json').read_text())
+          result='成功討伐' if r['outcome']=='win' and r['boss_hp']==0 else '未成功討伐'
+          section=f'<section class="wrap" id="dev40-breakthrough"><h2>dev.40 預備破界儀式：{result}</h2><p>20人自主AI，古龍初始20,000 HP，種族能力突破100。事前配置有限儀式結晶與防禦結界，戰鬥中無手動修改生命或位置。</p><article class="card"><video controls preload="metadata" style="width:100%" src="gallery/dev40/breakthrough.mp4"></video><p>結果：{r["outcome"]}；Boss HP {r["boss_hp"]}；存活 {r["alive"]}/20；儀式脈衝傷害 {r["pulse_damage"]}。</p><p><a href="https://github.com/saveme445/Game/actions/runs/{os.environ["GITHUB_RUN_ID"]}">引擎測試與錄影</a></p></article></section>'
+          text=re.sub(r'<section class="wrap" id="dev40-breakthrough">.*?</section>','',text,flags=re.S)
+          text=text.replace('<section class="wrap" id="combat-demo">',section+'<section class="wrap" id="combat-demo">',1)
+          p.write_text(text)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add gallery/dev40 combat-replay.html
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish verified dev40 prepared autonomous raid"
+            git push origin gh-pages
+          fi
