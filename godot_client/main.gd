@@ -253,7 +253,7 @@ func build_lobby():
 		ai_pickers[key]=picker;ai_options[key]=ids;ai_row.add_child(picker)
 	var observer_entries=HBoxContainer.new()
 	column.add_child(observer_entries)
-	for entry in [["observe","AI 示範"],["observe_rival","AI 決鬥"],["large","大型場"],["observe_large","大型 AI"],["pvp","AI PvP"],["pvp_large","遠距 PvP"],["observe_huge","超大型 AI"],["pvp_huge","超大型 PvP"],["mixed_huge","3隊＋10獸"],["raid_boss","3V1・裂域獸王"]]:
+	for entry in [["observe","AI 示範"],["observe_rival","AI 決鬥"],["large","大型場"],["observe_large","大型 AI"],["pvp","AI PvP"],["pvp_large","遠距 PvP"],["observe_huge","超大型 AI"],["pvp_huge","超大型 PvP"],["mixed_huge","3隊＋10獸"],["raid_boss","3V1・裂域獸王（舊基準）"],["raid_long","長儀式・巨獸"],["open_survival","荒野求生・手動"],["open_survival_ai","荒野求生・AI"]]:
 		var button=Button.new()
 		button.text=entry[1]
 		button.add_theme_font_size_override("font_size",18)
@@ -423,12 +423,12 @@ func show_combo_panel():
 	if not snapshot.get("chapter",false) and not options.is_empty():
 		var mode_spell=OptionButton.new();var mode_pick=OptionButton.new();var size_pick=OptionButton.new()
 		for item in options:mode_spell.add_item(item["name"])
-		for name in ["一般詠唱","速攻詠唱（增加消耗）","無詠唱（屏障／輕風步）"]:mode_pick.add_item(name)
+		for name in ["一般詠唱","速攻詠唱（增加消耗）","無詠唱（屏障／輕風步）","長詠唱（火矢／霜縛）","超長詠唱（火矢／霜縛）"]:mode_pick.add_item(name)
 		for name in ["個人術式","5×5 固定陣（非擴大傷害）"]:size_pick.add_item(name)
 		chapter_list.add_child(mode_spell);chapter_list.add_child(mode_pick);chapter_list.add_child(size_pick)
 		var cast_button=Button.new();cast_button.text="選擇施法方式與規模"
 		cast_button.pressed.connect(func():
-			send_command({"action":"magic_mode","spell":options[mode_spell.selected]["id"],"mode":["normal","quick","silent"][mode_pick.selected],"size":[1,5][size_pick.selected]});close_chapter_panel())
+			send_command({"action":"magic_mode","spell":options[mode_spell.selected]["id"],"mode":["normal","quick","silent","charged","overcharge"][mode_pick.selected],"size":[1,5][size_pick.selected]});close_chapter_panel())
 		chapter_list.add_child(cast_button)
 	if options.size()<2:
 		var message=Label.new()
