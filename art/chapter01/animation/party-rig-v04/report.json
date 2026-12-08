@@ -1,0 +1,14 @@
+{
+  "actors": 6,
+  "frames": 81,
+  "fps": 30,
+  "duration": 2.7,
+  "dimensions": [
+    1440,
+    1000
+  ],
+  "full_decode_passed": true,
+  "sole_row_fixed": true,
+  "minimum_knot_spacing": 40,
+  "status": "rough; binary asset transfer pending"
+}
