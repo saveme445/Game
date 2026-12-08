@@ -264,7 +264,7 @@ func build_lobby():
 		observer_entries.add_child(button)
 	var survival_entries=HBoxContainer.new()
 	column.add_child(survival_entries)
-	for entry in [["raid_long","雙人逐點儀式"],["raid_chorus","十二人同步儀式"],["raid_twenty","20人・蝕界古龍"],["raid_breakthrough","20人・預備破界儀式"],["raid_solo","單人鍊成"],["open_survival","荒野求生・手動"],["open_survival_ai","荒野求生・AI"]]:
+	for entry in [["raid_long","雙人逐點儀式"],["raid_chorus","十二人同步儀式"],["raid_twenty","20人・蝕界古龍"],["raid_breakthrough","20人・預備破界儀式"],["raid_endurance","20人・耐久討伐"],["raid_solo","單人鍊成"],["open_survival","荒野求生・手動"],["open_survival_ai","荒野求生・AI"]]:
 		var button=Button.new()
 		button.text=entry[1]
 		button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -1273,10 +1273,12 @@ func ritual_draw(r:Dictionary,center:Vector2,scale:float,world:bool):
 	var core:float=1.0 if r.get("finished",false) else 0.0
 	var group=r.get("group")
 	if group!=null:core=clampf((tick-float(group["anchors_due"]))/maxf(1.0,float(group["due"])-float(group["anchors_due"])),0,1)
+	if r.get("mode")=="endurance":core=clampf(float(r.get("work",0))/2000.0,0,1)
 	for i in range(nodes.size()):
 		var amount:float=1.0 if i in r.get("completed",[]) else 0.0
+		if r.get("mode")=="endurance" and i<r.get("node_work",[]).size():amount=clampf(float(r["node_work"][i])/100.0,0,1)
 		for ch in r.get("channels",[]):
-			if int(ch["slot"])==i and ch.get("phase","")!="core":amount=ritual_fraction(ch,tick)
+			if int(ch["slot"])==i and ch.get("phase","")!="core" and r.get("mode")!="endurance":amount=ritual_fraction(ch,tick)
 			if int(ch["slot"])==12:core=ritual_fraction(ch,tick)
 		fractions.append(amount)
 	var pale=Color("#a2a4d449")
@@ -1380,6 +1382,89 @@ func draw_combat_label(p:Vector2,message:String,col:Color,offset:float):
 	combat_label_boxes.append(rect);y=rect.position.y+18
 	draw_rect(rect,Color("#132129dd"))
 	text_at(Vector2(x,y),message,17,col)
+func endurance_point(p:Array)->Vector2:
+	return Vector2(58,88)+Vector2(float(p[0])+.5,float(p[1])+.5)*6.75
+
+func draw_endurance():
+	var data:Dictionary=snapshot["endurance"]
+	var raid_data:Dictionary=snapshot["twenty"]
+	var ritual:Dictionary=snapshot["raid_ritual"]
+	var rect=Rect2(58,88,648,432)
+	draw_rect(rect,Color("#35483e"))
+	for x in range(0,97,8):
+		draw_line(Vector2(58+x*6.75,88),Vector2(58+x*6.75,520),Color("#83968933"),1)
+	for y in range(0,65,8):
+		draw_line(Vector2(58,88+y*6.75),Vector2(706,88+y*6.75),Color("#83968933"),1)
+	for cell in snapshot.get("terrain",[]):
+		draw_rect(Rect2(endurance_point(cell)-Vector2(3.375,3.375),Vector2(6.75,6.75)),Color("#9b9d90"))
+	for shelter in data.get("shelters",[]):
+		var p:Vector2=endurance_point(shelter)
+		var poly=PackedVector2Array([p+Vector2(0,-27),p+Vector2(27,0),p+Vector2(0,27),p+Vector2(-27,0)])
+		draw_colored_polygon(poly,Color("#669e8b44"))
+		draw_polyline(PackedVector2Array([poly[0],poly[1],poly[2],poly[3],poly[0]]),Color("#b4dbb0"),1.5,true)
+		text_at(p+Vector2(-17,-30),"掩體",12,Color("#c5e7bf"))
+	var cast_data=raid_data.get("cast")
+	if cast_data!=null:
+		for cell in cast_data.get("cells",[]):
+			draw_rect(Rect2(endurance_point(cell)-Vector2(3.375,3.375),Vector2(6.75,6.75)),Color("#de5a554b"))
+		var p:Vector2=endurance_point(cast_data["center"])
+		draw_arc(p,11,0,TAU,24,Color("#ffb09b"),2,true)
+		var remain:float=maxf(0,(float(cast_data["due"])-float(snapshot["tick"]))/10.0)
+		text_at(Vector2(728,287),str(cast_data["label"]),15,Color("#ffb09b"))
+		text_at(Vector2(728,308),"命中 %.1f 秒後" % remain,14,Color("#ffb09b"))
+	ritual_draw(ritual,endurance_point(ritual["center"]),6.75,false)
+	if ritual.get("focus")!=null:
+		draw_arc(endurance_point(ritual["focus"]),47.25,0,TAU,64,Color("#e6bbff"),2,true)
+	for cell in ritual.get("released_cells",[]):
+		draw_rect(Rect2(endurance_point(cell)-Vector2(3.375,3.375),Vector2(6.75,6.75)),Color("#e3b2ff77"))
+	for cid in snapshot.get("corpses",{}):
+		var p:Vector2=endurance_point(snapshot["corpses"][cid])
+		draw_line(p-Vector2(3,3),p+Vector2(3,3),Color("#9b8a88"),1.5)
+		draw_line(p+Vector2(-3,3),p+Vector2(3,-3),Color("#9b8a88"),1.5)
+	var shield_rows:Dictionary=data.get("shields",{})
+	for person in snapshot.get("people",[]):
+		var cid:String=str(person["id"])
+		var p:Vector2=endurance_point(person["tile"])
+		var is_boss:bool=cid=="beast1"
+		var color=Color("#d6a0f0") if cid in ritual["participants"] else Color("#acd9ee") if shield_rows.has(cid) else Color("#f1ce91")
+		if person.get("hostile",false):color=Color("#eb9b83")
+		var size:float=12.0 if is_boss else 4.5
+		draw_circle(p,size,Color("#10191e"))
+		draw_circle(p,size-1,color)
+		if is_boss:draw_arc(p,16,0,TAU,32,Color("#f3b2c1"),2,true)
+		if shield_rows.has(cid):
+			var sh:Dictionary=shield_rows[cid]
+			var face:Vector2=Vector2(sh["facing"][0],sh["facing"][1])
+			if float(sh["until"])>float(snapshot["tick"]) and float(sh["durability"])>0:
+				draw_line(p+face*6+Vector2(-face.y,face.x)*5,p+face*6-Vector2(-face.y,face.x)*5,Color("#d5edfa"),3,true)
+		bar(p+Vector2(-5,-8),10,float(person["hp"]),float(person["max_hp"]),color)
+		demo_drawn_actors+=1
+	draw_rect(rect,Color("#9dbaa0"),false,1)
+	draw_rect(Rect2(718,88,224,432),Color("#1b2831"))
+	text_at(Vector2(730,114),"全戰場觀察 96×64",18,Color("#efd39b"))
+	var seconds:int=int(data["seconds"])
+	text_at(Vector2(730,141),"%02d:%02d ｜存活 %d/20" % [seconds/60,seconds%60,raid_data["alive"]],17)
+	text_at(Vector2(730,169),str(raid_data["phase_name"]),18,Color("#e6b0ef"))
+	bar(Vector2(730,179),200,float(raid_data["boss_hp"]),float(raid_data["boss_max"]),Color("#c36983"))
+	text_at(Vector2(730,204),"%d / %d HP" % [raid_data["boss_hp"],raid_data["boss_max"]],15)
+	text_at(Vector2(730,232),"核心鍊成 %d%%" % roundi(100*float(data["work"])/float(data["work_max"])),16,Color("#e2c8ff"))
+	bar(Vector2(730,241),200,float(data["work"]),float(data["work_max"]),Color("#b69be8"))
+	text_at(Vector2(730,264),"暫停・進度保留" if data["paused"] else "同步鍊成｜脈衝 %d/3" % data["pulses"],15,Color("#e2c8ff"))
+	text_at(Vector2(730,337),"全域天災 %d/3" % data["global_casts"],16,Color("#f5a6a0"))
+	text_at(Vector2(730,365),"重盾掩護 %d 次" % data["events"].get("shield_intercept",0),15,Color("#acd9ee"))
+	text_at(Vector2(730,389),"續唱 %d 次" % data["events"].get("ritual_resumes",0),15,Color("#d6a0f0"))
+	text_at(Vector2(730,415),"盾牌耐久",15,Color("#acd9ee"))
+	var j:int=0
+	for cid in shield_rows:
+		var sh:Dictionary=shield_rows[cid]
+		bar(Vector2(730+(j%2)*100,430+floori(j/2.0)*19),90,float(sh["durability"]),float(sh["max"]),Color("#acd9ee"))
+		j+=1
+	text_at(Vector2(730,503),"剩餘醫療包 %d" % data["supplies"],14)
+	draw_rect(Rect2(24,534,918,84),Color("#18232b"))
+	text_at(Vector2(34,557),"紫：術士　藍：重盾騎士　金：其他隊員　紅：魔獸",16)
+	text_at(Vector2(34,581),"觀察視角：完整戰場（不影響角色感知）｜F11 暫停｜F5 返回",16)
+	text_at(Vector2(34,605),str(snapshot.get("observer_note","")),15,Color("#efd39b"))
+
 func _draw():
 	combat_label_boxes.clear()
 	demo_drawn_actors=0;demo_draw_tick=int(snapshot.get("tick",-1))
@@ -1388,6 +1473,8 @@ func _draw():
 	text_at(Vector2(24,30),"CLAUSUS  /  戰鬥實驗場",24,Color("#efd39b"))
 	text_at(Vector2(24,58),status_line,17)
 	if snapshot.is_empty() or snapshot.get("lobby",false):return
+	if snapshot.has("endurance"):
+		draw_endurance();return
 	if not snapshot.get("started",false):
 		text_at(Vector2(24,79),"尚未開始｜按 Enter 或任一有效操作開始",17,Color("#f4d69d"))
 	if snapshot.get("chapter",false):draw_chapter_scene()
