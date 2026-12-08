@@ -69,7 +69,8 @@ class Lab:
             __import__("open_survival").configure(self,self.seed,scenario.endswith("_ai"),role,attrs)
             if "species" in scenario:__import__("species_stats").wilderness(self);self.scenario=scenario
             return True
-        if scenario.startswith("raid_world_"):
+        if isinstance(scenario,str) and scenario.startswith("raid_world_"):
+            if scenario.removeprefix("raid_world_") not in __import__("world_raid").ROSTERS:return False
             if not self.enter("raid_twenty"):return False
             __import__("world_raid").configure(self,scenario.removeprefix("raid_world_"));self.scenario=scenario;return True
         if scenario=="raid_endurance":
@@ -242,6 +243,12 @@ class Lab:
             self._tactical_catalog_key=None;return True
         if v=="observer_pause" and self.observer!="off":
             self.observer_paused=not self.observer_paused;return True
+        if v=="observer_takeover" and s.get("twenty",{}).get("world_raid"):
+            d=s["twenty"]
+            if d.get("manual_actor"):
+                d.pop("manual_actor",None);self.observer="duel";self.pov=False;self.move_intent=(0,0);return True
+            if "a" not in s["positions"] or self.w.characters["a"].hp<=0 or d["outcome"]!="ongoing":return False
+            self.actor="a";d["manual_actor"]="a";self.observer="off";self.observer_paused=False;self.pov=False;self.move_intent=(0,0);self._tactical_catalog_key=None;return True
         if v=="observer_takeover" and self.duel:return False
         if v=="observer_takeover" and self.observer!="off":
             self.observer="off";self.observer_paused=False;self.move_intent=(0,0);return True
@@ -281,6 +288,10 @@ class Lab:
         if v=="binding_sigil":
             import ranged_support
             return ranged_support.place(self.w,s,self.actor)
+        if v=="guard" and s.get("twenty",{}).get("manual_actor")==self.actor and self.actor in s["twenty"]["shield"]:
+            p=s["positions"].get(self.actor)
+            if p is None:return False
+            f=s["facing"].get(self.actor,[1,0]);return __import__("endurance_raid").brace(self.w,s,self.actor,[p[0]+f[0],p[1]+f[1]])
         if v in sc.COMMANDS:
             if self.actor in s.get("special_attempt",{}):
                 key={"hunt_strike":"J","hunt_heavy":"K","guard":"L","hunt_evade":"Space"}.get(v,"invalid")
@@ -428,7 +439,7 @@ class Lab:
                 row["team"]=s["teams"].get(row["id"]);row["species"]=s.get("multi_species",{}).get(row["id"]);row["hostile"]=row["team"]!=s["teams"].get(self.actor)
         if s.get("terrain_v2") and self.actor in s["positions"]:
             import battle_terrain
-            if self.observer=="off" or (render and self.pov):
+            if (self.observer=="off" or (render and self.pov)) and not s.get("twenty",{}).get("world_raid"):
                 result["perspective"]=self.actor
                 import duel_field
                 if s.get("duel_field"):result=duel_field.percept(w,s,self.actor,result)
