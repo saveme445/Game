@@ -2,21 +2,34 @@
 import math
 import parallel_magic as m
 import combat_presentation as fx
-MODES=("normal","quick","silent")
+MODES=("normal","quick","silent","charged","overcharge")
 SILENT={"ward","stride"}
 def options(w,s,cid,spell,mode="normal",size=1):
     if not s.get("lab_training") or mode not in MODES or type(size) is not int or size not in (1,5,9):return None
+    if mode in ("charged","overcharge"):
+        if spell not in ("ember","frost") or size!=1:return None
+        v=m.variant(s,cid,spell);c=w.characters[cid]
+        if not v or not v["full"] or c.effective("MANA_CTL")<50:return None
+        spec=dict(m.SPELLS[spell]);factor=3 if mode=="charged" else 8
+        spec["ticks"]*=factor*(3 if s.get("long_magic") else 1)
+        spec["mana"]=math.ceil(m.cost(s,cid,spell)*(2 if mode=="charged" else 4))
+        spec["focus"]+=8 if mode=="charged" else 18
+        # Integrated paid energy, limited by control/output, not time alone.
+        scale=1+(factor-1)*.55*(.5+.5*c.effective("MANA_CTL")/100)*(.5+.5*c.effective("MANA_OUT")/100)
+        return dict(spec,mode=mode,size=1,charge_scale=scale)
     if spell in ("fire_fan","ice_floor") and size in (5,9) and mode=="normal":
         base=m.fusion.profile(s,cid,spell)
         if not base:return None
         c=w.characters[cid]
         if c.effective("MANA_CTL")<(70 if size==9 else 50):return None
-        spec=dict(base);spec["ticks"]+=18 if size==9 else 8;spec["focus"]+=14 if size==9 else 8;spec["mana"]+=16 if size==9 else 8
+        spec=dict(base);spec["ticks"]+=18 if size==9 else 8
+        if s.get("long_magic"):spec["ticks"]*=5;spec["focus"]+=14 if size==9 else 8;spec["mana"]+=16 if size==9 else 8
         return dict(spec,mode=mode,size=size,area=True)
     if spell not in m.composition.RECIPES or size==9:return None
     v=m.variant(s,cid,spell)
     if not v or not v["valid"]:return None
     c=w.characters[cid];spec=dict(m.SPELLS[spell]);mana=m.cost(s,cid,spell)
+    if s.get("long_magic"):spec["ticks"]*=3
     if mode!="normal":
         if not v["full"] or c.effective("MANA_CTL")<45:return None
         if mode=="silent" and (spell not in SILENT or size!=1):return None
@@ -49,12 +62,12 @@ def submit(w,s,cid,spell,mode,size):
     if mode=="silent":
         fx.emit(s,"silent_cast",cid,origin=list(s["positions"][cid]),spell=spell)
         ok=m.resolve_one(w,s,cid,spell);fx.emit(s,"magic",cid,spell=spell,origin=list(s["positions"][cid]),facing=s["facing"].get(cid,[1,0]),ok=ok,cells=fx.spell_cells(w,s,cid,spell));return True
-    state["casting"][cid]={"spell":spell,"start":t,"due":t+spec["ticks"],"duration":spec["ticks"],"focus":spec["focus"],"hands":spec["hands"],"cast_mode":mode,"circle_size":size,"circle_cells":cells,"anchor":list(s["positions"][cid]) if size>1 else None}
+    state["casting"][cid]={"spell":spell,"start":t,"due":t+spec["ticks"],"duration":spec["ticks"],"focus":spec["focus"],"hands":spec["hands"],"cast_mode":mode,"circle_size":size,"circle_cells":cells,"anchor":list(s["positions"][cid]) if size>1 or mode in ("charged","overcharge") else None,"charge_scale":spec.get("charge_scale",1)}
     if spec.get("area"):
         state["casting"][cid].update(fusion=spell,area=True)
         state["notice"][cid]=m.fusion.RECIPES[spell]["name"]+f"｜{size}×{size}區域陣"
         return True
-    state["notice"][cid]=m.SPEC_LABEL(spell)+"｜"+("5×5 陣" if size==5 else "速攻" if mode=="quick" else "詠唱")
+    state["notice"][cid]=m.SPEC_LABEL(spell)+"｜"+("蓄能長詠唱" if mode in ("charged","overcharge") else "5×5 陣" if size==5 else "速攻" if mode=="quick" else "詠唱")
     return True
 
 def resolve_area(w,s,cid,cast):
