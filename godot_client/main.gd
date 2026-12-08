@@ -29,6 +29,8 @@ var connection_failed = false
 var saw_reset = false
 var font: Font
 var terrain_layer: Node2D
+var fog_alpha:Dictionary={}
+var fog_scene:String=""
 var view_origin=Vector2i.ZERO
 var lobby_panel: PanelContainer
 var detail_list: VBoxContainer
@@ -262,7 +264,7 @@ func build_lobby():
 		observer_entries.add_child(button)
 	var survival_entries=HBoxContainer.new()
 	column.add_child(survival_entries)
-	for entry in [["raid_long","長儀式・巨獸"],["open_survival","荒野求生・手動"],["open_survival_ai","荒野求生・AI"]]:
+	for entry in [["raid_long","雙人逐點儀式"],["raid_chorus","十二人同步儀式"],["raid_solo","單人鍊成"],["open_survival","荒野求生・手動"],["open_survival_ai","荒野求生・AI"]]:
 		var button=Button.new()
 		button.text=entry[1]
 		button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -958,6 +960,18 @@ func _unhandled_key_input(event):
 
 func _process(delta):
 	clock += delta
+	var scene_key:String=str(snapshot.get("scenario",""))+":"+str(snapshot.get("actor",""))
+	if scene_key!=fog_scene:
+		fog_scene=scene_key;fog_alpha.clear()
+	var fog_data:Dictionary=snapshot.get("terrain_view",{})
+	var hidden:Dictionary={}
+	for cell in fog_data.get("fog",[]):hidden[Vector2i(int(cell[0]),int(cell[1]))]=true
+	var next_fog:Dictionary={}
+	for cell in fog_data.get("cells",[]):
+		var key=Vector2i(int(cell[0]),int(cell[1]))
+		var target:float=.46 if hidden.has(key) else 0.0
+		next_fog[key]=move_toward(float(fog_alpha.get(key,target)),target,delta*2.3)
+	fog_alpha=next_fog
 	sock.poll()
 	if sock.get_status()==StreamPeerTCP.STATUS_CONNECTED:
 		if not wire_requested:
@@ -1230,6 +1244,77 @@ func in_view(p:Vector2)->bool:
 func text_at(p:Vector2,value:String,size:int=18,col:Color=Color("#eee5d5")):
 	draw_string(font,p,value,HORIZONTAL_ALIGNMENT_LEFT,-1,size,col)
 
+func ritual_fraction(ch:Dictionary, tick:float)->float:
+	return clampf((tick-float(ch.get("start",tick)))/maxf(1.0,float(ch["due"])-float(ch.get("start",tick))),0,1)
+
+func ritual_segment(a:Vector2,b:Vector2,col:Color,width:float,world:bool):
+	if not world:
+		draw_line(a,b,col,width,true)
+		return
+	var n:int=maxi(1,ceili(a.distance_to(b)/10.0))
+	for i in range(n):
+		var p:Vector2=a.lerp(b,float(i)/n)
+		var q:Vector2=a.lerp(b,float(i+1)/n)
+		if in_view(p) and in_view(q):draw_line(p,q,col,width,true)
+
+func ritual_arc(p:Vector2,r:float,progress:float,col:Color,width:float,world:bool,start:float=-PI/2):
+	if progress<=0:return
+	var count:int=maxi(1,ceili(80*progress))
+	for i in range(count):
+		var a:Vector2=p+Vector2.from_angle(start+TAU*progress*float(i)/count)*r
+		var b:Vector2=p+Vector2.from_angle(start+TAU*progress*float(i+1)/count)*r
+		ritual_segment(a,b,col,width,world)
+
+func ritual_draw(r:Dictionary,center:Vector2,scale:float,world:bool):
+	var nodes:Array=r.get("nodes",[])
+	if nodes.is_empty():return
+	var tick:float=float(snapshot.get("tick",0))+(0.0 if snapshot.get("observer_paused",false) else minf(1.0,(clock-last_snapshot_at)*10.0))
+	var fractions:Array=[]
+	var core:float=1.0 if r.get("finished",false) else 0.0
+	var group=r.get("group")
+	if group!=null:core=clampf((tick-float(group["anchors_due"]))/maxf(1.0,float(group["due"])-float(group["anchors_due"])),0,1)
+	for i in range(nodes.size()):
+		var amount:float=1.0 if i in r.get("completed",[]) else 0.0
+		for ch in r.get("channels",[]):
+			if int(ch["slot"])==i and ch.get("phase","")!="core":amount=ritual_fraction(ch,tick)
+			if int(ch["slot"])==12:core=ritual_fraction(ch,tick)
+		fractions.append(amount)
+	var pale=Color("#a2a4d449")
+	var glow=Color("#bba4ff")
+	var light=Color("#e9d9ff")
+	var radius:float=15.0*scale
+	for i in range(nodes.size()):
+		var point:Vector2=center+Vector2(float(nodes[i][0]-r["center"][0]),float(nodes[i][1]-r["center"][1]))*scale
+		var next:Vector2=center+Vector2(float(nodes[(i+1)%nodes.size()][0]-r["center"][0]),float(nodes[(i+1)%nodes.size()][1]-r["center"][1]))*scale
+		var amount:float=fractions[i]
+		var small:float=maxf(3.0,scale*.55)
+		if not world or in_view(point):
+			draw_arc(point,small,0,TAU,20,pale,1,true)
+			if amount>0:
+				draw_circle(point,small*amount,Color(glow,.10+.14*amount))
+				ritual_arc(point,small,amount,light,1.6,world)
+				ritual_arc(point,small*.72,maxf(0.0,(amount-.2)/.8),glow,1.1,world,PI/2)
+				for j in range(3):
+					var step:float=clampf(amount*3.0-j,0,1)
+					var a:Vector2=point+Vector2.from_angle(-PI/2+j*TAU/3)*small*.57
+					var b:Vector2=point+Vector2.from_angle(-PI/2+(j+1)*TAU/3)*small*.57
+					ritual_segment(a,a.lerp(b,step),light,1.3,world)
+		# Outer circuit grows from the exact occupied/charged node, not a pre-lit polygon.
+		var edge:float=minf(amount,float(fractions[(i+1)%nodes.size()]))
+		ritual_segment(point,point.lerp(next,edge),glow,1.8,world)
+		ritual_arc(center,radius*.93,amount/12.0,Color(glow,.70),1.2,world,-PI/2+i*TAU/12)
+		if core>0:ritual_segment(point,point.lerp(center,core),Color(light,.48),1.4,world)
+	ritual_arc(center,radius*.70,core,glow,2.0,world)
+	ritual_arc(center,radius*.43,clampf(core*1.4-.25,0,1),light,1.4,world)
+	for i in range(6):
+		var a:Vector2=center+Vector2.from_angle(-PI/2+i*TAU/6)*radius*.7
+		var b:Vector2=center+Vector2.from_angle(-PI/2+(i+2)*TAU/6)*radius*.7
+		var part:float=clampf(core*2.0-.4,0,1)
+		ritual_segment(a,a.lerp(b,part),light,1.4,world)
+	if core>0 and (not world or in_view(center)):
+		draw_circle(center,maxf(2.0,scale*.65)*core,Color(light,.3+.5*core))
+		ritual_arc(center,scale*1.35,core,light,2.2,world)
+
 func draw_ground():
 	terrain_layer.draw_rect(Rect2(0,0,960,640),Color("#172126"))
 	terrain_layer.draw_rect(Rect2(ORIGIN,Vector2(720,432)),Color("#35483e"))
@@ -1306,6 +1391,36 @@ func _draw():
 	if not snapshot.get("started",false):
 		text_at(Vector2(24,79),"尚未開始｜按 Enter 或任一有效操作開始",17,Color("#f4d69d"))
 	if snapshot.get("chapter",false):draw_chapter_scene()
+	var terrain_data:Dictionary=snapshot.get("terrain_view",{})
+	if not terrain_data.is_empty():
+		for cell in terrain_data.get("cells",[]):
+			var center=tile(cell)
+			if not in_view(center):continue
+			var z=float(cell[2])
+			var color=Color(0.76,0.68,0.42,clampf(z/28.0,0.0,0.62))
+			if cell[3]=="mud":color=Color("#825c3566")
+			if cell[3]=="shallow_water":color=Color("#398bc966")
+			if cell[3] in ["fallen_tree","rubble"]:color=Color("#886c5266")
+			if cell[3]=="scorched":color=Color("#b3492788")
+			# Translucent height bands + contour marks, not new collision geometry.
+			draw_rect(Rect2(center-Vector2(12,12),Vector2(24,24)),color)
+			if cell[3]=="hill" and int(z)%4==0:
+				draw_line(center+Vector2(-10,9),center+Vector2(10,9),Color("#d4c68a55"),1)
+			if cell[3]=="shallow_water":draw_line(center+Vector2(-8,-4),center+Vector2(8,-4),Color("#98d4ed66"),1.5)
+			if cell[3]=="mud":draw_circle(center+Vector2(5,5),3,Color("#60453499"))
+		for obj in terrain_data.get("objects",[]):
+			var center=tile(obj["tile"])
+			if not in_view(center):continue
+			if obj["kind"]=="tree":
+				draw_rect(Rect2(center+Vector2(-3,-6),Vector2(6,16)),Color("#775437"))
+				draw_circle(center+Vector2(0,-10),10,Color("#284a37"));draw_circle(center+Vector2(-3,-13),7,Color("#48674a"))
+			else:
+				draw_colored_polygon(PackedVector2Array([center+Vector2(-10,7),center+Vector2(-8,-4),center+Vector2(0,-10),center+Vector2(9,-4),center+Vector2(11,8)]),Color("#7d8582"))
+		for cell in terrain_data.get("cells",[]):
+			var key=Vector2i(int(cell[0]),int(cell[1]))
+			var alpha:float=float(fog_alpha.get(key,.46 if [cell[0],cell[1]] in terrain_data.get("fog",[]) else 0.0))
+			if alpha>.005 and in_view(tile(cell)):draw_rect(Rect2(tile(cell)-Vector2(12,12),Vector2(24,24)),Color(.07,.11,.15,alpha))
+		text_at(Vector2(515,78),"高度 "+str(terrain_data.get("height",0))+" m",16,Color("#a8d18f"))
 	for field in snapshot.get("physical_fields",[]):
 		var p=tile(field["tile"])
 		if not in_view(p):continue
@@ -1338,18 +1453,7 @@ func _draw():
 			draw_rect(Rect2(tile(p)-Vector2(11,11),Vector2(22,22)),Color("#f7a071"),false,1.5)
 	var ritual:Dictionary=snapshot.get("raid_ritual",{})
 	if not ritual.is_empty():
-		var nodes:Array=ritual.get("nodes",[])
-		for i in range(nodes.size()):
-			var p:Vector2=tile(nodes[i])
-			var q:Vector2=tile(nodes[(i+1)%nodes.size()])
-			var done:bool=i in ritual.get("completed",[])
-			var col:Color=Color("#c9a4ff") if done else Color("#765d8a66")
-			draw_line(p,q,col,2.0)
-			if in_view(p):
-				draw_arc(p,10,0,TAU,24,col,2.5)
-				draw_circle(p,4,col)
-		var center:Vector2=tile(ritual["center"])
-		if in_view(center):draw_arc(center,14,0,TAU,32,Color("#e5d3ff"),2.0)
+		ritual_draw(ritual,tile(ritual["center"]),CELL,true)
 		for cell in ritual.get("released_cells",[]):
 			if in_view(tile(cell)):draw_rect(Rect2(tile(cell)-Vector2(11,11),Vector2(22,22)),Color("#bb88ff55"))
 	# Ground layer: cast circles and authoritative predicted attack cells before sprites.
@@ -1425,6 +1529,19 @@ func _draw():
 			var facing=Vector2(pending.get("facing",[1,0])[0],pending.get("facing",[1,0])[1])
 			draw_line(p,p+facing*float(pending.get("reach",1))*CELL,Color("#f5db9f"),2)
 		if person.get("guard"):draw_arc(p,15,0,TAU,24,Color("#a0ddeb"),2)
+		var beast_magic:Dictionary=person.get("beast_magic",{})
+		var monster_cast=beast_magic.get("cast")
+		if monster_cast!=null:
+			var t:float=float(snapshot["tick"])+minf(1.0,(clock-last_snapshot_at)*10.0)
+			var progress:float=ritual_fraction(monster_cast,t)
+			ritual_arc(p+Vector2(0,6),24,progress,Color("#ffad75"),2.3,true)
+			draw_combat_label(p,str(monster_cast["label"]),Color("#ffd29b"),-49)
+		var state_y:float=34.0
+		for state in beast_magic.get("states",[]):
+			var state_colors={"rage":Color("#f07659"),"shell":Color("#d0ca97"),"slow":Color("#85c9fc"),"silence":Color("#bf9be9"),"venom":Color("#9ad173")}
+			var state_color:Color=state_colors.get(state["id"],Color.WHITE)
+			draw_arc(p+Vector2(0,7),17+state_y*.05,0,TAU,28,Color(state_color,.7),1.5,true)
+			text_at(p+Vector2(-18,state_y),str(state["name"]),13,state_color);state_y+=14
 		if is_hero and snapshot.get("cast_visual")==null and snapshot.get("cast")!=null:draw_arc(p+Vector2(0,9),19,clock*3,clock*3+4.6,20,Color("#ba9dec"),2)
 	if snapshot.get("beast")!=null and snapshot.get("scenario")!="rival" and in_view(drawn.get("beast",tile(snapshot["beast"]))):
 		var p:Vector2=drawn.get("beast",tile(snapshot["beast"]))
@@ -1475,34 +1592,6 @@ func _draw():
 		if in_view(p):draw_combat_label(p,message,Color("#ffd2a1"),-66)
 	if snapshot.get("beast")!=null and str(snapshot.get("beast_flash",""))!="" and in_view(tile(snapshot["beast"])):
 		draw_combat_label(drawn.get("beast",tile(snapshot["beast"])),str(snapshot["beast_flash"]),Color("#ffdcaa"),-84)
-	var terrain_data:Dictionary=snapshot.get("terrain_view",{})
-	if not terrain_data.is_empty():
-		for cell in terrain_data.get("cells",[]):
-			var center=tile(cell)
-			if not in_view(center):continue
-			var z=float(cell[2])
-			var color=Color(0.76,0.68,0.42,clampf(z/28.0,0.0,0.62))
-			if cell[3]=="mud":color=Color("#825c3566")
-			if cell[3]=="shallow_water":color=Color("#398bc966")
-			if cell[3] in ["fallen_tree","rubble"]:color=Color("#886c5266")
-			if cell[3]=="scorched":color=Color("#b3492788")
-			# Translucent height bands + contour marks, not new collision geometry.
-			draw_rect(Rect2(center-Vector2(12,12),Vector2(24,24)),color)
-			if cell[3]=="hill" and int(z)%4==0:
-				draw_line(center+Vector2(-10,9),center+Vector2(10,9),Color("#d4c68a55"),1)
-			if cell[3]=="shallow_water":draw_line(center+Vector2(-8,-4),center+Vector2(8,-4),Color("#98d4ed66"),1.5)
-			if cell[3]=="mud":draw_circle(center+Vector2(5,5),3,Color("#60453499"))
-		for obj in terrain_data.get("objects",[]):
-			var center=tile(obj["tile"])
-			if not in_view(center):continue
-			if obj["kind"]=="tree":
-				draw_rect(Rect2(center+Vector2(-3,-6),Vector2(6,16)),Color("#775437"))
-				draw_circle(center+Vector2(0,-10),10,Color("#284a37"));draw_circle(center+Vector2(-3,-13),7,Color("#48674a"))
-			else:
-				draw_colored_polygon(PackedVector2Array([center+Vector2(-10,7),center+Vector2(-8,-4),center+Vector2(0,-10),center+Vector2(9,-4),center+Vector2(11,8)]),Color("#7d8582"))
-		for cell in terrain_data.get("fog",[]):
-			if in_view(tile(cell)):draw_rect(Rect2(tile(cell)-Vector2(12,12),Vector2(24,24)),Color("#101820e8"))
-		text_at(Vector2(515,78),"高度 "+str(terrain_data.get("height",0))+" m",16,Color("#a8d18f"))
 	# Side panel is secondary: action status, not vital resources.
 	if snapshot.get("arena_size",[30,18])==[500,250]:
 		text_at(Vector2(28,78),"大型場 500×250｜視窗 "+str(view_origin),16,Color("#a8d18f"))
@@ -1549,6 +1638,11 @@ func _draw():
 				if person["id"]==snapshot["actor"]:continue
 				var offset=Vector2(person["tile"][0]-own[0],person["tile"][1]-own[1])/maxf(1,float(snapshot.get("vision_range",180)))*40
 				if offset.length()<=40:draw_circle(radar+offset,3,Color("#ee857d"))
+	if not ritual.is_empty():
+		draw_rect(Rect2(754,347,186,169),Color("#1b2434"))
+		text_at(Vector2(765,368),"同步大陣" if ritual.get("mode")=="chorus" else "逐點鍊成",16,Color("#e3cdfb"))
+		ritual_draw(ritual,Vector2(847,437),3.75,false)
+		text_at(Vector2(764,511),"%d / 12 節點" % ritual.get("completed",[]).size(),15,Color("#e3cdfb"))
 	var spin=absi(int(snapshot.get("rotation",0)))
 	if spin>0:
 		text_at(Vector2(764,399),"本次重擊 %d°" % (spin*90),17,Color("#ffc57c"))
