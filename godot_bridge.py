@@ -63,10 +63,12 @@ class Lab:
         s["hostile"]={}
         if lobby:carry.setup(self.w,s,self.actor)
     def enter(self,scenario):
-        if scenario in ("open_survival","open_survival_ai"):
+        if scenario in ("open_survival","open_survival_ai","open_survival_species","open_survival_species_ai"):
             role=self.combat_role;attrs=dict(self.custom_attributes)
             if not self.enter("pvp_huge"):return False
-            __import__("open_survival").configure(self,self.seed,scenario=="open_survival_ai",role,attrs);return True
+            __import__("open_survival").configure(self,self.seed,scenario.endswith("_ai"),role,attrs)
+            if "species" in scenario:__import__("species_stats").wilderness(self);self.scenario=scenario
+            return True
         if scenario=="raid_breakthrough":
             if not self.enter("raid_twenty"):return False
             __import__("breakthrough_raid").configure(self);self.scenario=scenario;return True
