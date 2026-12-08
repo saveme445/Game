@@ -441,6 +441,10 @@ def human_hit(w,s,attacker,victim,style,power,direct_damage=None,pierce=False,tr
     if __import__("beast_magic").active(s,victim,"shell"):damage=max(1,round(damage*.45))
     if true_damage:damage=max(0,direct_damage)
     if reactive:s["ready"][attacker]=max(s["ready"].get(attacker,0),t+8)
+    if s.get("twenty",{}).get("prepared") and not true_damage:
+        damage=__import__("breakthrough_raid").absorb(s,victim,damage)
+        if damage<=0:
+            flash(s,victim,"結界吸收");return
     damage=min(c.hp,damage);c.hp=max(0,c.hp-damage);c.stress=min(100,c.stress+3)
     if s.get("range_v2"):__import__("shadow_ultimate").break_on_hit(w,s,victim,attacker,damage)
     if s.get("mixed") and s["teams"].get(attacker)==s["teams"].get(victim):
