@@ -81,7 +81,11 @@ def tick(w,s):
             for other,p in list(s["positions"].items()):
                 if other==cid or w.characters[other].hp<=0 or tuple(p) not in cells or t<s["dodge"].get(other,0):continue
                 before=w.characters[other].hp
-                sc.human_hit(w,s,cid,other,"normal",1,direct_damage=spec["damage"])
+                raw=spec["damage"]
+                if s.get("twenty",{}).get("world_raid"):
+                    raw=__import__("damage_falloff").radial(raw,cast["origin"],p,spec["range"]+spec["radius"])
+                    if not raw:continue
+                sc.human_hit(w,s,cid,other,"normal",1,direct_damage=raw)
                 if w.characters[other].hp>0 and (not s.get("twenty",{}).get("prepared") or w.characters[other].hp<before):apply_status(s,other,spec["status"],cid)
                 st["events"][cast["skill"]+"_hit"]+=1
         sc.presentation.emit(s,"monster_magic",cid,origin=cast["origin"],cells=cast["cells"],spell=cast["skill"],name=spec["label"])
