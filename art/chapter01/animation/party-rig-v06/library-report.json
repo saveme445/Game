@@ -1,0 +1,361 @@
+{
+  "tracks": 44,
+  "total_frames": 6479,
+  "max_displacement": 5.491424331627854,
+  "min_area_ratio": 0.22753811004215815,
+  "max_leg_reach_error": 2.8577939923448525,
+  "details": [
+    {
+      "role": "apex",
+      "action": "idle",
+      "frames": 85,
+      "max_move": 1.3304604428215556,
+      "min_area_ratio": 0.9269092145195005,
+      "max_leg_reach_error": 0.008417204938950817
+    },
+    {
+      "role": "apex",
+      "action": "walk",
+      "frames": 123,
+      "max_move": 5.392010044461551,
+      "min_area_ratio": 0.5025564581791846,
+      "max_leg_reach_error": 0.0
+    },
+    {
+      "role": "apex",
+      "action": "run",
+      "frames": 90,
+      "max_move": 5.359923827284515,
+      "min_area_ratio": 0.2460931694690337,
+      "max_leg_reach_error": 0.0
+    },
+    {
+      "role": "apex",
+      "action": "dodge",
+      "frames": 130,
+      "max_move": 5.394888882879115,
+      "min_area_ratio": 0.3296057296657264,
+      "max_leg_reach_error": 0.40921520429830593
+    },
+    {
+      "role": "apex",
+      "action": "recoil",
+      "frames": 82,
+      "max_move": 5.347212974146188,
+      "min_area_ratio": 0.6940870854167824,
+      "max_leg_reach_error": 0.008417204938950817
+    },
+    {
+      "role": "apex",
+      "action": "signature",
+      "frames": 382,
+      "max_move": 5.421597746506577,
+      "min_area_ratio": 0.4984064530092345,
+      "max_leg_reach_error": 0.008417204938950817
+    },
+    {
+      "role": "apex",
+      "action": "horizontal",
+      "frames": 183,
+      "max_move": 5.422143156298634,
+      "min_area_ratio": 0.5102150443630137,
+      "max_leg_reach_error": 0.008417204938950817
+    },
+    {
+      "role": "apex",
+      "action": "overhead",
+      "frames": 251,
+      "max_move": 5.43185326346621,
+      "min_area_ratio": 0.5269262926571951,
+      "max_leg_reach_error": 0.008417204938950817
+    },
+    {
+      "role": "apex",
+      "action": "rising",
+      "frames": 211,
+      "max_move": 5.491424331627854,
+      "min_area_ratio": 0.36402084347924,
+      "max_leg_reach_error": 2.8577939923448525
+    },
+    {
+      "role": "apex",
+      "action": "thrust",
+      "frames": 155,
+      "max_move": 5.408075535827147,
+      "min_area_ratio": 0.5286691402245093,
+      "max_leg_reach_error": 0.008417204938950817
+    },
+    {
+      "role": "vanguard",
+      "action": "idle",
+      "frames": 85,
+      "max_move": 1.2064921932265988,
+      "min_area_ratio": 0.9540731085922225,
+      "max_leg_reach_error": 0.0
+    },
+    {
+      "role": "vanguard",
+      "action": "walk",
+      "frames": 110,
+      "max_move": 5.362170869317713,
+      "min_area_ratio": 0.5118827871615227,
+      "max_leg_reach_error": 0.0
+    },
+    {
+      "role": "vanguard",
+      "action": "run",
+      "frames": 77,
+      "max_move": 5.352357795440208,
+      "min_area_ratio": 0.22753811004215815,
+      "max_leg_reach_error": 0.0
+    },
+    {
+      "role": "vanguard",
+      "action": "dodge",
+      "frames": 117,
+      "max_move": 5.397223229973006,
+      "min_area_ratio": 0.313503033390671,
+      "max_leg_reach_error": 0.26680598862921556
+    },
+    {
+      "role": "vanguard",
+      "action": "recoil",
+      "frames": 80,
+      "max_move": 5.376914552046548,
+      "min_area_ratio": 0.6954873711581094,
+      "max_leg_reach_error": 0.0
+    },
+    {
+      "role": "vanguard",
+      "action": "signature",
+      "frames": 326,
+      "max_move": 5.399086497000951,
+      "min_area_ratio": 0.47593508967797504,
+      "max_leg_reach_error": 0.0
+    },
+    {
+      "role": "priest",
+      "action": "idle",
+      "frames": 85,
+      "max_move": 1.3144689137688546,
+      "min_area_ratio": 0.9637591619024489,
+      "max_leg_reach_error": 0.03179365577682347
+    },
+    {
+      "role": "priest",
+      "action": "walk",
+      "frames": 110,
+      "max_move": 5.373370653812254,
+      "min_area_ratio": 0.6469549009430948,
+      "max_leg_reach_error": 0.0
+    },
+    {
+      "role": "priest",
+      "action": "run",
+      "frames": 76,
+      "max_move": 5.412605629619131,
+      "min_area_ratio": 0.4563960363618144,
+      "max_leg_reach_error": 0.0
+    },
+    {
+      "role": "priest",
+      "action": "dodge",
+      "frames": 115,
+      "max_move": 5.459693031650082,
+      "min_area_ratio": 0.5131740550228524,
+      "max_leg_reach_error": 0.03179365577682347
+    },
+    {
+      "role": "priest",
+      "action": "recoil",
+      "frames": 80,
+      "max_move": 5.363042691572958,
+      "min_area_ratio": 0.7859587655577756,
+      "max_leg_reach_error": 0.03179365577682347
+    },
+    {
+      "role": "priest",
+      "action": "signature",
+      "frames": 325,
+      "max_move": 3.38751461693594,
+      "min_area_ratio": 0.907378326500594,
+      "max_leg_reach_error": 0.37048880124936545
+    },
+    {
+      "role": "ranger",
+      "action": "idle",
+      "frames": 85,
+      "max_move": 1.2081649672316606,
+      "min_area_ratio": 0.9235284221764329,
+      "max_leg_reach_error": 0.04821003877012231
+    },
+    {
+      "role": "ranger",
+      "action": "walk",
+      "frames": 109,
+      "max_move": 2.0259050724331176,
+      "min_area_ratio": 0.5830621584493415,
+      "max_leg_reach_error": 0.0
+    },
+    {
+      "role": "ranger",
+      "action": "run",
+      "frames": 68,
+      "max_move": 3.5553697380874367,
+      "min_area_ratio": 0.3384462109059696,
+      "max_leg_reach_error": 0.0
+    },
+    {
+      "role": "ranger",
+      "action": "dodge",
+      "frames": 103,
+      "max_move": 5.441652493949992,
+      "min_area_ratio": 0.4073910154500986,
+      "max_leg_reach_error": 0.3589418187289084
+    },
+    {
+      "role": "ranger",
+      "action": "recoil",
+      "frames": 80,
+      "max_move": 5.358720669062627,
+      "min_area_ratio": 0.7292297072055258,
+      "max_leg_reach_error": 0.04821003877012231
+    },
+    {
+      "role": "ranger",
+      "action": "signature",
+      "frames": 328,
+      "max_move": 5.480672142108033,
+      "min_area_ratio": 0.8222300517389006,
+      "max_leg_reach_error": 0.04821003877012231
+    },
+    {
+      "role": "shadowblade",
+      "action": "idle",
+      "frames": 85,
+      "max_move": 1.2965159032890423,
+      "min_area_ratio": 0.9451627102865116,
+      "max_leg_reach_error": 0.03548491327816805
+    },
+    {
+      "role": "shadowblade",
+      "action": "walk",
+      "frames": 113,
+      "max_move": 5.397941939636699,
+      "min_area_ratio": 0.6514870401648011,
+      "max_leg_reach_error": 0.0
+    },
+    {
+      "role": "shadowblade",
+      "action": "run",
+      "frames": 83,
+      "max_move": 5.361881418943267,
+      "min_area_ratio": 0.4352576508681134,
+      "max_leg_reach_error": 0.0
+    },
+    {
+      "role": "shadowblade",
+      "action": "dodge",
+      "frames": 118,
+      "max_move": 5.442704392907602,
+      "min_area_ratio": 0.4753437541986129,
+      "max_leg_reach_error": 0.03548491327816805
+    },
+    {
+      "role": "shadowblade",
+      "action": "recoil",
+      "frames": 80,
+      "max_move": 5.377356214245129,
+      "min_area_ratio": 0.7519647941269554,
+      "max_leg_reach_error": 0.03548491327816805
+    },
+    {
+      "role": "shadowblade",
+      "action": "signature",
+      "frames": 419,
+      "max_move": 5.4526220950906215,
+      "min_area_ratio": 0.4467497553029331,
+      "max_leg_reach_error": 0.03548491327816805
+    },
+    {
+      "role": "shadowblade",
+      "action": "horizontal",
+      "frames": 168,
+      "max_move": 5.394551344212963,
+      "min_area_ratio": 0.6092900042274,
+      "max_leg_reach_error": 0.03548491327816805
+    },
+    {
+      "role": "shadowblade",
+      "action": "overhead",
+      "frames": 222,
+      "max_move": 5.42159535821963,
+      "min_area_ratio": 0.6199359628070346,
+      "max_leg_reach_error": 0.03548491327816805
+    },
+    {
+      "role": "shadowblade",
+      "action": "rising",
+      "frames": 199,
+      "max_move": 5.456147285779258,
+      "min_area_ratio": 0.4937458833952428,
+      "max_leg_reach_error": 2.638791475716687
+    },
+    {
+      "role": "shadowblade",
+      "action": "thrust",
+      "frames": 149,
+      "max_move": 5.399758269313708,
+      "min_area_ratio": 0.6216592889020097,
+      "max_leg_reach_error": 0.03548491327816805
+    },
+    {
+      "role": "arcanist",
+      "action": "idle",
+      "frames": 85,
+      "max_move": 1.2440844655912096,
+      "min_area_ratio": 0.9585779196021201,
+      "max_leg_reach_error": 0.037636368209319926
+    },
+    {
+      "role": "arcanist",
+      "action": "walk",
+      "frames": 110,
+      "max_move": 5.355975437932212,
+      "min_area_ratio": 0.6744418462445456,
+      "max_leg_reach_error": 0.0
+    },
+    {
+      "role": "arcanist",
+      "action": "run",
+      "frames": 75,
+      "max_move": 5.407054069800475,
+      "min_area_ratio": 0.48417866998644016,
+      "max_leg_reach_error": 0.0
+    },
+    {
+      "role": "arcanist",
+      "action": "dodge",
+      "frames": 117,
+      "max_move": 5.382982880725668,
+      "min_area_ratio": 0.5216359933459634,
+      "max_leg_reach_error": 0.037636368209319926
+    },
+    {
+      "role": "arcanist",
+      "action": "recoil",
+      "frames": 80,
+      "max_move": 5.374959608900528,
+      "min_area_ratio": 0.7746299623272965,
+      "max_leg_reach_error": 0.037636368209319926
+    },
+    {
+      "role": "arcanist",
+      "action": "signature",
+      "frames": 325,
+      "max_move": 3.5440824181674406,
+      "min_area_ratio": 0.8822365404181951,
+      "max_leg_reach_error": 0.29852885817052766
+    }
+  ]
+}
