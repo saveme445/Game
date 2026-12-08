@@ -18,7 +18,16 @@ jobs:
       - run: python -m pip install pillow numpy scipy opencv-python-headless numba
       - run: |
           echo '53ba757ac2ff6532dc7f74850b0f80acc2bca1844f28c9a0ad61404d38769e29  art/chapter01/animation/party-rig-v06/party-static-reassembled.png' | sha256sum -c -
-          python art/chapter01/animation/party-rig-v03/clean_rig.py --atlas art/chapter01/animation/party-rig-v06/party-static-reassembled.png --out /tmp/parts --frames 1
+          python - <<'PY'
+          import sys
+          from pathlib import Path
+          from PIL import Image
+          sys.path.insert(0,'art/chapter01/animation/party-rig-v03')
+          from clean_rig import Actor
+          out=Path('/tmp/parts');out.mkdir(exist_ok=True)
+          img=Image.open('art/chapter01/animation/party-rig-v06/party-static-reassembled.png')
+          for i in range(6):Actor(img,i,out)
+          PY
           python art/chapter01/animation/party-rig-v06/export_viewer.py /tmp/parts
           python - <<'PY'
           from pathlib import Path
