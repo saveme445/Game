@@ -6,10 +6,12 @@ def hidden(w,s,cid,observer,ignore_pending=False):
     import spatial_combat as sc
     if cid not in s.get("sniper_actors",[]) or not s.get("range_v2") or cid not in s["positions"] or observer not in s["positions"]:return False
     p=s["positions"][cid];q=s["positions"][observer];t=s["tick"]
+    import shadow_ultimate as su
+    if su.marked(s,observer,cid):return False
     if sc.distance(p,q)<=10 or t<s.get("revealed_until",{}).get(cid,0) or (cid in s["pending"] and not ignore_pending):return False
     # Cover is a game mechanic, not a real-world visibility simulation.
     cover=any(sc.distance(p,b)<=2 for b in sc.terrain(w))
-    return (cover or t<s.get("conceal_until",{}).get(cid,0)) and t-s.get("moved_at",{}).get(cid,-100)>=3
+    return su.active(s,cid) or (cover and t-s.get("moved_at",{}).get(cid,-100)>=3)
 
 def percept(w,s,cid,v):
     memory=s.setdefault("last_seen",{}).setdefault(cid,{})
@@ -24,7 +26,8 @@ def percept(w,s,cid,v):
     v["visual_events"]=[r for r in v["visual_events"] if r["actor"] not in removed]
     v["last_seen"]={k:p for k,p in memory.items() if k in removed}
     v["hidden"]=s["tick"]<s.get("conceal_until",{}).get(cid,0) or (s["tick"]>=s.get("revealed_until",{}).get(cid,0) and s["tick"]-s.get("moved_at",{}).get(cid,-100)>=3 and any(grid.distance(s["positions"][cid],q)<=2 for q in __import__("spatial_combat").terrain(w)))
-    v["conceal_ready"]=s["tick"]>=s.get("conceal_ready",{}).get(cid,0)
+    v["conceal_ready"]=s["tick"]>=max(s.get("conceal_ready",{}).get(cid,0),s.get("revealed_until",{}).get(cid,0))
+    v["shadow_active"]=bool(__import__("shadow_ultimate").active(s,cid))
     v["trap_charges"]=s.get("trap_charges",{}).get(cid,0)
     v["traps"]=[r.copy() for r in s.get("traps",[]) if r["actor"]==cid or grid.distance(r["tile"],s["positions"][cid])<=2]
     return v

@@ -79,7 +79,7 @@ def set_facing(w,cid,direction):
         old=tuple(s["facing"].get(cid,direction))
         s["facing"][cid]=list(direction)
         pending=s["pending"].get(cid)
-        if s.get("responsive") and pending and pending.get("verb") not in ranged.SPECS:
+        if s.get("responsive") and pending and not pending.get("laser") and pending.get("verb") not in ranged.SPECS:
             pending["facing"]=list(direction)
 def turn(w,cid,amount):
     s=state(w)
@@ -144,6 +144,7 @@ def attack_cells(origin,facing,reach,wide=False,size=(WIDTH,HEIGHT)):
     return {p for p in cells if legal(p,set(),size)}
 def pending_cells(w,s,cid,p):
     origin=s["positions"][cid] if s.get("responsive") else p["origin"]
+    if p.get("laser"):return __import__("shadow_ultimate").cells(s,p["origin"],p["facing"])
     if p.get("verb") in ranged.SPECS:return set(ranged.ray(w,s,cid,p))
     cells=attack_cells(origin,p.get("facing",[1,0]),p.get("reach",1),p.get("wide",False),dimensions(s))
     if p.get("special") and not p.get("commit_shape"):
@@ -222,9 +223,30 @@ def step_toward(start,target,blocked,size=(WIDTH,HEIGHT)):
     return start
 def move(w,cid,dx,dy,sprint=False):
     s=state(w)
+    if not s or not s.get("range_v2") or cid not in s["positions"]:return _move_one(w,cid,dx,dy,sprint)
+    import shadow_ultimate as su
+    p=s["positions"][cid];n=(p[0]+dx,p[1]+dy)
+    mark=s.get("laser_pursuit",{}).get(cid,{})
+    target=s["positions"].get(mark.get("source"))
+    pursue=target is not None and mark.get("until",0)>s["tick"] and distance(n,target)<distance(p,target)
+    steps=3 if su.active(s,cid) else 2 if pursue else 1
+    moved=False;t=s["tick"]
+    for i in range(steps):
+        old_ready=s["move_ready"].get(cid,0)
+        if i:
+            if old_ready>t+1:break
+            s["move_ready"][cid]=t
+        if not _move_one(w,cid,dx,dy,sprint or steps>1):
+            if i:s["move_ready"][cid]=old_ready
+            break
+        moved=True
+    return moved
+
+def _move_one(w,cid,dx,dy,sprint=False):
+    s=state(w)
     if not active(w) or cid not in s["positions"] or (dx,dy) not in DIRS:return False
     if cid in s.get("special_attempt",{}):return False
-    if s["pending"].get(cid,{}).get("verb") in ranged.SPECS:return False
+    if s["pending"].get(cid,{}).get("laser") or s["pending"].get(cid,{}).get("verb") in ranged.SPECS:return False
     t=s["tick"];c=w.characters[cid]
     if fusion.frozen(s,cid):return False
     if s.get("responsive"):
@@ -258,7 +280,6 @@ def move(w,cid,dx,dy,sprint=False):
         speed_ticks=-1 if c.effective("SPD")>=75 else 1 if c.effective("SPD")<35 else 0
         if c.effective("BAL")>=75:burden_ticks=max(0,burden_ticks-1)
     extra=terrain_extra+burden_ticks+speed_ticks+(2 if fusion.active(s,n,"ice") else 0)
-    s.get("conceal_until",{}).pop(cid,None)
     s.setdefault("moved_at",{})[cid]=t
     s["positions"][cid]=list(n);s["move_ready"][cid]=t+max(1,(1 if sprint else 2)+extra-(1 if magic.active_effect(s,cid,"stride") else 0))
     cost=(1+load if sprint else load*.5)
@@ -401,15 +422,17 @@ def knockback(w,s,cid,target):
     if target=="beast":s["beast"]=list(dest);s["swing"]=None;s["ready"]["beast"]=max(s["ready"].get("beast",0),s["tick"]+5)
     else:s["positions"][target]=list(dest)
     return True
-def human_hit(w,s,attacker,victim,style,power,direct_damage=None,pierce=False):
+def human_hit(w,s,attacker,victim,style,power,direct_damage=None,pierce=False,true_damage=False):
     c=w.characters[victim];t=s["tick"]
     guarded=s["guard"].get(victim,0)>t and forward(s["positions"][victim],s["positions"][attacker],s["facing"].get(victim,(1,0)))
     reactive=direct_damage is None and magic.active_effect(s,victim,"counter_shell") and magic.active_effect(s,victim,"ward")
     armor=gear.protection(w,s,victim)
     if pierce:armor=(1+armor)/2
     damage=max(1,round((combat_core.attack_damage(w.characters[attacker],style,power) if direct_damage is None else direct_damage)*(1-.004*c.effective("CON"))*(.8 if guarded and pierce else .5 if guarded else 1)*magic.ward(s,victim)*rotation_risk(s,victim)*armor))
+    if true_damage:damage=max(0,direct_damage)
     if reactive:s["ready"][attacker]=max(s["ready"].get(attacker,0),t+8)
     damage=min(c.hp,damage);c.hp=max(0,c.hp-damage);c.stress=min(100,c.stress+3)
+    if s.get("range_v2"):__import__("shadow_ultimate").break_on_hit(w,s,victim,attacker,damage)
     if s.get("mixed") and s["teams"].get(attacker)==s["teams"].get(victim):
         s["friendly_hits"]+=1;s["friendly_damage"]+=damage
     s.setdefault("hostile",{})[victim]=attacker
@@ -436,6 +459,7 @@ def tick(w,player_id):
     if not active(w):return
     ensure(w)
     s=state(w);h=w.settlement["hunt"];s["tick"]+=1;t=s["tick"]
+    if s.get("range_v2"):__import__("shadow_ultimate").tick(w,s)
     if "magic" in s:magic.tick(w,s)
     # Old persistent rotation entries are ignored, including on loaded saves.
     s.pop("rotation",None)
@@ -449,6 +473,8 @@ def tick(w,player_id):
         del s["pending"][cid]
         c=w.characters[cid]
         if c.hp<=0 or cid not in s["positions"] or w.current_activity(cid)!="awake":continue
+        if p.get("laser"):
+            __import__("shadow_ultimate").resolve(w,s,cid,p);continue
         if not gear.valid_attack(w,s,cid,p):flash(s,cid,"武器已不在手中");continue
         if p.get("verb") in ranged.SPECS:
             ranged.release(w,s,cid,p);continue
@@ -552,6 +578,7 @@ def tick(w,player_id):
             guarded=s["guard"].get(cid,0)>t and forward(s["positions"][cid],s["beast"],s["facing"].get(cid,(1,0)))
             w.settlement["guard_until"][cid]=w.minute+1 if guarded else w.minute
             dmg=combat_core.hit(w,h,cid,magic.ward(s,cid)*rotation_risk(s,cid)*gear.protection(w,s,cid)*swing.get("damage",1.0))
+            if dmg and s.get("range_v2"):__import__("shadow_ultimate").break_on_hit(w,s,cid,"beast",dmg)
             if guarded and dmg:
                 presentation.emit(s,"perfect_guard" if 0<=t-s.get("guard_started",{}).get(cid,-99)<=2 else "block",cid,origin=list(p))
             if s.get("lab_training") and guarded and 0<=t-s.get("guard_started",{}).get(cid,-99)<=2:

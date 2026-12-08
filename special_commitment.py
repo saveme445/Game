@@ -11,7 +11,7 @@ PROFILES={
  "short_sword":("魔刃共鳴","enchanted_hit",3,3,2.5,"wide",("J","L","J","K","L")),
  "staff":("星環解放","magic_success",4,0,1.0,"magic",("L","J","K","L","J")),
  "bow":("穿雲決射","arrow_hit",3,0,2.0,"ranged",("J","L","K","J")),
- "sniper":("寂影一矢","concealed_hit",2,0,2.5,"ranged",("L","J","L","K","J")),
+ "sniper":("斷界極光","shadow_break",5,220,.60,"laser",("L","J","L","K","J","K")),
  "unarmed":("絕境反擊","perfect_dodge",3,1,2.0,"line",("J","K","L","J"))}
 PATTERNS={"sequence":("J","K","L"),"rhythm":("J","L","K")} # legacy import compatibility
 def profile(w,s,cid):
@@ -25,11 +25,14 @@ def credit(s,cid,kind):
     rows[kind]=min(10,rows.get(kind,0)+1)
 def status(w,s,cid):
     p=profile(w,s,cid);c=w.characters[cid];n=s.get("commit_credit",{}).get(cid,{}).get(p[1],0)
-    desperate=0<c.hp<=25 and cid not in s.get("commit_desperate",[])
-    return {"name":p[0],"evidence":p[1],"count":n,"required":p[2],"desperate":desperate,"cooldown":max(0,s.get("commit_ready",{}).get(cid,0)-s["tick"]),"earned":n>=p[2] or desperate}
+    desperate=p[5]!="laser" and 0<c.hp<=25 and cid not in s.get("commit_desperate",[])
+    import shadow_ultimate as su
+    prepared=p[5]!="laser" or (su.charge(s,cid)>=su.CHARGE_TICKS and su.distant(w,s,cid))
+    return {"name":p[0],"evidence":p[1],"count":n,"required":p[2],"desperate":desperate,"cooldown":max(0,s.get("commit_ready",{}).get(cid,0)-s["tick"]),"earned":(n>=p[2] or desperate) and prepared,"charge":su.charge(s,cid) if p[5]=="laser" else 0,"charge_required":su.CHARGE_TICKS if p[5]=="laser" else 0}
 def eligible(w,s,cid):
     if not s.get("lab_training") or cid not in s["positions"] or sc.busy(s,cid) or cid in s.get("special_attempt",{}) or w.characters[cid].stamina<20:return False
     if not allow_physical(w,s,cid,"hunt_heavy"):return False
+    if profile(w,s,cid)[5]=="laser" and not s.get("range_v2"):return False
     st=status(w,s,cid);return st["earned"] and st["cooldown"]==0
 def begin(w,s,cid,mode):
     if mode not in PATTERNS or not eligible(w,s,cid):return False
@@ -44,6 +47,7 @@ def begin(w,s,cid,mode):
     sc.presentation.emit(s,"commit_start",cid,origin=list(s["positions"][cid]),mode=mode,name=p[0]);return True
 def fail(s,cid):
     s.setdefault("special_attempt",{}).pop(cid,None)
+    s.get("shadow_charge",{}).pop(cid,None)
     s["ready"][cid]=s["tick"]+12;s["stagger"][cid]=s["tick"]+12
     sc.flash(s,cid,"戰技中斷")
     sc.presentation.emit(s,"commit_fail",cid,origin=s["positions"].get(cid))
@@ -57,7 +61,14 @@ def press(w,s,cid,key):
     sc.presentation.emit(s,"commit_beat",cid,origin=list(s["positions"][cid]),index=a["index"],mode=a["mode"])
     if a["index"]==len(a["pattern"]):
         s["special_attempt"].pop(cid);pos=s["positions"][cid]
-        if p[5]=="ranged":
+        if p[5]=="laser":
+            import shadow_ultimate as su
+            if su.charge(s,cid)<su.CHARGE_TICKS or not su.distant(w,s,cid):fail(s,cid);return False
+            s.get("conceal_until",{}).pop(cid,None)
+            s.setdefault("revealed_until",{})[cid]=t+su.REVEAL_TICKS+12
+            s["pending"][cid]={"due":t+12,"style":"heavy","origin":list(pos),"facing":list(s["facing"].get(cid,[1,0])),"reach":su.REACH,"power":1,"wide":True,"special":True,"laser":True,"commit_mode":a["mode"],"commit_name":p[0],"chain":0}
+            s["ready"][cid]=t+35
+        elif p[5]=="ranged":
             import ranged_combat as r
             s["ready"][cid]=t
             verb="sniper_shot" if cid in s.get("sniper_actors",[]) else "bow_power"
@@ -76,4 +87,4 @@ def press(w,s,cid,key):
 def tick(w,s):
     for cid,a in list(s.get("special_attempt",{}).items()):
         t=s["tick"];due=a["start"]+a["first"]+a["step"]*a["index"]
-        if cid not in s["positions"] or w.characters[cid].hp<=0 or t<s["stagger"].get(cid,0) or t>a["deadline"] or (a["mode"]=="rhythm" and t>due+2):fail(s,cid)
+        if (a.get("weapon")=="laser" and not __import__("shadow_ultimate").distant(w,s,cid)) or cid not in s["positions"] or w.characters[cid].hp<=0 or t<s["stagger"].get(cid,0) or t>a["deadline"] or (a["mode"]=="rhythm" and t>due+2):fail(s,cid)

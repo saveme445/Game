@@ -52,6 +52,7 @@ def release(w,s,cid,p):
     if not arrows:return False
     oid=arrows[0];del w.objects[oid];s.get("packed",{}).pop(oid,None);w.sync()
     c=w.characters[cid]
+    s.get("conceal_until",{}).pop(cid,None)
     s.setdefault("revealed_until",{})[cid]=s["tick"]+30
     power=max(1,round((.16*c.effective("DEX")+.035*c.effective("STR")+.04*c.skills.get("archery",0))*p["power"]*magic.on_hit(s,cid)))
     if p.get("concealed_opening"):power=round(power*1.6)
