@@ -376,14 +376,14 @@ class Lab:
     def snapshot(self,render=False):
         w=self.w;s=sc.state(w);h=hunt.state(w);m=magic.init(s);c=w.characters[self.actor];self.seq+=1
         import combat_presentation as fx
-        key=(tuple(sorted(m["known"].get(self.actor,[]))),bool(s.get("lab_price_v2")))
+        key=(tuple(sorted(m["known"].get(self.actor,[]))),bool(s.get("lab_price_v2")),bool(s.get("long_magic")))
         if key!=self._tactical_catalog_key:
             choices=[]
             for k,spec in magic.SPELLS.items():
                 if not magic.knows(s,self.actor,k):continue
                 v=magic.variant(s,self.actor,k)
                 reach=(v["metrics"].get("range",v["range"]) if v else spec.get("range",4))
-                choices.append(dict(id=k,action="magic",mana=magic.cost(s,self.actor,k),ticks=spec["ticks"],focus=spec["focus"],hands=spec["hands"],range=reach,stamina=magic.stamina_price(s,spec),mode=v["mode"] if v else "primitive"))
+                choices.append(dict(id=k,action="magic",mana=magic.cost(s,self.actor,k),ticks=spec["ticks"]*(3 if s.get("long_magic") else 1),focus=spec["focus"],hands=spec["hands"],range=reach,stamina=magic.stamina_price(s,spec),mode=v["mode"] if v else "primitive"))
             choices += [dict(id=x["id"],action="magic_fusion",mana=x["mana"],ticks=x["ticks"],focus=x["focus"],hands=x["hands"],stamina=magic.stamina_price(s,x)) for x in magic.fusion.options(s,self.actor)]
             self._tactical_catalog_key=key;self._tactical_catalog=choices
         choices=self._tactical_catalog
