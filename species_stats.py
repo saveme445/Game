@@ -22,3 +22,15 @@ def apply(c,species,values):
     attrs.update(values);validate(species,attrs,c.attributes)
     c.species=species;c.attributes=attrs;c.stamina=c.max_stamina;c.mana=c.attributes["MANA_CAP"]
     return c
+
+def wilderness(lab):
+    import spatial_combat as sc
+    w=lab.w;s=sc.state(w)
+    for cid,kind in s.get("multi_species",{}).items():
+        c=w.characters[cid]
+        apply(c,kind,{k:round(v*.85) for k,v in PROFILES[kind].items()})
+        c.hp=c.max_hp
+        if cid in s.get("survival",{}).get("territory",{}):
+            t=s["survival"]["territory"][cid]
+            t["sense"]=round(t["sense"]*max(.7,c.effective("PER")/100))
+    return lab
