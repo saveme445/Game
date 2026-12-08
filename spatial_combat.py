@@ -437,6 +437,7 @@ def human_hit(w,s,attacker,victim,style,power,direct_damage=None,pierce=False,tr
         import combat_stats as stats
         raw=combat_core.attack_damage(w.characters[attacker],style,power) if direct_damage is None else direct_damage
         damage=max(1,round(raw*stats.mitigate(c)*(max(.8,stats.guard(c)) if guarded and pierce else stats.guard(c) if guarded else 1)*magic.ward(s,victim)*rotation_risk(s,victim)*armor))
+    if __import__("beast_magic").active(s,victim,"shell"):damage=max(1,round(damage*.45))
     if true_damage:damage=max(0,direct_damage)
     if reactive:s["ready"][attacker]=max(s["ready"].get(attacker,0),t+8)
     damage=min(c.hp,damage);c.hp=max(0,c.hp-damage);c.stress=min(100,c.stress+3)
@@ -469,6 +470,7 @@ def tick(w,player_id):
     s=state(w);h=w.settlement["hunt"];s["tick"]+=1;t=s["tick"]
     if s.get("range_v2"):__import__("shadow_ultimate").tick(w,s)
     if "magic" in s:magic.tick(w,s)
+    if s.get("beast_magic_enabled"):__import__("beast_magic").tick(w,s)
     # Old persistent rotation entries are ignored, including on loaded saves.
     s.pop("rotation",None)
     for cid,v in list(s["flash"].items()):
