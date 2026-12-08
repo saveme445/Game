@@ -96,7 +96,7 @@ def protector(w,s,victim,origin):
     if not p:return None
     for cid,row in d["shield"].items():
         q=s["positions"].get(cid)
-        if cid==victim or not q or w.characters[cid].hp<=0 or row["until"]<=s["tick"] or row["durability"]<=0 or w.characters[cid].stamina<6:continue
+        if cid==victim or not q or w.characters[cid].hp<=0 or s["tick"]<s["stagger"].get(cid,0) or row["until"]<=s["tick"] or row["durability"]<=0 or w.characters[cid].stamina<6:continue
         if grid.distance(p,q)>2 or grid.distance(q,origin)>=grid.distance(p,origin):continue
         fx,fy=row["facing"];dx,dy=origin[0]-q[0],origin[1]-q[1]
         if fx*dx+fy*dy<=0:continue
@@ -208,9 +208,10 @@ def boss_ai(lab):
         # Prefer visible spellcasters, but not private HP or future actions.
         target=min(enemies,key=lambda cid:grid.distance(p,s["positions"][cid])-6*(cid in s["raid_ritual"]["channels"]))
         q=s["positions"][target]
-        if d["global_casts"]<3 and t>=d["next_global"] and d["phase"]>=d["global_casts"]+2 and cast(w,s,"cataclysm",p):return
-        if t>=d["next_summon"] and d["summons"]<2 and cast(w,s,"summon",p):d["next_summon"]=t+2600;return
-        choices=("collapse","lance","rupture","claw") if d["phase"]>=2 else ("rupture","lance","claw")
+        global_due=d["global_casts"]<3 and t>=d["next_global"] and d["phase"]>=d["global_casts"]+2
+        if global_due and cast(w,s,"cataclysm",p):return
+        if not global_due and t>=d["next_summon"] and d["summons"]<2 and cast(w,s,"summon",p):d["next_summon"]=t+2600;return
+        choices=("claw",) if global_due else ("collapse","lance","rupture","claw") if d["phase"]>=2 else ("rupture","lance","claw")
         # Rotate attacks by use count; each has a real cooldown.
         for kind in sorted(choices,key=lambda k:d["events"][k+"_start"]):
             if kind=="claw" and grid.distance(p,q)>5:continue
