@@ -219,6 +219,12 @@ func build_lobby():
 	detail_list.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	detail_list.add_theme_constant_override("separation",14)
 	scroll.add_child(detail_list)
+	var featured=Button.new()
+	featured.text="開始挑戰｜守住十二道術式（90秒）"
+	featured.add_theme_font_size_override("font_size",22)
+	featured.custom_minimum_size=Vector2(0,48)
+	featured.pressed.connect(enter_arena.bind("ritual_challenge"))
+	column.add_child(featured)
 	var entries=HBoxContainer.new()
 	column.add_child(entries)
 	for entry in [["chapter","第一章：黎明之前"],["solo","單人獵獸"],["group","多人遭遇"],["rival","NPC 主動敵對"]]:
@@ -1082,6 +1088,8 @@ func _process(delta):
 			var right=Input.is_physical_key_pressed(KEY_E)
 			if left!=right:
 				send_command({"action":"turn","amount":-1 if left else 1});last_spin_at=clock
+		if snapshot.has("challenge") and not smoke and not snapshot.get("lobby",true) and get_window().has_focus() and Input.is_physical_key_pressed(KEY_L) and clock-last_challenge_guard>=.75:
+			send_command({"action":"guard"});last_challenge_guard=clock
 		elapsed_move += delta
 		if elapsed_move>=0.10 and not smoke and snapshot.get("observer","off")=="off" and not snapshot.get("lobby",true):
 			elapsed_move = 0
@@ -1275,6 +1283,7 @@ func ritual_arc(p:Vector2,r:float,progress:float,col:Color,width:float,world:boo
 
 # Presentation-only layered ritual geometry, clipped to the active battlefield.
 var ritual_quality:int=2
+var last_challenge_guard:float=-100.0
 var raid_drawn:Dictionary={}
 var raid_scene_key:String=""
 
@@ -1300,7 +1309,7 @@ func ritual_fx(r:Dictionary,center:Vector2,scale:float,clip:Rect2):
 	var paused:bool=bool(r.get("paused",false))
 	var active:bool=not paused and not r.get("finished",false) and r.get("group")!=null
 	if active and not snapshot.get("observer_paused",false):phase+=minf(1.0,(clock-last_snapshot_at)*10.0)*.065
-	var progress:float=clampf(float(r.get("work",0))/2000.0,0,1)
+	var progress:float=clampf(float(r.get("work",0))/maxf(1.0,float(r.get("work_max",2000))),0,1)
 	if r.get("mode")!="endurance":
 		var group=r.get("group")
 		if group!=null:progress=clampf((tick-float(group["anchors_due"]))/maxf(1.0,float(group["due"])-float(group["anchors_due"])),0,1)
@@ -1586,6 +1595,27 @@ func draw_endurance():
 		text_at(Vector2(890,568),"2500",11)
 		text_at(Vector2(890,582),"×2000",11)
 	text_at(Vector2(34,605),str(snapshot.get("observer_note","")),15,Color("#efd39b"))
+	if snapshot.has("challenge"):draw_challenge()
+
+func draw_challenge():
+	var ch:Dictionary=snapshot["challenge"]
+	var state:String=str(ch["status"])
+	var q=ch.get("target_tile")
+	if q!=null:
+		var p:Vector2=endurance_point(q)
+		draw_arc(p,14,0,TAU,32,Color("#ffe1a0"),2,true)
+		text_at(p+Vector2(-20,-20),"守護目標",12,Color("#ffe1a0"))
+	draw_rect(Rect2(24,534,744,84),Color("#17232f"))
+	text_at(Vector2(34,557),"守住十二道術式｜剩餘 %.1f 秒｜親自掩護 %d 次" % [float(ch["remaining"])/10.0,ch["manual_blocks"]],17,Color("#ffe1a0"))
+	text_at(Vector2(34,581),"面向古龍，按住 L 架盾｜WASD 移動｜Space 閃避｜F5 返回",15)
+	text_at(Vector2(34,605),"目標：實際重盾掩護至少一次＋儀式命中｜錨點 %d/12" % ch["active_nodes"],15,Color("#cfb7ff"))
+	if state in ["ready","gold","clear","retry"]:
+		draw_rect(Rect2(118,208,528,144),Color("#111927ef"))
+		draw_rect(Rect2(118,208,528,144),Color("#e8ca92"),false,2)
+		var label:String="你能守住這道魔法嗎？" if state=="ready" else "守護成功！" if state=="gold" else "術式命中・尚未完成守護目標" if state=="clear" else "挑戰結束・再試一次"
+		text_at(Vector2(140,247),label,24,Color("#ffe1a0"))
+		text_at(Vector2(140,286),"按住 L 開始；站在古龍和金圈術士之間。" if state=="ready" else "實際儀式傷害 %d ｜ 掩護 %d 次" % [ch["damage"],ch["manual_blocks"]],17)
+		text_at(Vector2(140,322),"F5 回到選單，選擇挑戰重新開始。",15)
 
 func _draw():
 	combat_label_boxes.clear()
