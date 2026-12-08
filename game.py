@@ -77,7 +77,7 @@ class Character:
         check_scores(self.skills, self.skills.keys())
         check_inventory(self.inventory)
         self.interests = normalize_interests(self.interests)
-        if self.combat_hp_cap is not None and (type(self.combat_hp_cap) is not int or not 1<=self.combat_hp_cap<=1000):raise ValueError("Invalid combat HP cap")
+        if self.combat_hp_cap is not None and (type(self.combat_hp_cap) is not int or not 1<=self.combat_hp_cap<=1000000):raise ValueError("Invalid combat HP cap")
         if type(self.hp) not in (int,float) or not math.isfinite(self.hp) or not 0<=self.hp<=self.max_hp:raise ValueError("Invalid health")
         for v in (self.hunger, self.happiness, self.stress, self.boredom, self.satisfaction, self.motivation):
             if type(v) not in (int, float) or not math.isfinite(v) or not 0 <= v <= 100:
