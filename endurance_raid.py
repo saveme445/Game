@@ -21,7 +21,7 @@ NAMES={"claw":"碎骨重爪","rupture":"地脈裂爆","lance":"蝕界光束","co
 def configure(lab):
     br.configure(lab);w=lab.w;s=sc.state(w);d=s["twenty"];r=s["raid_ritual"]
     d.pop("prepared",None);d["wards"]={};d["ward_pool_members"]=[];d["ward_spent"]=0
-    d["endurance"]=True;d["home"]=[4,32];d["shield"]={cid:{"durability":1800,"max":1800,"until":0,"facing":[1,0]} for cid in guards}
+    d["endurance"]=True;d["home"]=[4,32];d["shield"]={cid:{"durability":1800,"max":1800,"until":0,"facing":[1,0]} for cid in GUARDS}
     d["global_casts"]=0;d["next_global"]=0;d["next_attack"]=50;d["next_summon"]=2600;d["add_ready"]={};d["medic_cast"]=None
     d["supplies"]={cid:8 for cid in d["party"]};d["rest_until"]={};d["retreat"]=False
     d["preparation"]={"charged_crystals":36,"energy_per_crystal":250,"materials":72,"physical_shields":6,"shield_durability":10800,"medical_kits":160}
@@ -193,7 +193,8 @@ def ritual(w,s):
     before=w.characters[e.BOSS].hp
     for cid,p in list(s["positions"].items()):
         if cid not in active and w.characters[cid].hp>0 and tuple(p) in footprint:
-            sc.human_hit(w,s,r["participants"][0],cid,"normal",1,direct_damage=raw)
+            damage=__import__("damage_falloff").radial(raw,r["focus"],p,7) if d.get("world_raid") else raw
+            if damage:sc.human_hit(w,s,r["participants"][0],cid,"normal",1,direct_damage=damage)
     d["pulse_damage"].append(before-w.characters[e.BOSS].hp);d["charge_spent"]+=3000
     for cid in active:r["crystals"][cid]-=1
     r["pulses"]+=1;r["work"]=0;r["group"]=None;r["focus"]=None;r["released_cells"]=[list(q) for q in sorted(footprint)];r["release_until"]=t+30
