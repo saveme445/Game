@@ -152,6 +152,10 @@ def resolve_ray(w,s,cid,spell,scale=1):
     if target is None:return False
     base=v["damage"] if spell=="ember" else v["metrics"]["damage"]
     power=max(1,round(base*(.5+w.characters[cid].effective("MANA_OUT")/100)*scale))
+    if s.get("twenty",{}).get("world_raid"):
+        q=s["beast"] if target=="beast" else s["positions"][target]
+        power=__import__("damage_falloff").radial(power,s["positions"][cid],q,v["range"])
+        if not power:return False
     if target=="beast":
         damage=combat_core.beast_damage(w,h,cid,power,kind="magic_strike")
         sc.flash(s,"beast",f"-{damage}")
