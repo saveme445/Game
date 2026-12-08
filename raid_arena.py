@@ -55,7 +55,7 @@ def disk(s,center,radius):
 
 def walk(v,p,q,sprint=False):
     blocked=set(map(tuple,v["terrain"]))|{tuple(x["tile"]) for x in v["people"] if x["id"]!=v["actor"]}
-    n=grid.step(p,q,blocked,tuple(v["arena_size"]),limit=1024)
+    n=tuple(q) if grid.distance(p,q)==1 and grid.legal(q,blocked,tuple(v["arena_size"])) else grid.step(p,q,blocked,tuple(v["arena_size"]),limit=1024)
     return {"action":"move_intent","direction":[n[0]-p[0],n[1]-p[1]],"sprint":sprint}
 
 def lanes(operation=(),combat=(),spells=()):
@@ -67,12 +67,13 @@ def boss_plan(v,s):
     if not targets:
         return lanes([walk(v,p,CENTER,True)]),"搜索"
     # Observable casting/low HP and distance, not private character statistics.
-    target=min(targets,key=lambda x:grid.distance(p,x["tile"])-4*bool(x.get("pending"))-3*(x["hp"]/max(1,x["max_hp"])<.35))
+    casters={x["actor"] for x in v.get("attack_preview",[]) if x["kind"]=="magic"}
+    target=min(targets,key=lambda x:grid.distance(p,x["tile"])-5*(x["id"] in casters)-3*(x["hp"]/max(1,x["max_hp"])<.35))
     q=tuple(target["tile"]);d=grid.distance(p,q);t=v["tick"];raid=s["raid"]
     free=v["stage"].startswith("可行動")
     ready=lambda name:t>=raid["cooldowns"].get(name,0)
     if free:
-        if not raid["summoned"] and v["hp"]<=80 and ready("summon"):
+        if not raid["summoned"] and (v["hp"]<=80 or t>=120) and ready("summon"):
             return lanes(combat=[{"action":"raid_summon","tile":list(p)}]),"召喚兩隻獵獸"
         if v["hp"]<55 and ready("ward"):
             return lanes(combat=[{"action":"raid_ward"}]),"甲殼屏障"
@@ -82,7 +83,7 @@ def boss_plan(v,s):
             return lanes(combat=[{"action":"raid_blast","tile":list(q)}]),"預判區域爆裂"
         if 3<=d<=9 and raid["traps_left"] and ready("trap"):
             return lanes(combat=[{"action":"raid_trap","tile":list(q)}]),"佈置裂域陷阱"
-        if d<=4 and ready("claw"):
+        if d<=3 and ready("claw"):
             return lanes(combat=[{"action":"raid_claw","tile":list(p)}]),"高速裂爪"
     if any(z["actor"]==BOSS and z["kind"]!="trap" and z["due"]>t for z in raid["zones"]):
         return lanes(),"出招承諾"
@@ -93,13 +94,14 @@ def ritual_plan(lab,cid,v):
     if r["finished"] or cid not in ("b","c"):
         return mixed.plan(lab,cid,v)
     if cid in r["channels"]:return lanes(),"維持儀式"
+    if r["materials"][cid]<=0 or v["mana"]<4:return mixed.plan(lab,cid,v)
     # Each caster owns six spatial nodes. An ally may finish abandoned nodes.
     missing=[i for i in range(12) if i not in r["completed"] and not any(ch["slot"]==i for ch in r["channels"].values())]
     preferred=[i for i in missing if (i<6)==(cid=="b")]
     if missing:
         slot=min(preferred or missing,key=lambda i:grid.distance(p,r["nodes"][i]))
         q=tuple(r["nodes"][slot])
-    elif len(r["completed"])==12 and cid=="b":
+    elif len(r["completed"])==12 and cid=="b" and r["materials"][cid]>=2:
         slot=12;q=tuple(r["center"])
     else:return mixed.plan(lab,cid,v)
     # On imminent hostile telegraph, abandon a proposed start and move to safety.
