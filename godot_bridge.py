@@ -67,6 +67,9 @@ class Lab:
             role=self.combat_role;attrs=dict(self.custom_attributes)
             if not self.enter("pvp_huge"):return False
             __import__("open_survival").configure(self,self.seed,scenario=="open_survival_ai",role,attrs);return True
+        if scenario=="raid_breakthrough":
+            if not self.enter("raid_twenty"):return False
+            __import__("breakthrough_raid").configure(self);self.scenario=scenario;return True
         if scenario=="raid_twenty":
             if not self.enter("raid_boss"):return False
             __import__("eclipse_raid").configure(self,self.seed);self.scenario=scenario;return True
