@@ -444,7 +444,7 @@ def human_hit(w,s,attacker,victim,style,power,direct_damage=None,pierce=False,tr
     if s.get("mixed") and s["teams"].get(attacker)==s["teams"].get(victim):
         s["friendly_hits"]+=1;s["friendly_damage"]+=damage
     s.setdefault("hostile",{})[victim]=attacker
-    s["stagger"][victim]=t+(2 if guarded else 5)
+    s["stagger"][victim]=t+(1 if guarded else 2) if s.get("raid") and victim=="beast1" else t+(2 if guarded else 5)
     s["pending"].pop(victim,None);s["buffer"].pop(victim,None);s["chain"].pop(victim,None)
     magic.interrupted(s,victim);clear_rotation(s,victim);flash(s,victim,f"-{damage:g}")
     if guarded and damage:
