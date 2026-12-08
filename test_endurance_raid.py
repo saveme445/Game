@@ -32,7 +32,7 @@ class EnduranceTests(unittest.TestCase):
         self.assertTrue(en.brace(w,s,"a",[48,32]));hp=w.characters["a"].hp;mh=w.characters["b"].hp;st=w.characters["a"].stamina
         self.assertFalse(en.hit(w,s,b,"b",100,[48,32]));self.assertEqual(w.characters["b"].hp,mh)
         self.assertLess(w.characters["a"].hp,hp);self.assertLess(w.characters["a"].stamina,st);self.assertLess(d["shield"]["a"]["durability"],1800)
-        s["positions"]["b"]=[48,23]
+        s["positions"]["b"]=[48,22]
         self.assertTrue(en.hit(w,s,b,"b",100,[48,32]));self.assertLess(w.characters["b"].hp,mh)
     def test_global_limit(self):
         l=make();w=l.w;s=sc.state(w);d=s["twenty"];p=s["positions"][e.BOSS]
