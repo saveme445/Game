@@ -238,7 +238,7 @@ def move(w,cid,dx,dy,sprint=False):
         if i:
             if old_ready>t+1:break
             s["move_ready"][cid]=t
-        if not _move_one(w,cid,dx,dy,sprint or steps>1):
+        if not _move_one(w,cid,dx,dy,sprint or steps>1,burst=steps>1):
             if i:s["move_ready"][cid]=old_ready
             break
         moved=True
@@ -246,7 +246,7 @@ def move(w,cid,dx,dy,sprint=False):
             __import__("duel_field").tick(w,s)
     return moved
 
-def _move_one(w,cid,dx,dy,sprint=False):
+def _move_one(w,cid,dx,dy,sprint=False,burst=False):
     s=state(w)
     if not active(w) or cid not in s["positions"] or (dx,dy) not in DIRS:return False
     if cid in s.get("special_attempt",{}):return False
@@ -281,7 +281,7 @@ def _move_one(w,cid,dx,dy,sprint=False):
     if cid=="a" and s.get("lab_training") and s.get("lab_talent")=="footwork":burden_ticks=max(0,burden_ticks-1)
     speed_ticks=0
     if (cid=="a" or s.get("duel")) and s.get("lab_custom_stats"):
-        speed_ticks=__import__("combat_stats").movement_ticks(c,sprint)-(1 if sprint else 2)
+        speed_ticks=0 if burst else __import__("combat_stats").movement_ticks(c,sprint)-(1 if sprint else 2)
         if c.effective("BAL")>=75:burden_ticks=max(0,burden_ticks-1)
     extra=terrain_extra+burden_ticks+speed_ticks+(2 if fusion.active(s,n,"ice") else 0)
     s.setdefault("moved_at",{})[cid]=t
