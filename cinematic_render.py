@@ -174,6 +174,24 @@ class Scene:
                 if k=="ritual":
                     for anchor in anchors:line(d,anchor,p,rgba(c,210*a),max(1,int(6*a)))
                     line(d,(p[0],max(self.rect[1],p[1]-260*a)),p,rgba((239,221,255),230*a),max(1,int(18*a)))
+                if k=="rupture":
+                    for j in range(8):
+                        angle=j*math.tau/8+i*.31
+                        pts=[p]
+                        for step in range(1,5):
+                            dist=radius*step/4*(.35+.65*age)
+                            ang=angle+(.18 if step%2 else -.16)
+                            pts.append((p[0]+math.cos(ang)*dist,p[1]+math.sin(ang)*dist))
+                        d.line(pts,fill=rgba(c,230*a),width=max(1,int(5*a)))
+                elif k=="collapse":
+                    circle(d,p,radius*(1-age)*.65,rgba((14,10,38),220*a))
+                    for j in range(3):polygon(d,p,radius*(.25+j*.2)*(1-.5*age),6,t*.1+j,rgba(c,215*a),3)
+                elif k=="summon":
+                    for j in range(3):polygon(d,p,radius*(.4+j*.22),6,t*.06+j,rgba(c,190*a),3)
+                elif k=="claw":
+                    for j in range(3):
+                        q=(p[0]+(j-1)*10,p[1])
+                        d.arc((q[0]-radius,q[1]-radius,q[0]+radius,q[1]+radius),200,310,fill=rgba(c,235*a),width=max(1,int(9*a)))
                 stamp(d,p,max(2,radius*age),rgba(c,230*a),max(1,int(12*a)))
                 stamp(d,p,radius*(.35+.65*age),rgba(c,150*a),3)
                 circle(d,p,max(2,18*a),rgba((255,242,226),200*a))
@@ -205,6 +223,10 @@ class Scene:
             elif row[6]:self.rune(d,p,13,1,t,(214,177,255))
             if row[7]:
                 fx,fy=row[4:6];q=(p[0]+fx*11,p[1]+fy*11);line(d,(q[0]-fy*9,q[1]+fx*9),(q[0]+fy*9,q[1]-fx*9),(157,233,255),5)
+                if "重盾" in f.get("flash",{}).get(cid,""):
+                    stamp(d,q,20+4*math.sin(t),rgba(COL["shield"],225),4)
+                    for j in range(6):
+                        angle=j*math.tau/6+t*.05;line(d,q,(q[0]+math.cos(angle)*27,q[1]+math.sin(angle)*27),rgba(COL["shield"],150),2)
             if not boss:bar(d,p[0]-10,p[1]-15,20,3,row[2]/max(1,row[3]),(130,220,151))
         for _,x,y in f["projectiles"]:
             p=self.point((x,y))
@@ -212,6 +234,9 @@ class Scene:
         for i,cid,q,delta in self.hp_events[bisect.bisect_left(self.hp_ticks,t-9):bisect.bisect_right(self.hp_ticks,t)]:
             p=self.point(q);age=(t-i)/9
             if self.inside(p):
+                if delta>0:
+                    stamp(d,p,10+age*19,rgba(COL["heal"],200*(1-age)),3)
+                    for j in range(3):circle(d,(p[0]+math.sin(j*2+age*2)*11,p[1]-age*26+j*3),2,rgba(COL["heal"],210*(1-age)))
                 text(d,(p[0],p[1]-22-24*age),f"{delta:+.0f}",24 if cid=="beast1" else 16,(129,250,169) if delta>0 else (255,218,164),"ms")
         # Mask any outside tactical field effects; UI remains crisp and stable.
         im.paste(self.base.crop((0,0,W,self.rect[1])),(0,0));im.paste(self.base.crop((0,self.rect[3]+1,W,H)),(0,self.rect[3]+1));im.paste(self.base.crop((0,self.rect[1],self.rect[0],self.rect[3]+1)),(0,self.rect[1]));im.paste(self.base.crop((self.rect[2]+1,self.rect[1],W,self.rect[3]+1)),(self.rect[2]+1,self.rect[1]))
