@@ -51,6 +51,19 @@ class SurvivalTests(unittest.TestCase):
         self.assertTrue(l.command({"action":"move_intent","direction":[-1,0]}))
         for _ in range(4):l.step()
         self.assertLess(s["positions"]["a"][0],p[0]);self.assertGreater(s["tick"],0)
+    def test_finite_camp_rest(self):
+        l=self.make();w=l.w;s=sc.state(w);r=s["survival"];c=w.characters["a"]
+        s["positions"]["a"]=r["home"][:];c.hp=c.max_hp//2;c.hunger=30
+        hp=c.hp
+        self.assertTrue(l.command({"action":"camp_rest"}))
+        self.assertEqual(r["rations"],2)
+        for _ in range(99):l.step()
+        self.assertEqual(c.hp,hp)
+        l.step();self.assertGreater(c.hp,hp);self.assertEqual(r["rests"],1);self.assertEqual(c.hunger,10)
+        self.assertTrue(l.command({"action":"camp_rest"}))
+        s["positions"]["a"][0]-=1
+        l.step();self.assertIsNone(r["rest"]);self.assertEqual(r["rations"],1)
+        print("CAMP_RESULT "+json.dumps({"hp":c.hp,"hunger":c.hunger,"rations":r["rations"],"completed":r["rests"]}),flush=True)
     def test_long_ritual_real_effect(self):
         l=self.make("raid_long");w=l.w;s=sc.state(w);r=s["raid_ritual"];b=w.characters[raid.BOSS]
         self.assertEqual(b.max_hp,5000)
