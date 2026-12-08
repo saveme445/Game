@@ -264,7 +264,7 @@ func build_lobby():
 		observer_entries.add_child(button)
 	var survival_entries=HBoxContainer.new()
 	column.add_child(survival_entries)
-	for entry in [["raid_long","雙人逐點儀式"],["raid_chorus","十二人同步儀式"],["raid_twenty","20人・蝕界古龍"],["raid_breakthrough","20人・預備破界儀式"],["raid_endurance","20人・耐久討伐"],["raid_world_mixed","世界・混合"],["raid_world_shield","世界・重盾"],["raid_world_ranged","世界・遠程"],["raid_world_mobile","世界・機動"],["raid_world_hybrid","世界・跨職儀式"],["raid_solo","單人鍊成"],["open_survival","荒野求生・手動"],["open_survival_ai","荒野求生・AI"]]:
+	for entry in [["raid_long","雙人逐點儀式"],["raid_chorus","十二人同步儀式"],["raid_twenty","20人・蝕界古龍"],["raid_breakthrough","20人・預備破界儀式"],["raid_endurance","20人・耐久討伐"],["raid_world_mixed","世界・混合"],["raid_world_shield","世界・重盾"],["raid_world_ranged","世界・遠程"],["raid_world_mobile","世界・機動"],["raid_world_hybrid","世界・跨職儀式"],["raid_solo","單人鍊成"],["open_survival_species","異種荒野・手動"],["open_survival_species_ai","異種荒野・AI"],["open_survival","荒野求生・手動"],["open_survival_ai","荒野求生・AI"]]:
 		var button=Button.new()
 		button.text=entry[1]
 		button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -893,6 +893,10 @@ func _unhandled_key_input(event):
 		elif code==KEY_4:send_command({"action":"replay_speed","speed":4})
 		elif code==KEY_ESCAPE:get_tree().quit()
 		return
+	if snapshot.has("endurance") and code==KEY_F6:
+		ritual_quality=(ritual_quality+1)%3;return
+	if snapshot.get("endurance",{}).get("world_raid",false) and code==KEY_F12:
+		send_command({"action":"observer_takeover"});return
 	if snapshot.get("observer","off")!="off":
 		if code==KEY_F11:send_command({"action":"observer_pause"})
 		elif code==KEY_F12:send_command({"action":"observer_takeover"})
@@ -962,7 +966,7 @@ func _process(delta):
 	clock += delta
 	var scene_key:String=str(snapshot.get("scenario",""))+":"+str(snapshot.get("actor",""))
 	if scene_key!=fog_scene:
-		fog_scene=scene_key;fog_alpha.clear()
+		fog_scene=scene_key;fog_alpha.clear();raid_drawn.clear()
 	var fog_data:Dictionary=snapshot.get("terrain_view",{})
 	var hidden:Dictionary={}
 	for cell in fog_data.get("fog",[]):hidden[Vector2i(int(cell[0]),int(cell[1]))]=true
@@ -1061,6 +1065,10 @@ func _process(delta):
 		for person in snapshot.get("people",[]):
 			var id = person["id"]
 			var target = tile(person["tile"])
+			if snapshot.has("endurance"):
+				var raid_target:Vector2=endurance_point(person["tile"])
+				var prior:Vector2=raid_drawn.get(id,raid_target)
+				raid_drawn[id]=raid_target if prior.distance_to(raid_target)>25 else prior.lerp(raid_target,minf(1.0,delta*16.0))
 			drawn[id] = drawn.get(id,target).lerp(target,minf(1.0,delta*14))
 			if id==snapshot["actor"]:
 				var direction=Vector2(person["facing"][0],person["facing"][1])
@@ -1265,6 +1273,101 @@ func ritual_arc(p:Vector2,r:float,progress:float,col:Color,width:float,world:boo
 		var b:Vector2=p+Vector2.from_angle(start+TAU*progress*float(i+1)/count)*r
 		ritual_segment(a,b,col,width,world)
 
+# Presentation-only layered ritual geometry, clipped to the active battlefield.
+var ritual_quality:int=2
+var raid_drawn:Dictionary={}
+var raid_scene_key:String=""
+
+func ritual_fx_line(a:Vector2,b:Vector2,clip:Rect2,col:Color,width:float):
+	if not clip.has_point(a) or not clip.has_point(b):return
+	if ritual_quality>0:draw_line(a,b,Color(col,.07*col.a),width*5,true)
+	if ritual_quality>1:draw_line(a,b,Color(col,.15*col.a),width*2.5,true)
+	draw_line(a,b,col,width,true)
+
+func ritual_fx_arc(p:Vector2,radius:float,start:float,amount:float,clip:Rect2,col:Color,width:float):
+	if amount<=0:return
+	var count:int=maxi(1,ceili((48 if ritual_quality>0 else 24)*amount))
+	for i in range(count):
+		var a:Vector2=p+Vector2.from_angle(start+TAU*amount*float(i)/count)*radius
+		var b:Vector2=p+Vector2.from_angle(start+TAU*amount*float(i+1)/count)*radius
+		ritual_fx_line(a,b,clip,col,width)
+
+func ritual_fx(r:Dictionary,center:Vector2,scale:float,clip:Rect2):
+	var nodes:Array=r.get("nodes",[])
+	if nodes.is_empty():return
+	var tick:float=float(snapshot.get("tick",0))
+	var phase:float=tick*.065
+	var paused:bool=bool(r.get("paused",false))
+	var active:bool=not paused and not r.get("finished",false) and r.get("group")!=null
+	if active and not snapshot.get("observer_paused",false):phase+=minf(1.0,(clock-last_snapshot_at)*10.0)*.065
+	var progress:float=clampf(float(r.get("work",0))/2000.0,0,1)
+	if r.get("mode")!="endurance":
+		var group=r.get("group")
+		if group!=null:progress=clampf((tick-float(group["anchors_due"]))/maxf(1.0,float(group["due"])-float(group["anchors_due"])),0,1)
+	var radius:float=float(r.get("radius",15))*scale
+	var violet=Color("#b89aff")
+	var white=Color("#fff2e5")
+	var gold=Color("#e9cc91")
+	var light:float=.35 if paused else .95
+	for i in range(nodes.size()):
+		var p:Vector2=center+Vector2(float(nodes[i][0]-r["center"][0]),float(nodes[i][1]-r["center"][1]))*scale
+		var amount:float=1.0 if i in r.get("completed",[]) else 0.0
+		if i<r.get("node_work",[]).size():amount=clampf(float(r["node_work"][i])/100.0,0,1)
+		for ch in r.get("channels",[]):
+			if int(ch["slot"])==i and r.get("mode")!="endurance":amount=ritual_fraction(ch,tick)
+		if amount<=0:continue
+		var nr:float=maxf(6.0,scale*1.05)
+		ritual_fx_arc(p,nr,phase,amount,clip,Color(gold,light),1.2)
+		ritual_fx_arc(p,nr*1.28,-phase*.65,amount,clip,Color(violet,light),1.2)
+		if progress>0:
+			var end:Vector2=p.lerp(center,progress)
+			ritual_fx_line(p,end,clip,Color(violet,.55*light),1.4)
+			if active and ritual_quality>0:
+				for j in range(3):
+					var u:float=fposmod(phase*.35+float(j)/3.0+float(i)*.07,1.0)*progress
+					var particle:Vector2=p.lerp(center,u)
+					if clip.has_point(particle):
+						draw_circle(particle,3.3,Color(violet,.14))
+						draw_circle(particle,1.5,Color(white,.95))
+	# Ring and sigil visibility are tied to actual accumulated work.
+	for j in range(4):
+		var f:float=clampf(progress*1.65-float(j)*.17,0,1)
+		var rr:float=radius*(.85-float(j)*.155)
+		var rot:float=phase*(.25+float(j)*.10)*(1 if j%2==0 else -1)
+		ritual_fx_arc(center,rr,rot,f,clip,Color(gold if j%2==0 else violet,.85*light),1.5)
+		for n in range(24 if ritual_quality>0 else 12):
+			if float(n)/(24.0 if ritual_quality>0 else 12.0)>f:break
+			var angle:float=rot+TAU*float(n)/(24.0 if ritual_quality>0 else 12.0)
+			var a:Vector2=center+Vector2.from_angle(angle)*rr
+			var b:Vector2=center+Vector2.from_angle(angle)*(rr-4)
+			ritual_fx_line(a,b,clip,Color(gold,.65*light),1.0)
+	var focus=r.get("focus")
+	if focus!=null:
+		var p:Vector2=center+Vector2(float(focus[0]-r["center"][0]),float(focus[1]-r["center"][1]))*scale
+		for j in range(3):
+			ritual_fx_arc(p,scale*(7.0-float(j)*1.5),-phase*float(j+1),1.0,clip,Color(white,.75),2.0)
+		for i in range(12):
+			var q:Vector2=center+Vector2.from_angle(TAU*float(i)/12.0)*radius
+			ritual_fx_line(q,q.lerp(p,.85),clip,Color(violet,.55),1.4)
+	var release=r.get("release_center")
+	var started:float=float(r.get("release_start",-1))
+	if release!=null and started>=0 and tick-started<30:
+		var age:float=clampf((tick-started+minf(1.0,maxf(0.0,(clock-last_snapshot_at)*10.0)))/30.0,0,1)
+		var p:Vector2=center+Vector2(float(release[0]-r["center"][0]),float(release[1]-r["center"][1]))*scale
+		for j in range(4):
+			var rr:float=maxf(2.0,scale*(age*7.0-float(j)*.65))
+			ritual_fx_arc(p,rr,phase,1.0,clip,Color(white,(1-age)*.9),2.0)
+		if clip.has_point(p):
+			for j in range(4):
+				draw_circle(p,maxf(2.0,scale*(2.0-float(j)*.35)*(1-age)),Color(violet,.10*(1-age)))
+			draw_circle(p,maxf(1.0,scale*.65*(1-age)),Color(white,.95*(1-age)))
+		if ritual_quality>0:
+			for j in range(48 if ritual_quality>1 else 16):
+				var angle:float=float(j)*2.399963
+				var q:Vector2=p+Vector2.from_angle(angle)*scale*(1.0+age*6.0)*(.45+float(j%7)/12.0)
+				if clip.has_point(q):draw_circle(q,maxf(.5,2.5*(1-age)),Color(gold,1-age))
+		# Only actual released cells are hit indicators; expanding rings are decorative.
+
 func ritual_draw(r:Dictionary,center:Vector2,scale:float,world:bool):
 	var nodes:Array=r.get("nodes",[])
 	if nodes.is_empty():return
@@ -1316,6 +1419,7 @@ func ritual_draw(r:Dictionary,center:Vector2,scale:float,world:bool):
 	if core>0 and (not world or in_view(center)):
 		draw_circle(center,maxf(2.0,scale*.65)*core,Color(light,.3+.5*core))
 		ritual_arc(center,scale*1.35,core,light,2.2,world)
+	if world or scale>=6.0:ritual_fx(r,center,scale,Rect2(ORIGIN,Vector2(720,432)) if world else Rect2(58,88,648,432))
 
 func draw_ground():
 	terrain_layer.draw_rect(Rect2(0,0,960,640),Color("#172126"))
@@ -1425,7 +1529,7 @@ func draw_endurance():
 	var shield_rows:Dictionary=data.get("shields",{})
 	for person in snapshot.get("people",[]):
 		var cid:String=str(person["id"])
-		var p:Vector2=endurance_point(person["tile"])
+		var p:Vector2=raid_drawn.get(cid,endurance_point(person["tile"]))
 		if not rect.has_point(p):continue
 		var is_boss:bool=cid=="beast1"
 		var color=Color("#d6a0f0") if cid in ritual["participants"] else Color("#acd9ee") if shield_rows.has(cid) else Color("#f1ce91")
@@ -1433,6 +1537,8 @@ func draw_endurance():
 		var size:float=12.0 if is_boss else 4.5
 		draw_circle(p,size,Color("#10191e"))
 		draw_circle(p,size-1,color)
+		if cid==data.get("manual_actor"):
+			draw_arc(p,size+5,0,TAU,24,Color("#ffe5a1"),2.0,true)
 		if is_boss:draw_arc(p,16,0,TAU,32,Color("#f3b2c1"),2,true)
 		if shield_rows.has(cid):
 			var sh:Dictionary=shield_rows[cid]
@@ -1463,8 +1569,8 @@ func draw_endurance():
 		j+=1
 	text_at(Vector2(730,503),"剩餘醫療包 %d" % data["supplies"],14)
 	draw_rect(Rect2(24,534,918,84),Color("#18232b"))
-	text_at(Vector2(34,557),"紫：術士　藍：重盾騎士　金：其他隊員　紅：魔獸",16)
-	text_at(Vector2(34,581),"觀察視角：戰術區域＋完整世界總覽（不影響角色感知）",16)
+	text_at(Vector2(34,557),"手動隊員：WASD 移動・J/K 攻擊・L 重盾・Space 閃避" if data.get("manual_actor")!=null else "紫：術士　藍：重盾騎士　金：其他隊員　紅：魔獸",16)
+	text_at(Vector2(34,581),"F12 接管／交還 AI ｜ F6 特效品質 "+str(ritual_quality+1)+" ｜ F5 返回",16)
 	if data.get("world_raid"):
 		var maprect=Rect2(786,532,100,80)
 		draw_rect(maprect,Color("#31443a"))
