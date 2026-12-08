@@ -1,0 +1,101 @@
+name: Dev41 endurance raid
+on:
+  push:
+    branches: ['dev/alpha11-endurance-raid']
+    paths: ['.github/workflows/dev41-endurance.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest -v
+  trials:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python test_endurance_raid.py --out evidence --limit 18000
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dev41-evidence
+          path: evidence/
+  render:
+    needs: [trials]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: dev41-evidence
+          path: evidence
+      - run: |
+          python prepare_fonts.py
+          python -m pip install imageio-ffmpeg
+          curl -fL --retry 2 https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path godot_client --editor --import --quit
+      - run: |
+          set -euo pipefail
+          mkdir gallery
+          FFMPEG=$(python -c 'import imageio_ffmpeg;print(imageio_ffmpeg.get_ffmpeg_exe())')
+          xvfb-run -a python launch_godot_lab.py --godot /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --logs captures/endurance --replay-file evidence/endurance.gz --replay-render
+          d=$(find captures/endurance -type f -name replay-0000.png -printf '%h\n' | head -n1)
+          test -n "$d"
+          "$FFMPEG" -loglevel error -framerate 5 -i "$d/replay-%04d.png" -vf 'pad=ceil(iw/2)*2:ceil(ih/2)*2' -c:v libx264 -pix_fmt yuv420p -movflags +faststart gallery/endurance.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dev41-render
+          path: gallery/
+  publish-candidate:
+    needs: [regression,render]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+      - uses: actions/download-artifact@v4
+        with:
+          name: dev41-render
+          path: /tmp/render
+      - uses: actions/download-artifact@v4
+        with:
+          name: dev41-evidence
+          path: /tmp/evidence
+      - run: |
+          set -euo pipefail
+          mkdir -p gallery/dev41
+          cp /tmp/render/endurance.mp4 gallery/dev41/endurance.mp4
+          python - <<'PY'
+          import json,pathlib,re,os
+          p=pathlib.Path('combat-replay.html');text=p.read_text()
+          r=json.loads(pathlib.Path('/tmp/evidence/results.json').read_text())
+          result='成功討伐' if r['outcome']=='win' else '未成功討伐'
+          section=f'<section class="wrap" id="dev41-endurance"><h2>dev.41 完整戰場觀察：{result}</h2><p>20人自主AI、無魔法防護結界、可中斷續唱、六名重盾騎士。影片為10倍速定時取樣，畫面時間為真實模擬秒數。</p><article class="card"><video controls preload="metadata" style="width:100%" src="gallery/dev41/endurance.mp4"></video><p>結果：{r["outcome"]}；模擬 {r["seconds"]} 秒；Boss HP {r["boss_hp"]}；生還 {r["alive"]}/20；脈衝 {r["pulses"]}；全域攻擊 {r["global_casts"]}；重盾掩護 {r["events"].get("shield_intercept",0)}；達成10～30分鐘成功討伐：{r["in_target_window"]}。</p><p><a href="https://github.com/saveme445/Game/actions/runs/{os.environ["GITHUB_RUN_ID"]}">測試與錄影</a></p></article></section>'
+          text=re.sub(r'<section class="wrap" id="dev41-endurance">.*?</section>','',text,flags=re.S)
+          text=text.replace('<section class="wrap" id="combat-demo">',section+'<section class="wrap" id="combat-demo">',1)
+          p.write_text(text)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add gallery/dev41 combat-replay.html
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish verified dev41 endurance raid evidence"
+            git push origin gh-pages
+          fi
