@@ -76,6 +76,8 @@ def plan(lab,cid,v):
         return lanes,"搜索"
     q=min(targets,key=lambda x:sc.distance(p,x["tile"]))["tile"]
     if cid in s["multi_species"]:
+        spell=__import__("beast_magic").plan(w,s,cid,v)
+        if spell:return spell
         species=s["multi_species"][cid];d=sc.distance(p,q);f=sc.direction_to(p,q)
         prof=monsters.PROFILES[species]
         # Pack members coordinate by visible allies; different species remain hostile.
@@ -106,7 +108,7 @@ def species_attack(w,s,cid,a):
     s["multi_moves"][cid]=profile["beast_moves"]
     reach,wide,windup,recovery,kind,mult=monsters.attack(profile,a["distance"])
     t=s["tick"];p=s["positions"][cid]
-    s["pending"][cid]={"due":t+windup,"style":"normal","origin":list(p),"facing":a["direction"],"reach":reach,"power":mult,"wide":wide,"chain":0,"verb":"hunt_strike"}
+    s["pending"][cid]={"due":t+windup,"style":"normal","origin":list(p),"facing":a["direction"],"reach":reach,"power":mult*(1.5 if __import__("beast_magic").active(s,cid,"rage") else 1),"wide":wide,"chain":0,"verb":"hunt_strike"}
     s["ready"][cid]=t+recovery
     sc.presentation.emit(s,"monster_windup",cid,origin=list(p),facing=a["direction"],reach=reach,move=kind)
     return True
@@ -129,7 +131,7 @@ def step(lab):
     for cid in sorted(living,reverse=bool(t%2)):
         for lane in ("operation","magic","combat"):
             for a in plans[cid][lane]:
-                ok=species_attack(w,s,cid,a) if a["action"]=="species_attack" else duel.dispatch(lab,cid,a)
+                ok=__import__("beast_magic").start(w,s,cid,a["skill"],a["tile"]) if a["action"]=="beast_magic" else species_attack(w,s,cid,a) if a["action"]=="species_attack" else duel.dispatch(lab,cid,a)
                 (lab.duel["actions"] if ok else lab.duel["rejected"])[cid][a["action"]]+=1
     sc.tick(w,None);duel_field.tick(w,s);__import__("special_commitment").tick(w,s)
     lab.observer_note="三隊混戰・獨立感知｜存活 "+str(sum(w.characters[k].hp>0 for k in lab.duel["builds"]))
