@@ -101,3 +101,5 @@ jobs:
           fi
 
 # Second revision: summons defense, shelter routing, ranged and healer AI.
+
+# Third revision: shield test outside two-tile cover, reserve boss mana for limited phase cataclysms.
