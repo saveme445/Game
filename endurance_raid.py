@@ -243,7 +243,10 @@ def resolve(lab):
                 kind=s["multi_species"][cid];species.apply(w.characters[cid],kind,{k:round(v*.85) for k,v in species.PROFILES[kind].items()})
     else:
         footprint=set(map(tuple,z["cells"]))
-        for cid,p in list(s["positions"].items()):
+        targets=list(s["positions"].items())
+        # Training: resolve protected caster exposure before shield bearer self-hit.
+        if d.get("challenge"):targets.sort(key=lambda row:row[0] not in s["raid_ritual"]["participants"])
+        for cid,p in targets:
             if cid==e.BOSS or w.characters[cid].hp<=0 or s["dodge"].get(cid,0)>t:continue
             if d.get("world_raid"):
                 wr=__import__("world_raid")
