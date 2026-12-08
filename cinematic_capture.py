@@ -6,7 +6,7 @@ from test_endurance_raid import summary
 import spatial_combat as sc, eclipse_raid as e
 def compact(w,s):
     d=s["twenty"];r=s["raid_ritual"];t=s["tick"]
-    return {"tick":t,"actors":{cid:[*p,w.characters[cid].hp,w.characters[cid].max_hp,*s["facing"].get(cid,[1,0]),int(cid in r["channels"]),int(d["shield"].get(cid,{}).get("until",0)>t)] for cid,p in s["positions"].items()},"boss_hp":w.characters[e.BOSS].hp,"phase":d["phase"],"work":r["work"],"nodes":r["node_work"][:],"paused":r["paused"],"focus":r["focus"],"pulses":d["pulse_damage"][:],"alive":sum(w.characters[cid].hp>0 for cid in d["party"]),"escaped":len(d["escaped"]),"outcome":d["outcome"],"cast":d["zones"][0]["start"] if d["zones"] else None,"events":dict(d["events"]),"corpses":s["corpses"],"shields":{cid:row["durability"] for cid,row in d["shield"].items()},"projectiles":[[row["id"],*row["tile"]] for row in s.get("projectiles",[])],"fx":[row for row in s.get("visual_events",[]) if row["tick"]==t]}
+    return {"tick":t,"actors":{cid:[*p,w.characters[cid].hp,w.characters[cid].max_hp,*s["facing"].get(cid,[1,0]),int(cid in r["channels"]),int(d["shield"].get(cid,{}).get("until",0)>t)] for cid,p in s["positions"].items()},"boss_hp":w.characters[e.BOSS].hp,"phase":d["phase"],"work":r["work"],"nodes":r["node_work"][:],"paused":r["paused"],"focus":r["focus"],"pulses":d["pulse_damage"][:],"alive":sum(w.characters[cid].hp>0 for cid in d["party"]),"escaped":len(d["escaped"]),"outcome":d["outcome"],"cast":d["zones"][0]["start"] if d["zones"] else None,"events":dict(d["events"]),"corpses":s["corpses"],"shields":{cid:row["durability"] for cid,row in d["shield"].items()},"projectiles":[[row["id"],*row["tile"]] for row in s.get("projectiles",[])],"flash":{cid:row["text"] for cid,row in s.get("flash",{}).items() if row["until"]>t},"fx":[row for row in s.get("visual_events",[]) if row["tick"]==t]}
 def capture(out,roster="shield",seed=42,limit=18000):
     out.mkdir(parents=True,exist_ok=True)
     lab=make(roster,seed);w=lab.w;s=sc.state(w);d=s["twenty"];r=s["raid_ritual"]
@@ -21,7 +21,8 @@ def capture(out,roster="shield",seed=42,limit=18000):
                 if z["start"] not in casts:
                     casts[z["start"]]=z.copy()
                     # Zone data is written once rather than copying thousands of cells per tick.
-                    f.write((json.dumps({"zone":z},ensure_ascii=False,separators=(",",":"))+"\n").encode())
+                    zone_line=(json.dumps({"zone":z},ensure_ascii=False,separators=(",",":"))+"\n").encode()
+                    digest.update(zone_line);f.write(zone_line)
             frame=compact(w,s)
             line=(json.dumps(frame,ensure_ascii=False,separators=(",",":"))+"\n").encode()
             digest.update(line);f.write(line);n+=1
@@ -37,7 +38,7 @@ def load(path):
         for line in f:
             row=json.loads(line)
             if "zone" in row:
-                z=row["zone"];zones[z["start"]]=z;continue
+                digest.update(line);z=row["zone"];zones[z["start"]]=z;continue
             if "end" in row:
                 if row["end"]!=len(frames) or row["sha256"]!=digest.hexdigest() or f.read(1):raise ValueError("recording checksum")
                 if not frames:raise ValueError("empty recording")
