@@ -146,7 +146,7 @@ def channel(w,s,cid,slot):
     if final and (cid!="b" or len(r["completed"])!=12):return False
     p=r["center"] if final else r["nodes"][slot]
     if s["positions"][cid]!=p or tuple(p) in sc.terrain(w) or sc.busy(s,cid) or cid in magic.init(s)["casting"]:return False
-    if not magic.knows(s,cid,"magic_circle"):return False
+    if not magic.knows(s,cid,"magic_circle") or __import__("beast_magic").active(s,cid,"silence"):return False
     mana,stamina,material=(12,8,2) if final else (4,3,1)
     if s["raid"].get("long"):
         mana,stamina,material=(24,16,4) if final else (8,7,2)
@@ -161,7 +161,7 @@ def resolve_ritual(w,s):
         __import__("ritual_chorus").tick(w,s);return
     for cid,ch in list(r["channels"].items()):
         c=w.characters[cid];slot=ch["slot"]
-        if c.hp<=0 or c.hp<ch["hp"] or s["positions"].get(cid)!=ch["tile"] or tuple(ch["tile"]) in sc.terrain(w):
+        if c.hp<=0 or c.hp<ch["hp"] or s["positions"].get(cid)!=ch["tile"] or tuple(ch["tile"]) in sc.terrain(w) or __import__("beast_magic").active(s,cid,"silence"):
             del r["channels"][cid];s["raid"]["events"]["ritual_interrupted"]+=1;continue
         if t<ch["due"]:continue
         del r["channels"][cid]
