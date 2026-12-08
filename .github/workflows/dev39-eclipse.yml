@@ -1,0 +1,101 @@
+name: Dev39 twenty-person eclipse raid
+on:
+  push:
+    branches: ['dev/alpha11-twenty-raid']
+    paths: ['.github/workflows/dev39-eclipse.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest -v
+  trials:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python test_eclipse_raid.py --out evidence --limit 600
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dev39-evidence
+          path: evidence/
+  render:
+    needs: [trials]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: dev39-evidence
+          path: evidence
+      - run: |
+          python prepare_fonts.py
+          python -m pip install imageio-ffmpeg
+          curl -fL --retry 2 https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path godot_client --editor --import --quit
+      - run: |
+          set -euo pipefail
+          mkdir gallery
+          FFMPEG=$(python -c 'import imageio_ffmpeg;print(imageio_ffmpeg.get_ffmpeg_exe())')
+          xvfb-run -a python launch_godot_lab.py --godot /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --logs captures/eclipse --replay-file evidence/eclipse.gz --replay-render
+          d=$(find captures/eclipse -type f -name replay-0000.png -printf '%h\n' | head -n1)
+          test -n "$d"
+          "$FFMPEG" -loglevel error -framerate 5 -i "$d/replay-%04d.png" -vf 'pad=ceil(iw/2)*2:ceil(ih/2)*2' -c:v libx264 -pix_fmt yuv420p -movflags +faststart gallery/eclipse.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dev39-render
+          path: gallery/
+  publish-candidate:
+    needs: [regression,render]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+      - uses: actions/download-artifact@v4
+        with:
+          name: dev39-render
+          path: /tmp/render
+      - uses: actions/download-artifact@v4
+        with:
+          name: dev39-evidence
+          path: /tmp/evidence
+      - run: |
+          set -euo pipefail
+          mkdir -p gallery/dev39
+          cp /tmp/render/eclipse.mp4 gallery/dev39/eclipse.mp4
+          python - <<'PY'
+          import json,pathlib,re,os
+          p=pathlib.Path('combat-replay.html');text=p.read_text()
+          r=json.loads(pathlib.Path('/tmp/evidence/results.json').read_text())
+          rows=''.join(f'<li>seed {x["seed"]}：{x["outcome"]}，獸王HP {x["boss_hp"]}/20000，存活 {x["alive"]}/20，撤離 {x["escaped"]}。</li>' for x in r['autonomous'])
+          section=f'<section class="wrap" id="dev39-eclipse"><h2>dev.39 二十人討伐蝕界古龍</h2><p>真實自主AI引擎回放，非預製戰鬥；每場最多60秒。</p><article class="card"><video controls preload="metadata" style="width:100%" src="gallery/dev39/eclipse.mp4"></video><ul>{rows}</ul><p><a href="https://github.com/saveme445/Game/actions/runs/{os.environ["GITHUB_RUN_ID"]}">測試紀錄</a></p></article></section>'
+          text=re.sub(r'<section class="wrap" id="dev39-eclipse">.*?</section>','',text,flags=re.S)
+          text=text.replace('<section class="wrap" id="combat-demo">',section+'<section class="wrap" id="combat-demo">',1)
+          p.write_text(text)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add gallery/dev39 combat-replay.html
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish verified dev39 autonomous raid"
+            git push origin gh-pages
+          fi
