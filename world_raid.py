@@ -11,7 +11,8 @@ ROSTERS={
  "shield":("vanguard","vanguard","vanguard","vanguard","vanguard","vanguard","archer","priest"),
  "mixed":("vanguard","vanguard","lancer","spellblade","scout","sniper","archer","bishop"),
  "ranged":("vanguard","vanguard","archer","sniper","archer","lancer","priest","bishop"),
- "mobile":("vanguard","lancer","skirmisher","scout","spellblade","spellblade","sniper","priest")
+ "mobile":("vanguard","lancer","skirmisher","scout","spellblade","spellblade","sniper","priest"),
+ "hybrid":("vanguard","vanguard","lancer","skirmisher","scout","archer","sniper","bishop")
 }
 SUPPORT=en.GUARDS+en.SUPPORT
 CLERGY={"priest","bishop"}
@@ -42,7 +43,16 @@ def configure(lab,roster="mixed"):
         if role=="vanguard":d["shield"][cid]={"durability":1800,"max":1800,"until":0,"facing":[1,0]}
     s["sniper_actors"]=[cid for cid,role in d["roles"].items() if role=="sniper"];s["scout_actors"]=[cid for cid,role in d["roles"].items() if role=="scout"]
     d["guards"]=list(d["shield"]);d["preparation"]["physical_shields"]=len(d["shield"]);d["preparation"]["shield_durability"]=1800*len(d["shield"])
-    # Existing ritual arcanists remain the shared comparison baseline.
+    # Hybrid uses qualified cross-profession casters rather than twelve pure arcanists.
+    if roster=="hybrid":
+        for cid,role in zip(r["participants"][-4:],("spellblade","spellblade","priest","bishop")):
+            c=w.characters[cid];d["roles"][cid]=role;template="arcanist" if role in CLERGY else role
+            builds.apply(c,builds.PRESETS[template]);c.attributes.update(CON=80,END=80,AGI=75,SPD=80,MANA_CAP=100,MANA_OUT=80 if role=="spellblade" else 90,MANA_CTL=90,MANA_REC=95)
+            __import__("combat_stats").enable(c);c.mana=c.attributes["MANA_CAP"];c.stamina=c.max_stamina
+            c.name=({"priest":"儀式神官","bishop":"儀式主教","spellblade":"儀式魔劍士"}[role])+"・"+cid
+            lab.duel["builds"][cid]=template;builds.kit(w,s,cid,"short_sword" if role=="spellblade" else "staff")
+            magic.init(s)["known"][cid]=[k for k in magic.SPELLS if k not in ("ward","counter_shell")]
+    # The 12 anchors require qualified spellcasters, not a fixed profession.
     w.sync();sc.ensure(w);return lab
 
 def full_zone(w,s,z,p):
