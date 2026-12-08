@@ -1454,6 +1454,9 @@ func _draw():
 	var ritual:Dictionary=snapshot.get("raid_ritual",{})
 	if not ritual.is_empty():
 		ritual_draw(ritual,tile(ritual["center"]),CELL,true)
+		if ritual.get("focus")!=null:
+			var focus_point:Vector2=tile(ritual["focus"])
+			ritual_arc(focus_point,7*CELL,1.0,Color("#dbb3ff"),2.2,true)
 		for cell in ritual.get("released_cells",[]):
 			if in_view(tile(cell)):draw_rect(Rect2(tile(cell)-Vector2(11,11),Vector2(22,22)),Color("#bb88ff55"))
 	# Ground layer: cast circles and authoritative predicted attack cells before sprites.
@@ -1529,6 +1532,8 @@ func _draw():
 			var facing=Vector2(pending.get("facing",[1,0])[0],pending.get("facing",[1,0])[1])
 			draw_line(p,p+facing*float(pending.get("reach",1))*CELL,Color("#f5db9f"),2)
 		if person.get("guard"):draw_arc(p,15,0,TAU,24,Color("#a0ddeb"),2)
+		var shield_hp:float=float(snapshot.get("twenty",{}).get("wards",{}).get(id,0))
+		if shield_hp>0:draw_arc(p+Vector2(0,6),19,0,TAU,24,Color("#91cde999"),1.5,true)
 		var beast_magic:Dictionary=person.get("beast_magic",{})
 		var monster_cast=beast_magic.get("cast")
 		if monster_cast!=null:
