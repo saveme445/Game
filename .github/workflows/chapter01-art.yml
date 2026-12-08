@@ -1,0 +1,37 @@
+name: Chapter 01 art foundation
+on:
+  push:
+    branches: ['dev/alpha13-party-art']
+    paths:
+      - 'art/chapter01/**'
+      - '.github/workflows/chapter01-art.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rough-motion:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node art/chapter01/animation/apex-sword-rough/test.cjs
+      - run: |
+          python - <<'PY'
+          import json, pathlib, hashlib, xml.etree.ElementTree as ET
+          root=pathlib.Path('art/chapter01')
+          ET.parse(root/'animation/apex-sword-rough/keyposes.svg')
+          m=json.loads((root/'manifest.json').read_text())
+          assert len(m['assets'])==10
+          missing=[]
+          for a in m['assets']:
+              p=root/a['path']
+              if not p.exists():missing.append(a['id']);continue
+              assert p.stat().st_size==a['size'] and hashlib.sha256(p.read_bytes()).hexdigest()==a['sha256'],a['id']
+          print('ORIGINAL_ARCHIVE_PENDING',missing) if missing else print('ORIGINAL_ARCHIVE_COMPLETE')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apex-sword-rough-source
+          path: art/chapter01/animation/apex-sword-rough/
