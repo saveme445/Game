@@ -264,7 +264,7 @@ func build_lobby():
 		observer_entries.add_child(button)
 	var survival_entries=HBoxContainer.new()
 	column.add_child(survival_entries)
-	for entry in [["raid_long","雙人逐點儀式"],["raid_chorus","十二人同步儀式"],["raid_solo","單人鍊成"],["open_survival","荒野求生・手動"],["open_survival_ai","荒野求生・AI"]]:
+	for entry in [["raid_long","雙人逐點儀式"],["raid_chorus","十二人同步儀式"],["raid_twenty","20人・蝕界古龍"],["raid_solo","單人鍊成"],["open_survival","荒野求生・手動"],["open_survival_ai","荒野求生・AI"]]:
 		var button=Button.new()
 		button.text=entry[1]
 		button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -1643,6 +1643,16 @@ func _draw():
 		text_at(Vector2(765,368),"同步大陣" if ritual.get("mode")=="chorus" else "逐點鍊成",16,Color("#e3cdfb"))
 		ritual_draw(ritual,Vector2(847,437),3.75,false)
 		text_at(Vector2(764,511),"%d / 12 節點" % ritual.get("completed",[]).size(),15,Color("#e3cdfb"))
+	if snapshot.has("twenty"):
+		var raid_data:Dictionary=snapshot["twenty"]
+		draw_rect(Rect2(190,9,565,61),Color("#171c29"))
+		text_at(Vector2(201,28),str(raid_data["name"])+" ｜ "+str(raid_data["phase_name"]),18,Color("#e8b6f1"))
+		bar(Vector2(201,35),540,float(raid_data["boss_hp"]),float(raid_data["boss_max"]),Color("#c36983"))
+		text_at(Vector2(201,59),"%d / %d HP ｜ 存活 %d/20 ｜ 撤離 %d" % [raid_data["boss_hp"],raid_data["boss_max"],raid_data["alive"],raid_data["escaped"]],15,Color("#f5d0cc"))
+		if raid_data.get("cast")!=null:
+			var cast_data:Dictionary=raid_data["cast"]
+			text_at(Vector2(764,344),str(cast_data["label"]),16,Color("#ffad75"))
+		if raid_data.get("exposed"):text_at(Vector2(764,197),"破甲窗口",16,Color("#d2b1fa"))
 	var spin=absi(int(snapshot.get("rotation",0)))
 	if spin>0:
 		text_at(Vector2(764,399),"本次重擊 %d°" % (spin*90),17,Color("#ffc57c"))
