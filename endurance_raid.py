@@ -129,7 +129,7 @@ def hit(w,s,attacker,victim,raw,origin,allow_cover=True):
     before=w.characters[victim].hp;sc.human_hit(w,s,attacker,victim,"normal",1,direct_damage=raw)
     return w.characters[victim].hp<before
 
-def escape(w,s,cid,danger,origin):
+def escape(w,s,cid,danger,origin,goal=None):
     p=s["positions"][cid];b=blocked(w,s,cid)
     if tuple(p) not in danger:return False
     # Local search of legal exit, not nearest arbitrary safe tile in the entire world.
@@ -139,7 +139,8 @@ def escape(w,s,cid,danger,origin):
         q,first=queue.popleft()
         if q not in danger and first:
             return sc.move(w,cid,first[0]-p[0],first[1]-p[1],sprint=True)
-        for dx,dy in grid.DIRS:
+        directions=grid.DIRS if goal is None else sorted(grid.DIRS,key=lambda delta:grid.distance((q[0]+delta[0],q[1]+delta[1]),goal))
+        for dx,dy in directions:
             n=(q[0]+dx,q[1]+dy)
             if n not in seen and grid.legal(n,b,sc.dimensions(s)):seen.add(n);queue.append((n,first or n))
     return False
@@ -328,7 +329,18 @@ def hero_ai(lab,cid,danger,z):
     if cid in r["participants"] and any(grid.distance(p,s["positions"][x])<=2 for x in threats):
         source=min(threats,key=lambda x:grid.distance(p,s["positions"][x]))
         if not protector(w,s,cid,s["positions"][source]):
-            danger_near=raid.disk(s,s["positions"][source],3);escape(w,s,cid,danger_near,s["positions"][source]);return
+            danger_near=raid.disk(s,s["positions"][source],3)
+            if d.get("world_raid"):
+                # Flee toward visible allies or the known rally point, not a fixed axis.
+                allies=[x for x in d["party"] if x not in r["participants"] and x in s["positions"] and w.characters[x].hp>0 and d["roles"].get(x) not in ("priest","bishop","archer","sniper") and visible(w,s,cid,s["positions"][x])]
+                rally=s["positions"][min(allies,key=lambda x:grid.distance(p,s["positions"][x]))] if allies else r["center"]
+                calls=d.setdefault("rescue_calls",{})
+                if cid not in calls or calls[cid]["until"]<=t:d["events"]["rescue_calls"]+=1
+                calls[cid]={"tile":p[:],"until":t+100}
+                # Run along an actual legal path toward help, even if the pursuer is close.
+                if grid.distance(p,rally)>3 and go(w,s,cid,rally,True):return
+                escape(w,s,cid,danger_near,s["positions"][source],rally);return
+            escape(w,s,cid,danger_near,s["positions"][source]);return
     if c.hp<.8*c.max_hp and d["supplies"].get(cid,0)>0:
         attempt=d["rest_until"].get(cid)
         if attempt is None:
@@ -346,6 +358,11 @@ def hero_ai(lab,cid,danger,z):
         q=r["nodes"][r["participants"].index(cid)]
         if p!=q:go(w,s,cid,q)
         return
+    if d.get("world_raid") and role in ("vanguard","lancer","scout","skirmisher","spellblade"):
+        calls=[row for other,row in d.get("rescue_calls",{}).items() if row["until"]>t and grid.distance(p,row["tile"])<=50]
+        if calls and not threats:
+            call=min(calls,key=lambda row:grid.distance(p,row["tile"]))
+            if grid.distance(p,call["tile"])>3:go(w,s,cid,call["tile"],True);return
     if cid in guards:
         if threats:
             target=min(threats,key=lambda x:grid.distance(p,s["positions"][x]))
