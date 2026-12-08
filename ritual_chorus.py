@@ -47,7 +47,7 @@ def start_group(w,s):
     ids=r["participants"]
     for i,cid in enumerate(ids):
         c=w.characters[cid]
-        if c.hp<=0 or s["positions"].get(cid)!=r["nodes"][i] or tuple(r["nodes"][i]) in sc.terrain(w) or sc.busy(s,cid) or cid in magic.init(s)["casting"] or not magic.knows(s,cid,"magic_circle") or c.mana<12 or c.stamina<10 or r["materials"][cid]<2:return False
+        if c.hp<=0 or s["positions"].get(cid)!=r["nodes"][i] or tuple(r["nodes"][i]) in sc.terrain(w) or sc.busy(s,cid) or cid in magic.init(s)["casting"] or not magic.knows(s,cid,"magic_circle") or __import__("beast_magic").active(s,cid,"silence") or c.mana<12 or c.stamina<10 or r["materials"][cid]<2:return False
     # All validations precede payment: no partial-start resource loss.
     for i,cid in enumerate(ids):
         c=w.characters[cid];c.mana-=12;c.stamina-=10;r["materials"][cid]-=2
@@ -64,7 +64,7 @@ def tick(w,s):
     if not group:
         if t>=r["release_until"]:r["released_cells"]=[]
         return True
-    if any(w.characters[cid].hp<=0 or w.characters[cid].hp<ch["hp"] or s["positions"].get(cid)!=ch["tile"] or tuple(ch["tile"]) in sc.terrain(w) or cid in magic.init(s)["casting"] for cid,ch in r["channels"].items()):
+    if any(w.characters[cid].hp<=0 or w.characters[cid].hp<ch["hp"] or s["positions"].get(cid)!=ch["tile"] or tuple(ch["tile"]) in sc.terrain(w) or cid in magic.init(s)["casting"] or __import__("beast_magic").active(s,cid,"silence") for cid,ch in r["channels"].items()):
         r["channels"].clear();r["completed"].clear();r["energy"].clear();r["group"]=None;r["failed_at"]=t
         s["raid"]["events"]["chorus_interrupted"]+=1
         return True
