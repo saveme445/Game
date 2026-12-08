@@ -79,6 +79,8 @@ def boss_plan(v,s):
             return lanes(combat=[{"action":"raid_ward"}]),"甲殼屏障"
         if sum(grid.distance(p,x["tile"])<=5 for x in targets)>=2 and ready("nova"):
             return lanes(combat=[{"action":"raid_nova","tile":list(p)}]),"近身震波"
+        if 9<=d<=24 and ready("pounce"):
+            return lanes(combat=[{"action":"raid_pounce","tile":list(q)}]),"躍擊封鎖退路"
         if 4<=d<=12 and ready("blast"):
             return lanes(combat=[{"action":"raid_blast","tile":list(q)}]),"預判區域爆裂"
         if 3<=d<=9 and raid["traps_left"] and ready("trap"):
@@ -95,6 +97,9 @@ def ritual_plan(lab,cid,v):
         return mixed.plan(lab,cid,v)
     if cid in r["channels"]:return lanes(),"維持儀式"
     if r["materials"][cid]<=0 or v["mana"]<4:return mixed.plan(lab,cid,v)
+    ally=next((x for x in v["people"] if x["id"]=="a" and x["hp"]>0),None)
+    if cid=="b" and ally and ally["hp"]<.65*ally["max_hp"] and grid.distance(p,ally["tile"])<=7 and v["mana"]>=8 and v["stage"].startswith("可行動") and v["tick"]>=s["raid"]["cooldowns"].get("ally_ward",0):
+        return lanes(spells=[{"action":"raid_support","target":"a"}]),"協力防護"
     # Each caster owns six spatial nodes. An ally may finish abandoned nodes.
     missing=[i for i in range(12) if i not in r["completed"] and not any(ch["slot"]==i for ch in r["channels"].values())]
     preferred=[i for i in missing if (i<6)==(cid=="b")]
@@ -111,6 +116,18 @@ def ritual_plan(lab,cid,v):
         if opts:return lanes([walk(v,p,min(opts,key=lambda x:grid.distance(x,q)),True)]),"迴避預告"
     if p==q:return lanes(spells=[{"action":"ritual_node","slot":slot}]),"建構第"+str(slot+1)+"節點"
     return lanes([walk(v,p,q)]),"移往儀式節點"
+
+def support(w,s,cid,target):
+    c=w.characters[cid];t=s["tick"];r=s["raid"]
+    if cid not in ("b","c") or target not in HEROES or c.hp<=0 or target not in s["positions"] or w.characters[target].hp<=0:return False
+    if sc.busy(s,cid) or cid in s["raid_ritual"]["channels"] or cid in magic.init(s)["casting"] or not magic.knows(s,cid,"ward"):return False
+    if t<r["cooldowns"].get("ally_ward",0) or grid.distance(s["positions"][cid],s["positions"][target])>7 or not bt.actor_visible(w,s,cid,s["positions"][target]):return False
+    if c.mana<8 or c.stamina<3:return False
+    c.mana-=8;c.stamina-=3;s["ready"][cid]=t+8
+    r["cooldowns"]["ally_ward"]=t+60
+    magic.init(s)["effects"].setdefault(target,{})["ward"]=t+30
+    r["events"]["ally_ward"]+=1
+    return True
 
 def channel(w,s,cid,slot):
     r=s["raid_ritual"];c=w.characters[cid];t=s["tick"]
@@ -173,16 +190,16 @@ def boss_action(lab,a):
         c.stamina-=10;magic.init(s)["effects"].setdefault(BOSS,{})["ward"]=t+35
         r["cooldowns"][kind]=t+100;s["ready"][BOSS]=t+6
     else:
-        spec={"claw":(3,3,10,24,5),"nova":(5,6,24,42,12),"blast":(3,8,35,34,10),"trap":(2,10,55,22,8)}.get(kind)
+        spec={"claw":(3,3,10,24,5),"nova":(5,6,24,42,12),"blast":(3,8,35,34,10),"trap":(2,10,55,22,8),"pounce":(3,5,35,38,12)}.get(kind)
         if not spec:return False
         radius,windup,cooldown,damage,cost=spec
         if c.stamina<cost or (kind=="trap" and r["traps_left"]<=0):return False
         p=tuple(a["tile"]);origin=s["positions"][BOSS]
-        if grid.distance(origin,p)>12 or not bt.actor_visible(w,s,BOSS,p):return False
+        if grid.distance(origin,p)>(24 if kind=="pounce" else 12) or not bt.actor_visible(w,s,BOSS,p):return False
         c.stamina-=cost;r["cooldowns"][kind]=t+cooldown
         if kind=="trap":r["traps_left"]-=1
         cells=disk(s,p,radius)-sc.terrain(w)
-        r["zones"].append({"kind":kind,"actor":BOSS,"cells":[list(q) for q in sorted(cells)],"due":t+windup,"until":t+windup+(60 if kind=="trap" else 1),"damage":damage})
+        r["zones"].append({"kind":kind,"actor":BOSS,"cells":[list(q) for q in sorted(cells)],"due":t+windup,"until":t+windup+(60 if kind=="trap" else 1),"damage":damage,"center":list(p)})
         s["ready"][BOSS]=t+windup+3
     r["events"][kind]+=1
     return True
@@ -196,6 +213,11 @@ def resolve_zones(w,s):
         if w.characters[z["actor"]].hp<=0 or t>=z["until"]:continue
         if t<z["due"]:keep.append(z);continue
         cells=set(map(tuple,z["cells"]));hit=False
+        if z["kind"]=="pounce":
+            blocked=sc.terrain(w)|{tuple(p) for cid,p in s["positions"].items() if cid!=z["actor"]}
+            dest=grid.near(z["center"],blocked,sc.dimensions(s))
+            if grid.distance(dest,z["center"])<=2:s["positions"][z["actor"]]=list(dest)
+            else:continue
         for target,p in list(s["positions"].items()):
             if target==z["actor"] or w.characters[target].hp<=0 or tuple(p) not in cells or s["dodge"].get(target,0)>t:continue
             sc.human_hit(w,s,z["actor"],target,"normal",1,direct_damage=z["damage"])
@@ -217,7 +239,7 @@ def step(lab):
         for lane in ("operation","magic","combat"):
             for a in plans[cid][lane]:
                 action=a["action"]
-                ok=(boss_action(lab,a) if cid==BOSS and action.startswith("raid_") else channel(w,s,cid,a["slot"]) if action=="ritual_node" else mixed.species_attack(w,s,cid,a) if action=="species_attack" else duel.dispatch(lab,cid,a))
+                ok=(boss_action(lab,a) if cid==BOSS and action.startswith("raid_") else support(w,s,cid,a["target"]) if action=="raid_support" else channel(w,s,cid,a["slot"]) if action=="ritual_node" else mixed.species_attack(w,s,cid,a) if action=="species_attack" else duel.dispatch(lab,cid,a))
                 (lab.duel["actions"] if ok else lab.duel["rejected"])[cid][action]+=1
     sc.tick(w,None);__import__("duel_field").tick(w,s);__import__("special_commitment").tick(w,s)
     resolve_zones(w,s);resolve_ritual(w,s)
