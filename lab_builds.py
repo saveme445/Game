@@ -3,7 +3,7 @@ import equipment_model as gear
 EDITABLE=("STR","END","CON","AGI","DEX","BAL","REF","SPD","VIS","PER","HEA","MANA_SEN","FOC","MANA_CAP","MANA_OUT","MANA_CTL","MANA_REC")
 PRESETS={
  "scout":{"STR":45,"END":65,"CON":45,"AGI":95,"DEX":85,"BAL":80,"REF":90,"SPD":90,"VIS":95,"PER":100,"HEA":85,"MANA_SEN":90,"FOC":70,"MANA_CAP":65,"MANA_OUT":35,"MANA_CTL":80},
- "vanguard":{"STR":85,"END":85,"CON":80,"DEX":45,"AGI":40,"SPD":40,"FOC":35,"MANA_CAP":35,"MANA_OUT":30,"MANA_CTL":35},
+ "vanguard":{"STR":90,"END":90,"CON":95,"DEX":40,"AGI":15,"SPD":20,"REF":35,"BAL":75,"FOC":35,"MANA_CAP":35,"MANA_OUT":30,"MANA_CTL":35},
  "skirmisher":{"STR":50,"END":65,"CON":45,"DEX":85,"AGI":85,"SPD":85,"FOC":50,"MANA_CAP":45,"MANA_OUT":45,"MANA_CTL":50},
  "arcanist":{"STR":30,"END":40,"CON":35,"DEX":45,"AGI":55,"SPD":55,"FOC":90,"MANA_CAP":100,"MANA_OUT":90,"MANA_CTL":90},
  "lancer":{"STR":65,"END":75,"CON":55,"DEX":75,"AGI":85,"SPD":95,"VIS":65,"FOC":45,"MANA_CAP":30,"MANA_OUT":30,"MANA_CTL":35},
@@ -15,7 +15,7 @@ KITS={"unarmed":"徒手","short_sword":"短劍","spear":"長槍","greatsword":"�
 TALENTS={"none":"不配置","footwork":"步法：移動負重附加間隔減1","economy":"節制：物理出招體力成本約減15%","concentration":"專注：魔法專注容量+8"}
 def apply(c,values):
     if not isinstance(values,dict) or not values or not set(values)<=set(EDITABLE):return False
-    if any(type(x) not in (int,float) or not 10<=x<=100 or int(x)!=x for x in values.values()):return False
+    if any(type(x) not in (int,float) or not 0<=x<=100 or int(x)!=x for x in values.values()):return False
     c.attributes.update({k:int(v) for k,v in values.items()})
     c.stamina=c.max_stamina;c.mana=c.attributes["MANA_CAP"]
     __import__("combat_stats").enable(c)
