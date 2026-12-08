@@ -153,7 +153,7 @@ def ritual(w,s):
     old=set(r["channels"]);active={}
     for i,cid in enumerate(r["participants"]):
         c=w.characters[cid]
-        if c.hp<=0 or s["positions"].get(cid)!=r["nodes"][i] or t<s["stagger"].get(cid,0) or bm.active(s,cid,"silence") or cid in magic.init(s)["casting"] or c.stamina<1:continue
+        if c.hp<=0 or s["positions"].get(cid)!=r["nodes"][i] or t<s["stagger"].get(cid,0) or bm.active(s,cid,"silence") or cid in magic.init(s)["casting"] or c.stamina<1 or cid in d["rest_until"]:continue
         if not pay(w,s,cid):continue
         active[cid]={"actor":cid,"slot":i,"tile":r["nodes"][i],"start":t-r["node_work"][i],"due":t-r["node_work"][i]+NODE_WORK,"hp":c.hp}
         r["node_work"][i]=min(NODE_WORK,r["node_work"][i]+1)
@@ -164,18 +164,17 @@ def ritual(w,s):
     r["channels"]=active
     full=len(active)==12 and len(r["completed"])==12
     if not full:
+        r["focus"]=None
         if r["group"] is not None:d["events"]["core_pauses"]+=1
         r["group"]=None;r["paused"]=r["work"]>0
         return
     if r["group"] is None:d["events"]["core_starts"]+=1
-    r["paused"]=False;r["work"]+=1;r["group"]={"start":t-r["work"],"anchors_due":t-r["work"],"due":t+(WORK-r["work"])}
+    r["paused"]=False;r["work"]=min(WORK,r["work"]+1);r["group"]={"start":t-r["work"],"anchors_due":t-r["work"],"due":t+(WORK-r["work"])}
     for ch in active.values():ch["phase"]="core"
     # Every 5 seconds of active casting consumes additional personal mana.
-    if r["work"]%50==0:
-        for cid in active:
-            c=w.characters[cid]
-            if c.mana>=1:c.mana-=1
-            else:r["work"]-=1;r["group"]=None;r["paused"]=True;return
+    if r["work"]%200==0 and r["focus"] is None:
+        if any(w.characters[cid].mana<1 for cid in active):r["work"]-=1;r["group"]=None;r["paused"]=True;return
+        for cid in active:w.characters[cid].mana-=1
     if r["work"]<WORK:return
     boss=s["positions"].get(e.BOSS)
     if not boss or grid.distance(boss,CENTER)>42 or sum(visible(w,s,cid,boss) for cid in active)<2:
@@ -246,6 +245,7 @@ def hero_ai(lab,cid,danger,z):
     if r["focus"] and grid.distance(p,r["focus"])<=8 and cid not in r["participants"]:
         escape(w,s,cid,raid.disk(s,r["focus"],8),r["focus"]);return
     if z and tuple(p) in danger:
+        d["rest_until"].pop(cid,None)
         # Shield knights try to physically interpose during localized attacks.
         if cid in GUARDS and z["kind"]!="cataclysm":
             threatened=[x for x in r["participants"] if x in s["positions"] and tuple(s["positions"][x]) in danger and grid.distance(p,s["positions"][x])<=6]
@@ -266,6 +266,7 @@ def hero_ai(lab,cid,danger,z):
         if t>=attempt["due"]:
             d["supplies"][cid]-=1;c.hp=min(c.max_hp,c.hp+round(c.max_hp*.35));d["rest_until"].pop(cid,None);d["events"]["medical_kits"]+=1
         return
+    d["rest_until"].pop(cid,None)
     if cid in r["participants"] and not r["finished"]:
         q=r["nodes"][r["participants"].index(cid)]
         if p!=q:go(w,s,cid,q)
