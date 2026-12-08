@@ -253,13 +253,21 @@ func build_lobby():
 		ai_pickers[key]=picker;ai_options[key]=ids;ai_row.add_child(picker)
 	var observer_entries=HBoxContainer.new()
 	column.add_child(observer_entries)
-	for entry in [["observe","AI 示範"],["observe_rival","AI 決鬥"],["large","大型場"],["observe_large","大型 AI"],["pvp","AI PvP"],["pvp_large","遠距 PvP"],["observe_huge","超大型 AI"],["pvp_huge","超大型 PvP"],["mixed_huge","3隊＋10獸"],["raid_boss","3V1・裂域獸王（舊基準）"],["raid_long","長儀式・巨獸"],["open_survival","荒野求生・手動"],["open_survival_ai","荒野求生・AI"]]:
+	for entry in [["observe","AI 示範"],["observe_rival","AI 決鬥"],["large","大型場"],["observe_large","大型 AI"],["pvp","AI PvP"],["pvp_large","遠距 PvP"],["observe_huge","超大型 AI"],["pvp_huge","超大型 PvP"],["mixed_huge","3隊＋10獸"],["raid_boss","3V1・裂域獸王（舊基準）"]]:
 		var button=Button.new()
 		button.text=entry[1]
 		button.add_theme_font_size_override("font_size",18)
 		button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 		button.pressed.connect(enter_arena.bind(entry[0]))
 		observer_entries.add_child(button)
+	var survival_entries=HBoxContainer.new()
+	column.add_child(survival_entries)
+	for entry in [["raid_long","長儀式・巨獸"],["open_survival","荒野求生・手動"],["open_survival_ai","荒野求生・AI"]]:
+		var button=Button.new()
+		button.text=entry[1]
+		button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		button.pressed.connect(enter_arena.bind(entry[0]))
+		survival_entries.add_child(button)
 	lobby_panel.hide()
 
 func build_chapter_panel():
@@ -922,6 +930,8 @@ func _unhandled_key_input(event):
 		send_command({"action":"turn","amount":turns[code]});last_spin_at=clock;return
 	if aims.has(code):
 		send_command({"action":"aim","direction":aims[code]});return
+	if code==KEY_R and snapshot.has("survival"):
+		send_command({"action":"camp_rest"});return
 	if code==KEY_C:
 		send_command({"action":"auto_face"});return
 	if code==KEY_P:
@@ -1587,6 +1597,15 @@ func _draw():
 		text_at(Vector2(34,605),str(snapshot.get("observer_note",""))+"｜移動 "+str(snapshot.get("observer_moves",0))+"／拉距 "+str(snapshot.get("observer_retreats",0))+"／施法 "+str(snapshot.get("observer_casts",0)),16,Color("#efd39b"))
 		text_at(Vector2(34,628),"F8 切換個人視角   F11 暫停   F5 返回" if snapshot.get("observer")=="duel" else "F11 暫停／繼續     F12 接管主角     F5 返回",18)
 		if snapshot.get("observer_paused",false):text_at(Vector2(304,115),"觀察已暫停",24,Color("#efd39b"))
+	if snapshot.has("survival"):
+		var survival:Dictionary=snapshot["survival"]
+		var home:Vector2=tile(survival["home"])
+		if in_view(home):
+			draw_circle(home,13,Color("#98be8e"))
+			text_at(home+Vector2(-15,-18),"營地",16,Color("#c8edb8"))
+		draw_rect(Rect2(24,586,918,50),Color("#18232b"))
+		text_at(Vector2(34,605),str(snapshot.get("observer_note",""))+"｜口糧 "+str(survival["rations"])+"｜飢餓 "+str(survival.get("hunger",0)),16,Color("#efd39b"))
+		text_at(Vector2(34,628),"R 營地休整（10秒／1份口糧）｜WASD 移動｜F9 魔法｜F5 返回",16)
 	if snapshot.has("replay_info"):
 		var r:Dictionary=snapshot["replay_info"]
 		draw_rect(Rect2(24,586,918,50),Color("#18232b"))
