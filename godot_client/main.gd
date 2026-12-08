@@ -253,7 +253,7 @@ func build_lobby():
 		ai_pickers[key]=picker;ai_options[key]=ids;ai_row.add_child(picker)
 	var observer_entries=HBoxContainer.new()
 	column.add_child(observer_entries)
-	for entry in [["observe","AI 示範"],["observe_rival","AI 決鬥"],["large","大型場"],["observe_large","大型 AI"],["pvp","AI PvP"],["pvp_large","遠距 PvP"],["observe_huge","超大型 AI"],["pvp_huge","超大型 PvP"],["mixed_huge","3隊＋10獸"]]:
+	for entry in [["observe","AI 示範"],["observe_rival","AI 決鬥"],["large","大型場"],["observe_large","大型 AI"],["pvp","AI PvP"],["pvp_large","遠距 PvP"],["observe_huge","超大型 AI"],["pvp_huge","超大型 PvP"],["mixed_huge","3隊＋10獸"],["raid_boss","3V1・裂域獸王"]]:
 		var button=Button.new()
 		button.text=entry[1]
 		button.add_theme_font_size_override("font_size",18)
@@ -593,7 +593,7 @@ func build_character():
 			label.text=str(names.get(key,key))+" "+key
 			line.add_child(label)
 			var spin=SpinBox.new()
-			spin.min_value=10
+			spin.min_value=0
 			spin.max_value=100
 			spin.step=1
 			spin.value=setup["attributes"][key]
@@ -1326,6 +1326,22 @@ func _draw():
 			if not in_view(tile(p)):continue
 			draw_rect(Rect2(tile(p)-Vector2(11,11),Vector2(22,22)),Color("#c34b3b55"))
 			draw_rect(Rect2(tile(p)-Vector2(11,11),Vector2(22,22)),Color("#f7a071"),false,1.5)
+	var ritual:Dictionary=snapshot.get("raid_ritual",{})
+	if not ritual.is_empty():
+		var nodes:Array=ritual.get("nodes",[])
+		for i in range(nodes.size()):
+			var p:Vector2=tile(nodes[i])
+			var q:Vector2=tile(nodes[(i+1)%nodes.size()])
+			var done:bool=i in ritual.get("completed",[])
+			var col:Color=Color("#c9a4ff") if done else Color("#765d8a66")
+			draw_line(p,q,col,2.0)
+			if in_view(p):
+				draw_arc(p,10,0,TAU,24,col,2.5)
+				draw_circle(p,4,col)
+		var center:Vector2=tile(ritual["center"])
+		if in_view(center):draw_arc(center,14,0,TAU,32,Color("#e5d3ff"),2.0)
+		for cell in ritual.get("released_cells",[]):
+			if in_view(tile(cell)):draw_rect(Rect2(tile(cell)-Vector2(11,11),Vector2(22,22)),Color("#bb88ff55"))
 	# Ground layer: cast circles and authoritative predicted attack cells before sprites.
 	for preview in snapshot.get("attack_preview",[]):
 		var is_player:bool=preview["actor"]==snapshot["actor"]
