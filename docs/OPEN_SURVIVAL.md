@@ -1,0 +1,10 @@
+# dev.37 wilderness survival candidate — 2026-12-08
+
+- New modes: open_survival (manual), open_survival_ai (observer), raid_long (5,000 HP boss). Old laboratory modes remain as comparison fixtures.
+- Monster HP floor 1,000, relative to ordinary human HP 100; species profile scales above that floor. Not dynamic player-level scaling.
+- Wilderness uses the existing sparse 2,500 × 2,000 tile map; six individually placed territorial actors, seed-dependent starting offsets, observed threats, finite pursuit radius and last-sighting memory. No automatic victory/reset at disengagement. Manual movement and AI retreat use existing movement validation. No complete streaming/persistent open world or ecosystem yet.
+- Survival camp: three finite rations, ten seconds per rest, paid on start, interrupted by movement/damage/threat, partial recovery. Hunger grows during travel; stamina recovery slower than arena. These additions follow the first tested revision and need their own regression.
+- Long-magic modes: ordinary spells 3× casting time, area fusion 5× construction time, charged/overcharge ember/frost 3×/8× normal duration and 2×/4× mana. Charge multiplier bounded by caster output/control. No indefinite charging or free effect growth; the current implementation pays at start and uses a combined duration rather than independent per-tick energy integration. Canonical knowledge/luck/curse design unchanged.
+- Long ritual: 12 nodes, 4 seconds per node, finalization 15 seconds; two casters can work in parallel, theoretical controlled minimum 39 seconds excluding travel. Material and mana deducted at start; actual damage derived from stored node contributions. Friendly fire persists.
+- First revision 27aa58eb: 305 tests passed. Controlled fire arrow 2.7s/9 mana/7 damage, 8.1s/18/14, 21.6s/36/30. Controlled ritual 39s, 5000→4654 HP. Scout retreat 45 ticks, 39 tiles, 100 HP, same world state. Controlled repositioning is not autonomous combat. Evidence run 47959686502.
+- No Windows packaging or new release in this candidate. User shared conversation could not be retrieved; do not infer unseen requirements.
