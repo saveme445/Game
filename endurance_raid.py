@@ -350,14 +350,14 @@ def hero_ai(lab,cid,danger,z):
             d["supplies"][cid]-=1;c.hp=min(c.max_hp,c.hp+round(c.max_hp*.35));d["rest_until"].pop(cid,None);d["events"]["medical_kits"]+=1
         return
     d["rest_until"].pop(cid,None)
-    if role in ("priest","bishop") or (role is None and cid=="medic"):medic_ai(lab,cid);return
-    if role in ("archer","sniper") or (role is None and cid=="ranger1"):
-        target=min(threats,key=lambda x:grid.distance(p,s["positions"][x])) if threats else e.BOSS
-        attack_target(w,s,cid,target,True);return
     if cid in r["participants"] and not r["finished"]:
         q=r["nodes"][r["participants"].index(cid)]
         if p!=q:go(w,s,cid,q)
         return
+    if role in ("priest","bishop") or (role is None and cid=="medic"):medic_ai(lab,cid);return
+    if role in ("archer","sniper") or (role is None and cid=="ranger1"):
+        target=min(threats,key=lambda x:grid.distance(p,s["positions"][x])) if threats else e.BOSS
+        attack_target(w,s,cid,target,True);return
     if d.get("world_raid") and role in ("vanguard","lancer","scout","skirmisher","spellblade"):
         calls=[row for other,row in d.get("rescue_calls",{}).items() if row["until"]>t and grid.distance(p,row["tile"])<=50]
         if calls and not threats:
