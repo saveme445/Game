@@ -63,6 +63,9 @@ class Lab:
         s["hostile"]={}
         if lobby:carry.setup(self.w,s,self.actor)
     def enter(self,scenario):
+        if scenario=="ritual_challenge":
+            if not self.enter("raid_world_shield"):return False
+            __import__("ritual_challenge").configure(self);return True
         if scenario in ("open_survival","open_survival_ai","open_survival_species","open_survival_species_ai"):
             role=self.combat_role;attrs=dict(self.custom_attributes)
             if not self.enter("pvp_huge"):return False
@@ -243,6 +246,7 @@ class Lab:
             self._tactical_catalog_key=None;return True
         if v=="observer_pause" and self.observer!="off":
             self.observer_paused=not self.observer_paused;return True
+        if v=="observer_takeover" and s.get("twenty",{}).get("challenge"):return False
         if v=="observer_takeover" and s.get("twenty",{}).get("world_raid"):
             d=s["twenty"]
             if d.get("manual_actor"):
@@ -335,7 +339,8 @@ class Lab:
             s=sc.state(self.w)
             if self.duel:
                 import pvp_duel
-                if s.get("twenty",{}).get("endurance"):__import__("endurance_raid").step(self)
+                if s.get("twenty",{}).get("challenge"):__import__("ritual_challenge").step(self)
+                elif s.get("twenty",{}).get("endurance"):__import__("endurance_raid").step(self)
                 elif s.get("twenty"):__import__("eclipse_raid").step(self)
                 elif s.get("survival"):__import__("open_survival").step(self)
                 elif s.get("raid"):__import__("raid_arena").step(self)
@@ -430,6 +435,7 @@ class Lab:
             result["twenty"]=eclipse_raid.view(w,s);result["attack_preview"]+=eclipse_raid.previews(s)
         if s.get("twenty",{}).get("endurance"):
             result["endurance"]=__import__("endurance_raid").view(w,s)
+            if s["twenty"].get("challenge"):result["challenge"]=__import__("ritual_challenge").view(w,s)
         if s.get("beast_magic_enabled"):
             import beast_magic
             result["attack_preview"]+=beast_magic.previews(s)
