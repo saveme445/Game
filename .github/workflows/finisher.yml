@@ -1,0 +1,71 @@
+name: Finisher trial verification
+on:
+  push:
+    branches: ['dev/alpha12-apex-finisher']
+    paths: ['.github/workflows/finisher.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mechanics:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest -v test_apex_finisher
+      - run: python -m unittest -v
+  godot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          python prepare_fonts.py
+          curl -fL --retry 2 https://github.com/godotengine/godot/releases/download/4.4.1-stable/Godot_v4.4.1-stable_linux.x86_64.zip -o /tmp/godot.zip
+          unzip -q /tmp/godot.zip -d /tmp/godot
+          chmod +x /tmp/godot/Godot_v4.4.1-stable_linux.x86_64
+          /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --headless --path godot_client --editor --import --quit 2>&1 | tee import.log
+          ! grep -E 'Parse Error|Failed to load script' import.log
+      - run: |
+          python - <<'PY'
+          from godot_bridge import Lab
+          from combat_replay import Recorder
+          import spatial_combat as sc
+          from pathlib import Path
+          l=Lab(lobby=True,seed=42);assert l.enter("apex_finisher");s=sc.state(l.w)
+          l.command({"action":"start"})
+          with Recorder(Path("finisher-evidence/replay.gz"),Path("VERSION").read_text().strip(),{"mode":"apex_finisher","input":"automated smoke"}) as r:
+              r.add(l.snapshot(render=True))
+              for i in range(120):
+                  if i==2:l.command({"action":"finisher","skill":"crescent"})
+                  if i==33:l.command({"action":"finisher","skill":"decoy"})
+                  if i==66:l.command({"action":"finisher","skill":"barrier"})
+                  l.step()
+                  if i%3==0:r.add(l.snapshot(render=True))
+          print("FINISHER_CAPTURE_OK",s["tick"],s["twenty"]["apex"]["finisher"]["events"])
+          PY
+          xvfb-run -a python launch_godot_lab.py --godot /tmp/godot/Godot_v4.4.1-stable_linux.x86_64 --logs finisher-evidence/render --replay-file finisher-evidence/replay.gz --replay-render
+          ! grep -R -E 'SCRIPT ERROR|Parse Error' finisher-evidence/render --include=godot.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: finisher-visual
+          path: finisher-evidence/
+  windows:
+    needs: [mechanics,godot]
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - shell: pwsh
+        run: ./packaging/build_combat_lab.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: finisher-windows
+          path: release/
