@@ -264,7 +264,7 @@ func build_lobby():
 		observer_entries.add_child(button)
 	var survival_entries=HBoxContainer.new()
 	column.add_child(survival_entries)
-	for entry in [["raid_long","雙人逐點儀式"],["raid_chorus","十二人同步儀式"],["raid_twenty","20人・蝕界古龍"],["raid_breakthrough","20人・預備破界儀式"],["raid_endurance","20人・耐久討伐"],["raid_solo","單人鍊成"],["open_survival","荒野求生・手動"],["open_survival_ai","荒野求生・AI"]]:
+	for entry in [["raid_long","雙人逐點儀式"],["raid_chorus","十二人同步儀式"],["raid_twenty","20人・蝕界古龍"],["raid_breakthrough","20人・預備破界儀式"],["raid_endurance","20人・耐久討伐"],["raid_world_mixed","世界・混合"],["raid_world_shield","世界・重盾"],["raid_world_ranged","世界・遠程"],["raid_world_mobile","世界・機動"],["raid_solo","單人鍊成"],["open_survival","荒野求生・手動"],["open_survival_ai","荒野求生・AI"]]:
 		var button=Button.new()
 		button.text=entry[1]
 		button.size_flags_horizontal=Control.SIZE_EXPAND_FILL
@@ -1383,7 +1383,8 @@ func draw_combat_label(p:Vector2,message:String,col:Color,offset:float):
 	draw_rect(rect,Color("#132129dd"))
 	text_at(Vector2(x,y),message,17,col)
 func endurance_point(p:Array)->Vector2:
-	return Vector2(58,88)+Vector2(float(p[0])+.5,float(p[1])+.5)*6.75
+	var field:Array=snapshot.get("endurance",{}).get("field",[0,0,96,64])
+	return Vector2(58,88)+Vector2(float(p[0]-field[0])+.5,float(p[1]-field[1])+.5)*6.75
 
 func draw_endurance():
 	var data:Dictionary=snapshot["endurance"]
@@ -1396,7 +1397,7 @@ func draw_endurance():
 	for y in range(0,65,8):
 		draw_line(Vector2(58,88+y*6.75),Vector2(706,88+y*6.75),Color("#83968933"),1)
 	for cell in snapshot.get("terrain",[]):
-		draw_rect(Rect2(endurance_point(cell)-Vector2(3.375,3.375),Vector2(6.75,6.75)),Color("#9b9d90"))
+		if rect.has_point(endurance_point(cell)):draw_rect(Rect2(endurance_point(cell)-Vector2(3.375,3.375),Vector2(6.75,6.75)),Color("#9b9d90"))
 	for shelter in data.get("shelters",[]):
 		var p:Vector2=endurance_point(shelter)
 		var poly=PackedVector2Array([p+Vector2(0,-27),p+Vector2(27,0),p+Vector2(0,27),p+Vector2(-27,0)])
@@ -1425,6 +1426,7 @@ func draw_endurance():
 	for person in snapshot.get("people",[]):
 		var cid:String=str(person["id"])
 		var p:Vector2=endurance_point(person["tile"])
+		if not rect.has_point(p):continue
 		var is_boss:bool=cid=="beast1"
 		var color=Color("#d6a0f0") if cid in ritual["participants"] else Color("#acd9ee") if shield_rows.has(cid) else Color("#f1ce91")
 		if person.get("hostile",false):color=Color("#eb9b83")
@@ -1441,7 +1443,7 @@ func draw_endurance():
 		demo_drawn_actors+=1
 	draw_rect(rect,Color("#9dbaa0"),false,1)
 	draw_rect(Rect2(718,88,224,432),Color("#1b2831"))
-	text_at(Vector2(730,114),"全戰場觀察 96×64",18,Color("#efd39b"))
+	text_at(Vector2(730,114),"世界討伐 "+str(data.get("roster","")) if data.get("world_raid") else "全戰場觀察 96×64",18,Color("#efd39b"))
 	var seconds:int=int(data["seconds"])
 	text_at(Vector2(730,141),"%02d:%02d ｜存活 %d/20" % [seconds/60,seconds%60,raid_data["alive"]],17)
 	text_at(Vector2(730,169),str(raid_data["phase_name"]),18,Color("#e6b0ef"))
@@ -1462,7 +1464,21 @@ func draw_endurance():
 	text_at(Vector2(730,503),"剩餘醫療包 %d" % data["supplies"],14)
 	draw_rect(Rect2(24,534,918,84),Color("#18232b"))
 	text_at(Vector2(34,557),"紫：術士　藍：重盾騎士　金：其他隊員　紅：魔獸",16)
-	text_at(Vector2(34,581),"觀察視角：完整戰場（不影響角色感知）｜F11 暫停｜F5 返回",16)
+	text_at(Vector2(34,581),"觀察視角：戰術區域＋完整世界總覽（不影響角色感知）",16)
+	if data.get("world_raid"):
+		var maprect=Rect2(786,532,100,80)
+		draw_rect(maprect,Color("#31443a"))
+		for cell in snapshot.get("terrain",[]):
+			var q=maprect.position+Vector2(float(cell[0])/2500.0,float(cell[1])/2000.0)*maprect.size
+			draw_circle(q,0.65,Color("#758678"))
+		var field:Array=data["field"]
+		draw_rect(Rect2(maprect.position+Vector2(float(field[0])/2500.0,float(field[1])/2000.0)*maprect.size,Vector2(float(field[2])/2500.0,float(field[3])/2000.0)*maprect.size),Color("#e6bd83"),false,1.5)
+		for person in snapshot.get("people",[]):
+			var pos:Array=person["tile"]
+			draw_circle(maprect.position+Vector2(float(pos[0])/2500.0,float(pos[1])/2000.0)*maprect.size,1.4,Color("#ef9e93") if person.get("hostile") else Color("#b9dcf0"))
+		text_at(Vector2(890,553),"全世界",11,Color("#efd39b"))
+		text_at(Vector2(890,568),"2500",11)
+		text_at(Vector2(890,582),"×2000",11)
 	text_at(Vector2(34,605),str(snapshot.get("observer_note","")),15,Color("#efd39b"))
 
 func _draw():
