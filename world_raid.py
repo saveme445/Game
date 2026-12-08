@@ -40,6 +40,7 @@ def configure(lab,roster="mixed"):
         builds.kit(w,s,cid,kit)
         magic.init(s)["known"][cid]=[] if role not in ("spellblade","priest","bishop") else [k for k in magic.SPELLS if k not in ("ward","counter_shell")]
         if role=="vanguard":d["shield"][cid]={"durability":1800,"max":1800,"until":0,"facing":[1,0]}
+    s["sniper_actors"]=[cid for cid,role in d["roles"].items() if role=="sniper"];s["scout_actors"]=[cid for cid,role in d["roles"].items() if role=="scout"]
     d["guards"]=list(d["shield"]);d["preparation"]["physical_shields"]=len(d["shield"]);d["preparation"]["shield_durability"]=1800*len(d["shield"])
     # Existing ritual arcanists remain the shared comparison baseline.
     w.sync();sc.ensure(w);return lab
@@ -51,8 +52,8 @@ def full_zone(w,s,z,p):
 def global_preview(w,s,origin):
     # Only display tiles in tactical viewport. Actual damage checks full 80-tile disk.
     x,y,width,height=s["twenty"]["field"]
-    z={"kind":"cataclysm","origin":origin}
-    return {(i,j) for i in range(x,x+width) for j in range(y,y+height) if full_zone(w,s,z,(i,j))}
+    blocked=sc.terrain(w);shelters=s["twenty"]["shelters"]
+    return {(i,j) for i in range(x,x+width) for j in range(y,y+height) if hypot(i-origin[0],j-origin[1])<=RANGE and (i,j) not in blocked and not any(grid.distance((i,j),q)<=4 for q in shelters)}
 def damage(z,p):
     import damage_falloff as f
     kind=z["kind"]
