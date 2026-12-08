@@ -134,7 +134,7 @@ def ray_cells(w,s,cid,reach):
         if not sc.legal(p,blocked,sc.dimensions(s)) or fusion.active(s,p,"mist"):break
         cells.append(p)
     return cells
-def resolve_ray(w,s,cid,spell):
+def resolve_ray(w,s,cid,spell,scale=1):
     import spatial_combat as sc
     import combat_core
     spec=SPELLS[spell];t=s["tick"];x,y=s["positions"][cid];dx,dy=s["facing"].get(cid,[1,0])
@@ -148,7 +148,7 @@ def resolve_ray(w,s,cid,spell):
         if target:break
     if target is None:return False
     base=v["damage"] if spell=="ember" else v["metrics"]["damage"]
-    power=max(1,round(base*(.5+w.characters[cid].effective("MANA_OUT")/100)))
+    power=max(1,round(base*(.5+w.characters[cid].effective("MANA_OUT")/100)*scale))
     if target=="beast":
         damage=combat_core.beast_damage(w,h,cid,power,kind="magic_strike")
         sc.flash(s,"beast",f"-{damage}")
@@ -161,7 +161,7 @@ def resolve_ray(w,s,cid,spell):
         sc.human_hit(w,s,cid,target,"normal",1,direct_damage=power)
     if spell=="frost" and "phase_change" in v["used"]:s["move_ready"][target]=max(s["move_ready"].get(target,0),t+v["metrics"]["slow"])
     return True
-def resolve_one(w,s,cid,spell):
+def resolve_one(w,s,cid,spell,scale=1):
     m=init(s);t=s["tick"];c=w.characters[cid];e=m["effects"].setdefault(cid,{})
     hit=True
     v=variant(s,cid,spell)
@@ -193,7 +193,7 @@ def resolve_one(w,s,cid,spell):
                     target=min(choices,key=lambda other:(sc.distance(s["positions"][cid],s["positions"][other]),other))
                     m["casting"][target]["due"]+=values["delay"];hit=True
     elif spell in ("ember","frost"):
-        hit=resolve_ray(w,s,cid,spell)
+        hit=resolve_ray(w,s,cid,spell,scale)
         if not hit:m["notice"][cid]=SPELLS[spell]["name"]+"落空"
     elif spell=="mend":
         # Repair without sensing is less precise; no free full healing.
@@ -252,13 +252,14 @@ def tick(w,s):
             for spell in spells:
                 if c.hp<=0 or cid not in s["positions"]:break
                 release_cells=presentation.spell_cells(w,s,cid,spell) if s.get("lab_training") else []
-                outcomes.append(resolve_one(w,s,cid,spell))
+                outcomes.append(resolve_one(w,s,cid,spell,cast.get("charge_scale",1)))
                 presentation.emit(s,"magic",cid,spell=spell,origin=list(s["positions"][cid]),facing=s["facing"].get(cid,[1,0]),ok=outcomes[-1],cells=release_cells)
             if "linked" in cast:
                 m["notice"][cid]="雙輸出結算 "+str(sum(outcomes))+"/"+str(len(spells))
         q=m["queue"].get(cid,[])
         if cid in m["casting"] or not q:continue
-        spell=q[0];spec=SPELLS[spell]
+        spell=q[0];spec=dict(SPELLS[spell])
+        if s.get("long_magic"):spec["ticks"]*=3
         if not knows(s,cid,spell):q.pop(0);m["notice"][cid]="缺少必要術式知識";continue
         if spec["focus"]+physical_focus(s,cid)>effective_capacity(w,s,cid) or (spec["hands"] and physical_focus(s,cid)>0):continue
         mana=cost(s,cid,spell)
