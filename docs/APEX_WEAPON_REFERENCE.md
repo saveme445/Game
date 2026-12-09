@@ -1,0 +1,7 @@
+# Apex original weapon geometry — reference audit R03
+Source: v0.6 concept SHA-256 7608506761dd49d71252f4926c237c3e02e83b802fc9d0074ed633f1dd48ff9b. Source-sword.png is an exact crop of the original. Manual pixel annotations, not measured physical dimensions.
+Front coordinates in 386 x 264 crop: pommel top (59.5,3.5), tip (60,259), guard tips (8,96),(112,97), guard center (60,83), blade root (44,112),(76,112), grip (59,26),(59,74).
+Side coordinates: pommel top (135,13), tip (135,259), guard (125,83),(145,83), blade root (130,114),(140,114).
+Candidate-02 front: pommel top (1438,106), tip (1440,949), guard tips (1347,312),(1531,312), guard center (1439,288), blade root (1410,385),(1468,385), grip (1438,165),(1438,250).
+Normalize by pommel-to-tip distance. Original / candidate: guard width 40.71% / 21.83%; guard center from pommel 31.12% / 21.59%; grip length 18.79% / 10.08%; blade root width 12.52% / 6.88%. Relative errors approx -46.38%, -30.62%, -46.33%, -45.07%. This corrects earlier visual impression of wider candidate guard: normalized width is narrower.
+Original weapon front and side outline traced as local coordinate guide. No new complete turnaround, no 95% design acceptance, no change to v17 3D. Full human orthographic source unavailable; side geometry inferred and must be reviewed. Do not show an unaccepted candidate as final. Image-generation previews are directly visible and cannot be reliably withheld pending review in this environment.
