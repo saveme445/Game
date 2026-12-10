@@ -1,0 +1,31 @@
+{
+  "sourceBlob": "e3f1ec0139b3e9b971f74ab6903172a4b32bdb52",
+  "source": "CMU 02_07 via 2010 MotionBuilder-friendly BVH conversion",
+  "sourceRows": 2252,
+  "capturedRows": 2251,
+  "syntheticTPoseRowsExcluded": 1,
+  "channelCount": 96,
+  "skeletonNodesIncludingEndSites": 38,
+  "frameTime": 0.0083333,
+  "captureDurationSeconds": 18.749925,
+  "maxBoneLengthResidualSourceUnits": 4.440892098500626e-15,
+  "window": {
+    "sourceRows": [
+      1769,
+      1961
+    ],
+    "count": 193,
+    "startSeconds": 14.7249411,
+    "endSeconds": 16.3249347,
+    "selection": "96 frames each side of largest central-difference right wrist speed among indices 120..2130; exploratory, not a certified single-handed strike",
+    "minHandSeparationSourceUnits": 1.425433175494382,
+    "maxHandSeparationSourceUnits": 4.784378723167722,
+    "meanHandSeparationSourceUnits": 3.468225027302989,
+    "peakRightWristSpeedSourceUnitsPerSecond": 43.6550008145305,
+    "sameTimeLeftWristSpeedSourceUnitsPerSecond": 46.937042141394386
+  },
+  "weaponMeasured": false,
+  "handednessOfWeapon": "unknown",
+  "sourceFingerMotion": "not captured",
+  "scope": "FK source skeleton only; no retarget to Apex, no collision/dynamics certification"
+}
