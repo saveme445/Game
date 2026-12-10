@@ -1,0 +1,24 @@
+{
+  "width": 768,
+  "height": 432,
+  "frameCount": 193,
+  "decodedAndVerifiedFrames": 193,
+  "uniqueRenderedFrameHashes": 193,
+  "geometryClippingOccurrences": 0,
+  "sourceRows": [
+    1769,
+    1961
+  ],
+  "sourceFrameRate": 120,
+  "delayCs": 2,
+  "finalDelayCs": 102,
+  "displayDurationSeconds": 4.86,
+  "playbackSpeedVsSource": 0.41666666666666663,
+  "loop": false,
+  "weaponTracked": false,
+  "cameras": "two fixed orthographic views, shared scale",
+  "renderer": "ray intersection with 3D capsules and spheres, z buffer and lighting",
+  "sourceBlob": "e3f1ec0139b3e9b971f74ab6903172a4b32bdb52",
+  "bytes": 2821124,
+  "gifBlob": "17df75fc3386bd3ec0809b7ce6fa7bb795b3af26"
+}
