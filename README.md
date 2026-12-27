@@ -1,6 +1,14 @@
 # Game — Autonomous Fantasy RPG
 
-Status: pre-alpha / design baseline (v0.1). Not yet playable.
+Status: pre-alpha。`main` 只保留 v0.1 的設計文件，程式在開發分支上。
+
+## 目前進度（整理於 2026-12-27）
+- 主要開發分支：[`dev/alpha13-character-physics`](https://github.com/saveme445/Game/tree/dev/alpha13-character-physics)（最後更新 2026-12-09）。
+- Windows x64 離線原型試玩（開發中）：[試玩頁面](https://saveme445.github.io/Game/playtest.html)。
+- 網站：[`gh-pages`](https://github.com/saveme445/Game/tree/gh-pages)。
+- 動作捕捉研究：[`research/apex-mocap-baseline`](https://github.com/saveme445/Game/tree/research/apex-mocap-baseline)。
+
+以下為 v0.1 設計基準。
 
 ## Vision
 An open-ended medieval fantasy RPG where humans and autonomous AI agents play under the same world rules. AI is a player using the same action and observation interface, not a scripted NPC or a narrator that can edit the world. Character controller type must not be exposed in gameplay; players are informed that the world contains AI. No guarantee of behavioral indistinguishability.
@@ -30,4 +38,4 @@ An open-ended medieval fantasy RPG where humans and autonomous AI agents play un
 ## Development
 Use GitHub Issues to track work, branches and pull requests for review, and keep design documents current. License is undecided; public visibility alone does not grant an open-source license.
 
-Current milestone: design baseline and minimal text interaction prototype. See the roadmap for the next implementation task.
+Milestone for this baseline (v0.1): design baseline and minimal text interaction prototype. See the roadmap.
